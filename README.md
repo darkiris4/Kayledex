@@ -53,7 +53,7 @@ scripts/restore.sh ./backups/homeschool-backup-<timestamp>.tar.gz
 
 ## Releases and upgrading
 
-Versions follow [semantic versioning](https://semver.org/) and are 0.x while the app is in early development. Every release is listed in [`CHANGELOG.md`](CHANGELOG.md) and on the GitHub releases page, with its security report and package list attached.
+Versions follow [semantic versioning](https://semver.org/) and are 0.x while the app is in early development. Every release is listed in [`CHANGELOG.md`](CHANGELOG.md) and on the GitHub releases page, with its package list (an SBOM) attached.
 
 To upgrade: read the changelog entry for the new version, take a backup (see above), set `KAYLEDEX_VERSION` in `.env` to the new version, and run `docker compose up -d`. Database migrations run when the app starts and only go forward, so go back to an older version only from a backup.
 
