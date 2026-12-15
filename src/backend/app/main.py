@@ -26,6 +26,7 @@ from app.api import (
     student,
     subject,
 )
+from app.core.config import settings as app_config
 
 app = FastAPI(title="Homeschool Recordkeeping Platform")
 
@@ -65,6 +66,11 @@ app.include_router(admin.router)
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/version")
+def version() -> dict[str, str]:
+    return {"version": app_config.kayledex_version}
 
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"

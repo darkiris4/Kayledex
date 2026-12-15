@@ -1,0 +1,206 @@
+name: Release
+
+# Pushing a tag vX.Y.Z tests the code, builds the image once, scans and smoke-tests that
+# image, pushes those very images to GHCR, and writes the GitHub release from the
+# changelog. A manual run does everything except publish, so the build can be tried first.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch: {}
+
+env:
+  IMAGE_NAME: ghcr.io/darkiris4/kayledex
+
+permissions:
+  contents: read
+
+jobs:
+  check-pins:
+    name: Check the version pins and the changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test how the notes of a release are read from the changelog
+        run: scripts/test-release-notes.sh
+
+      # The notes of the release are the entry of the changelog, so a release without one
+      # stops here, before an image is built or published.
+      - name: Check that the changelog has an entry for the release
+        if: github.ref_type == 'tag'
+        run: scripts/release-notes.sh "${GITHUB_REF_NAME}" > /dev/null
+
+      - name: Compare the version pins with the tag
+        if: github.ref_type == 'tag'
+        run: scripts/check-pins.sh "${GITHUB_REF_NAME}"
+
+  checks:
+    name: Tests and scans
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+      security-events: write
+
+  # Builds the image once and checks it. Nothing is published here: the publish job pushes
+  # these very images, so what ships is what was tested.
+  candidate:
+    name: Build, scan and smoke-test the candidate
+    needs: [check-pins, checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Name the version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+            version="$(sed -n 's/^version = "\(.*\)"$/\1/p' src/backend/pyproject.toml | head -1)"
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p dist reports candidate
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+
+      - name: Build the candidate
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: false
+          load: true
+          tags: kayledex:candidate
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Only critical vulnerabilities that have a fix stop a release; the report below lists
+      # everything else.
+      - name: Scan the candidate (gate)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: kayledex:candidate
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Smoke-test the candidate
+        run: scripts/smoke-test.sh kayledex:candidate "${VERSION}"
+
+      - name: Report the candidate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: kayledex:candidate
+          format: table
+          output: reports/trivy-image.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: "0"
+
+      - name: List the packages of the candidate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: kayledex:candidate
+          format: cyclonedx
+          output: dist/sbom-kayledex-${{ env.VERSION }}.cdx.json
+
+      # The security report of the release: what the scan of the image found. It is
+      # published with the release.
+      - name: Write the security report
+        run: |
+          {
+            echo "# Kayledex ${VERSION}: security scan"
+            echo
+            echo "Scanned with Trivy on $(date -u +%F). Findings of HIGH and CRITICAL severity, including those with no fix yet."
+            echo
+            echo '```'
+            cat reports/trivy-image.txt
+            echo '```'
+          } | tee "dist/security-report-${VERSION}.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the image and its tags
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          docker save kayledex:candidate | gzip > candidate/image.tar.gz
+          printf '%s\n' "$TAGS" > candidate/tags.txt
+
+      - name: Keep the candidate for the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: |
+            candidate/
+            dist/
+          retention-days: 3
+
+  publish:
+    name: Publish to GHCR
+    needs: [candidate]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Get the candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: candidate
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the tested image
+        run: |
+          gunzip -c candidate/image.tar.gz | docker load
+          while read -r tag; do
+            [[ -n "$tag" ]] || continue
+            docker tag kayledex:candidate "$tag"
+            docker push "$tag"
+          done < candidate/tags.txt
+
+  release:
+    name: GitHub release
+    needs: [publish]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: candidate
+
+      - name: Write the notes of the release from the changelog
+        run: scripts/release-notes.sh "${GITHUB_REF_NAME}" > release-notes.md
+
+      # The entry of the changelog comes first; GitHub adds the link to the changes since
+      # the last release after it.
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          generate_release_notes: true
+          files: |
+            dist/security-report-*.md
+            dist/sbom-*.cdx.json

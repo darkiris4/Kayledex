@@ -480,6 +480,9 @@ export const api = {
     deleteReportLogo: (familyId: string) =>
       request<Settings>(`/settings/report-logo?family_id=${familyId}`, { method: "DELETE" }),
   },
+  version: {
+    get: () => request<{ version: string }>("/version"),
+  },
   admin: {
     factoryReset: () => request<void>("/admin/factory-reset", { method: "POST" }),
   },
