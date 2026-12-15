@@ -33,7 +33,7 @@ docker run -d --name "$db" --network "$network" \
   postgres:16 > /dev/null
 
 for _ in $(seq 1 60); do
-  docker exec "$db" pg_isready -U kayledex -d kayledex > /dev/null 2>&1 && break
+  docker exec "$db" pg_isready -h 127.0.0.1 -U kayledex -d kayledex > /dev/null 2>&1 && break
   sleep 1
 done
 
