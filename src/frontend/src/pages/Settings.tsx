@@ -122,6 +122,8 @@ export function Settings() {
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
   const [resetting, setResetting] = useState(false)
 
+  const [version, setVersion] = useState<string | null>(null)
+
   const load = useCallback(async () => {
     if (!activeStudent) return
     const families = await api.families.list()
@@ -163,6 +165,13 @@ export function Settings() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    api.version
+      .get()
+      .then((res) => setVersion(res.version))
+      .catch(() => setVersion(null))
+  }, [])
 
   async function saveFamily() {
     if (!family) return
@@ -790,6 +799,12 @@ export function Settings() {
           </Dialog>
         </CardContent>
       </Card>
+
+      {version && (
+        <p className="text-center text-xs text-muted-foreground">
+          Kayledex {version === "dev" ? "development build" : `v${version}`}
+        </p>
+      )}
     </div>
   )
 }

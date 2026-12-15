@@ -27,6 +27,10 @@ COPY --from=frontend-builder /frontend/dist ./static
 COPY docker/entrypoint.sh ./entrypoint.sh
 RUN chmod +x ./entrypoint.sh
 
+# The release version reported by /api/version; the release workflow passes the tag.
+ARG VERSION=dev
+ENV KAYLEDEX_VERSION=${VERSION}
+
 EXPOSE 8080
 
 ENTRYPOINT ["./entrypoint.sh"]
