@@ -10,7 +10,7 @@ The first tagged release: the app as it stands, so every installation has a know
 - Feature: a calendar with a status for each day (instructional, partial, holiday, vacation, sick, field trip and others), configurable colours, and assessments and completed lessons shown on their day.
 - Feature: attendance by instructional days and hours, and state compliance profiles with a checklist of what is documented. The Illinois profile ships; others can be added under `compliance/US/<state>/`.
 - Feature: five reports as PDF and CSV (attendance, subject activity, report card, curriculum progress and daily activity log), with a logo of your own or the Kayledex mark, downloadable together as one ZIP.
-- Feature: file attachments on activities and assessments, with camera capture and a document scanner. The scanner needs HTTPS, so its button is hidden over plain HTTP.
+- Feature: file attachments on activities and assessments, including a document scanner that captures a page with the camera. The scanner needs a secure connection (HTTPS, or localhost), so its button is hidden when the app is served over plain HTTP from another address.
 - Feature: a full backup as a ZIP (data and attachment files), JSON and CSV exports, and `scripts/backup.sh` and `scripts/restore.sh` to back up and restore the whole server.
 - Feature: light and dark themes with accent and background presets, and a layout for phones.
 - Feature: Settings shows the version that is running.
