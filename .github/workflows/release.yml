@@ -60,7 +60,7 @@ jobs:
             version="$(sed -n 's/^version = "\(.*\)"$/\1/p' src/backend/pyproject.toml | head -1)"
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          mkdir -p dist reports candidate
+          mkdir -p dist candidate
 
       - name: Docker metadata
         id: meta
@@ -85,8 +85,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Only critical vulnerabilities that have a fix stop a release; the report below lists
-      # everything else.
+      # Only critical vulnerabilities that have a fix stop a release.
       - name: Scan the candidate (gate)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -99,36 +98,12 @@ jobs:
       - name: Smoke-test the candidate
         run: scripts/smoke-test.sh kayledex:candidate "${VERSION}"
 
-      - name: Report the candidate
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: kayledex:candidate
-          format: table
-          output: reports/trivy-image.txt
-          severity: HIGH,CRITICAL
-          ignore-unfixed: false
-          exit-code: "0"
-
       - name: List the packages of the candidate
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: kayledex:candidate
           format: cyclonedx
           output: dist/sbom-kayledex-${{ env.VERSION }}.cdx.json
-
-      # The security report of the release: what the scan of the image found. It is
-      # published with the release.
-      - name: Write the security report
-        run: |
-          {
-            echo "# Kayledex ${VERSION}: security scan"
-            echo
-            echo "Scanned with Trivy on $(date -u +%F). Findings of HIGH and CRITICAL severity, including those with no fix yet."
-            echo
-            echo '```'
-            cat reports/trivy-image.txt
-            echo '```'
-          } | tee "dist/security-report-${VERSION}.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save the image and its tags
         env:
@@ -202,5 +177,4 @@ jobs:
           body_path: release-notes.md
           generate_release_notes: true
           files: |
-            dist/security-report-*.md
             dist/sbom-*.cdx.json
