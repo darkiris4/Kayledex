@@ -27,15 +27,16 @@ Early development, but the core loop works end-to-end for a single family: log a
 
 ## Running it
 
-Every push to `main` is scanned, tested, and published as a container image to
-`ghcr.io/darkiris4/kayledex`. `docker-compose.yml` always pulls that image:
+Each release is tested, scanned, and published as a container image to
+`ghcr.io/darkiris4/kayledex`, tagged with its version (for example `0.1.0`). `docker-compose.yml`
+pulls the version named by `KAYLEDEX_VERSION` in `.env`:
 
 ```bash
 cp .env.example .env
 docker compose up -d
 ```
 
-App will be available at `http://localhost:8080` (health check: `/api/health`).
+App will be available at `http://localhost:8080` (health check: `/api/health`; the running version: `/api/version`, also shown at the bottom of Settings).
 
 ## Backup & Restore
 
@@ -50,6 +51,12 @@ scripts/restore.sh ./backups/homeschool-backup-<timestamp>.tar.gz
 
 `restore.sh` is destructive — it stops the app, drops and recreates the database, and replaces the `attachments/` directory, before restoring from the archive. It asks for confirmation first.
 
+## Releases and upgrading
+
+Versions follow [semantic versioning](https://semver.org/) and are 0.x while the app is in early development. Every release is listed in [`CHANGELOG.md`](CHANGELOG.md) and on the GitHub releases page, with its security report and package list attached.
+
+To upgrade: read the changelog entry for the new version, take a backup (see above), set `KAYLEDEX_VERSION` in `.env` to the new version, and run `docker compose up -d`. Database migrations run when the app starts and only go forward, so go back to an older version only from a backup.
+
 ## Layout
 
 - `src/backend/` — FastAPI application
@@ -58,7 +65,12 @@ scripts/restore.sh ./backups/homeschool-backup-<timestamp>.tar.gz
 - `docs/branding/` — logo source art
 - `attachments/` — bind-mounted upload storage (not committed)
 - `docker/` — Dockerfile (multi-stage: Node builds the frontend, Python serves both the API and the built frontend as static files)
-- `scripts/` — `backup.sh` / `restore.sh`
+- `scripts/` — `backup.sh` / `restore.sh`, and the scripts the release workflow runs (`release-notes.sh`, `check-pins.sh`, `smoke-test.sh`)
+- `CHANGELOG.md` — what changed in each release
+
+## Contributing
+
+Work happens on branches off `develop`, and pull requests are welcome against `develop`. `main` holds released code and is tagged for each release.
 
 ## License
 
