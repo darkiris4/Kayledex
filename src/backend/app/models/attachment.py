@@ -3,7 +3,7 @@ from __future__ import annotations
 import enum
 import uuid
 
-from sqlalchemy import Enum, String
+from sqlalchemy import Enum, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
@@ -20,6 +20,9 @@ class Attachment(Base, UUIDPKMixin, TimestampMixin):
     """
 
     __tablename__ = "attachments"
+    __table_args__ = (
+        Index("ix_attachments_associated_type_associated_id", "associated_type", "associated_id"),
+    )
 
     filename: Mapped[str] = mapped_column(String(255))
     storage_path: Mapped[str] = mapped_column(String(500))

@@ -13,7 +13,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 class Curriculum(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "curricula"
 
-    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"))
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
     publisher: Mapped[str | None] = mapped_column(String(200), default=None)
     start_date: Mapped[date | None] = mapped_column(Date, default=None)
@@ -35,7 +35,7 @@ class LessonStatus(str, enum.Enum):
 class Lesson(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "lessons"
 
-    curriculum_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("curricula.id"))
+    curriculum_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("curricula.id"), index=True)
     number: Mapped[int | None] = mapped_column(Integer, default=None)
     name: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(String(1000), default=None)

@@ -22,7 +22,7 @@ subject_compliance_mappings = Table(
 class Subject(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "subjects"
 
-    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"))
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     description: Mapped[str | None] = mapped_column(String(500), default=None)
     icon: Mapped[str | None] = mapped_column(String(50), default=None)

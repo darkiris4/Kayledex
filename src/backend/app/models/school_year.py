@@ -12,7 +12,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 class SchoolYear(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "school_years"
 
-    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id"))
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id"), index=True)
     name: Mapped[str] = mapped_column(String(50))
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date] = mapped_column(Date)
