@@ -100,7 +100,7 @@ test("a curriculum and a scored assignment can be added to a course", async ({ p
   await expect(dialog).toBeHidden()
 
   await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
-  await expect(page.getByText(/^90%/)).toBeVisible()
+  await expect(page.getByText(/^90% .*A/)).toBeVisible()
 })
 
 test("state requirements show what is documented", async ({ page }) => {
