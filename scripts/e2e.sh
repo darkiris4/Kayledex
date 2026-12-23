@@ -16,6 +16,7 @@ suffix="$$"
 network="kayledex-e2e-$suffix"
 db="kayledex-e2e-db-$suffix"
 app="kayledex-e2e-app-$suffix"
+browser="kayledex-e2e-runner-$suffix"
 built=""
 
 # The browser image must carry the same Playwright version as e2e/package.json.
@@ -23,7 +24,7 @@ playwright="$(sed -n 's/.*"@playwright\/test": "\(.*\)".*/\1/p' "$root/e2e/packa
 runner="mcr.microsoft.com/playwright:v$playwright-noble"
 
 stop() {
-  docker rm -f "$app" "$db" > /dev/null 2>&1 || true
+  docker rm -f "$browser" "$app" "$db" > /dev/null 2>&1 || true
   docker network rm "$network" > /dev/null 2>&1 || true
 }
 
@@ -77,7 +78,7 @@ status=0
 for project in desktop phone; do
   echo "== $project"
   start
-  if ! docker run --rm --name "kayledex-e2e-runner-$suffix" --network "$network" --ipc=host \
+  if ! docker run --rm --name "$browser" --network "$network" --ipc=host \
     --user "$(id -u):$(id -g)" -e HOME=/tmp -e TZ=UTC -e CI=1 \
     -e BASE_URL=http://kayledex:8080 -e PROJECT="$project" \
     -v "$root/e2e:/e2e:ro" -v "$results:/results" "$runner" bash -c '
