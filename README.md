@@ -57,6 +57,14 @@ Versions follow [semantic versioning](https://semver.org/) and are 0.x while the
 
 To upgrade: read the changelog entry for the new version, take a backup (see above), set `KAYLEDEX_VERSION` in `.env` to the new version, and run `docker compose up -d`. Database migrations run when the app starts and only go forward, so go back to an older version only from a backup.
 
+## End-to-end tests
+
+`scripts/e2e.sh` builds the image from the checkout, starts it with PostgreSQL, and runs the
+browser tests in `e2e/` at desktop and phone widths: first-run setup, logging an activity,
+adding a curriculum and a scored assignment, the state requirements page and report downloads.
+It needs only Docker. To test an image that is already built, name it:
+`scripts/e2e.sh IMAGE`. Traces and screenshots of failed tests are left in `e2e/test-results/`.
+
 ## Layout
 
 - `src/backend/` — FastAPI application
@@ -65,7 +73,8 @@ To upgrade: read the changelog entry for the new version, take a backup (see abo
 - `docs/branding/` — logo source art
 - `attachments/` — bind-mounted upload storage (not committed)
 - `docker/` — Dockerfile (multi-stage: Node builds the frontend, Python serves both the API and the built frontend as static files)
-- `scripts/` — `backup.sh` / `restore.sh`, and the scripts the release workflow runs (`release-notes.sh`, `check-pins.sh`, `smoke-test.sh`)
+- `scripts/` — `backup.sh` / `restore.sh`, the end-to-end test runner (`e2e.sh`), and the scripts the release workflow runs (`release-notes.sh`, `check-pins.sh`, `smoke-test.sh`)
+- `e2e/` — browser tests of the built image (Playwright)
 - `CHANGELOG.md` — what changed in each release
 
 ## Contributing
