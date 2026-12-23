@@ -228,7 +228,7 @@ export interface ComplianceRequirementResult {
   requirement_id: string
   type: string
   label: string
-  satisfied: boolean
+  satisfied: boolean | null // null: not evaluated
   detail: string
 }
 
