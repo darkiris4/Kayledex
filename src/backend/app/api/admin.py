@@ -1,7 +1,8 @@
 import shutil
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -17,13 +18,27 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 # these so the freshly-reset app still has state requirements available immediately.
 _SEEDED_TABLES = {"compliance_profiles", "compliance_requirements"}
 
+# The request has to carry this value, so that a stray or mistaken call erases nothing.
+RESET_CONFIRMATION = "RESET"
+
+
+class FactoryResetRequest(BaseModel):
+    confirm: str = ""
+
 
 @router.post("/factory-reset", status_code=204)
-def factory_reset(db: Session = Depends(get_db)):
+def factory_reset(payload: FactoryResetRequest | None = None, db: Session = Depends(get_db)):
     """Irreversibly deletes every family's data, resetting the app to a fresh-install
-    state. The frontend requires two separate confirmations before calling this —
-    there is no undo once it runs.
+    state. The request body must be {"confirm": "RESET"}. The frontend requires two
+    separate confirmations before sending it — there is no undo once it runs.
     """
+    if payload is None or payload.confirm != RESET_CONFIRMATION:
+        raise HTTPException(
+            400,
+            f'Factory reset not run: send {{"confirm": "{RESET_CONFIRMATION}"}} '
+            "in the request body to confirm it.",
+        )
+
     table_names = [
         t.name for t in reversed(Base.metadata.sorted_tables) if t.name not in _SEEDED_TABLES
     ]
