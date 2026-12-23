@@ -4,6 +4,8 @@
 
 Fixes to the compliance checklist, assessment entry and factory reset, and easier use on touch screens.
 
+- Fix: a family created on a running installation gets the standard grade scale without a restart.
+- Security: the frontend build tool is updated past a critical advisory.
 - Fix: a new assessment starts as Assignment rather than Test, so it no longer satisfies a testing requirement by default.
 - Fix: requirements that are not evaluated no longer show as satisfied, and instructional hours count the same days as the Attendance report.
 - Change: on touch screens, controls have targets of at least 44px; reduced-motion settings are honoured.
