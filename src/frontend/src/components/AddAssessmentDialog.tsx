@@ -38,7 +38,7 @@ export function AddAssessmentDialog({
   const [courseId, setCourseId] = useState("")
   const [name, setName] = useState("")
   const [date, setDate] = useState(() => defaultDate ?? toDateString(new Date()))
-  const [type, setType] = useState<AssessmentType>("test")
+  const [type, setType] = useState<AssessmentType>("assignment")
   const [pointsEarned, setPointsEarned] = useState("")
   const [pointsPossible, setPointsPossible] = useState("")
   const [saving, setSaving] = useState(false)
