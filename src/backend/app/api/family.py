@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.grading.seed import ensure_default_scale
 from app.models import Family
 from app.schemas.family import FamilyCreate, FamilyRead, FamilyUpdate
 
@@ -19,6 +20,8 @@ def list_families(db: Session = Depends(get_db)):
 def create_family(payload: FamilyCreate, db: Session = Depends(get_db)):
     family = Family(**payload.model_dump())
     db.add(family)
+    db.flush()
+    ensure_default_scale(family, db)
     db.commit()
     db.refresh(family)
     return family
