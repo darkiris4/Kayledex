@@ -43,8 +43,11 @@ export function AddAssessmentDialog({
   const [pointsPossible, setPointsPossible] = useState("")
   const [saving, setSaving] = useState(false)
 
+  // The dialog stays mounted between entries, so the date and type are reset on opening.
   useEffect(() => {
-    if (open) setDate(defaultDate ?? toDateString(new Date()))
+    if (!open) return
+    setDate(defaultDate ?? toDateString(new Date()))
+    setType("assignment")
   }, [open, defaultDate])
 
   // Courses are nested under a subject but graded independently, so the assessment has
