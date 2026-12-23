@@ -33,7 +33,7 @@ function StudentSchoolYears({ student }: { student: Student }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 pointer-coarse:gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium text-muted-foreground">School Years</span>
         <AddSchoolYearDialog studentId={student.id} onAdded={reload} />
@@ -41,7 +41,7 @@ function StudentSchoolYears({ student }: { student: Student }) {
       {years.length === 0 ? (
         <p className="text-sm text-muted-foreground">No school years yet.</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1 pointer-coarse:gap-5">
           {years.map((y) => (
             <li key={y.id} className="flex items-center justify-between text-sm">
               <span>
@@ -254,7 +254,7 @@ function SubjectsCard({ familyId }: { familyId: string }) {
         {subjects.length === 0 ? (
           <p className="text-sm text-muted-foreground">No subjects yet.</p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-2 pointer-coarse:gap-y-4">
             {subjects.map((s) => (
               <li
                 key={s.id}
@@ -273,7 +273,7 @@ function SubjectsCard({ familyId }: { familyId: string }) {
             ))}
           </ul>
         )}
-        <div className="flex gap-2">
+        <div className="flex gap-2 pointer-coarse:items-center">
           <Input
             placeholder="e.g. Mathematics"
             value={newSubjectName}

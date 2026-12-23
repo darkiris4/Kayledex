@@ -139,6 +139,34 @@
     }
 }
 
+/* On touch screens buttons and header links take taps over at least 44px without looking
+   any larger, through a transparent layer centred on the control. It sits in the base
+   layer so that a control placed with a utility class keeps its position. Controls that
+   sit next to each other also need spacing, so that one layer does not cover its
+   neighbour. */
+@media (pointer: coarse) {
+  @layer base {
+    button:not([data-slot="checkbox"]),
+    [data-slot="button"],
+    header a {
+      position: relative;
+    }
+    button:not([data-slot="checkbox"])::after,
+    [data-slot="button"]::after,
+    header a::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 /* Accent presets — override primary/ring only, so buttons/links/focus rings/badges
    pick up the accent while every other token (cards, borders, muted text) stays put. */
 :root[data-accent="blue"] {
@@ -338,5 +366,24 @@ body[data-bg="orange"] {
   50% {
     opacity: 1;
     transform: scale(1) translateY(-6px);
+  }
+}
+/* Reduced motion, as set in the system: the mascot holds still, and other animations and
+   transitions finish at once rather than being removed, so that anything waiting for one
+   to end, such as a closing dialog, still works. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .axolotl,
+  .axolotl * {
+    animation: none !important;
   }
 }

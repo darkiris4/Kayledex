@@ -320,7 +320,7 @@ export function Settings() {
             <FieldLabel help="Changes the color of buttons, links, focus rings, and badges throughout the app. Purely cosmetic, stored on this device/browser only — dark mode itself is toggled from the header.">
               Accent Color
             </FieldLabel>
-            <div className="flex gap-2">
+            <div className="flex gap-2 pointer-coarse:gap-3">
               {ACCENT_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -338,7 +338,7 @@ export function Settings() {
             <FieldLabel help="A subtle background tint behind the app content. Cards stay opaque, so this never affects readability.">
               Background
             </FieldLabel>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 pointer-coarse:gap-3">
               {BACKGROUND_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -396,7 +396,7 @@ export function Settings() {
             <p className="text-sm text-muted-foreground">No school year covers today's date yet.</p>
           ) : (
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pointer-coarse:min-h-11">
                 <Checkbox
                   checked={attendanceForm.track_instructional_days}
                   onCheckedChange={(c) =>
@@ -407,7 +407,7 @@ export function Settings() {
                   Track school days
                 </FieldLabel>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pointer-coarse:min-h-11">
                 <Checkbox
                   checked={attendanceForm.track_instructional_hours}
                   onCheckedChange={(c) =>
@@ -479,7 +479,7 @@ export function Settings() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pointer-coarse:min-h-11">
             <Checkbox
               checked={preferencesForm.curriculum_tracking_enabled}
               onCheckedChange={(c) =>
@@ -598,7 +598,7 @@ export function Settings() {
           <CardTitle className="text-base">Report Branding</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pointer-coarse:min-h-11">
             <Checkbox
               checked={settings.report_branding_enabled}
               onCheckedChange={(c) => toggleReportBranding(c === true)}
@@ -686,7 +686,7 @@ export function Settings() {
             <FieldLabel help="One CSV file per entity type, for opening in a spreadsheet or importing elsewhere. Same data-only caveat as JSON — no attachment files.">
               Export by Entity (CSV)
             </FieldLabel>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 pointer-coarse:gap-x-3 pointer-coarse:gap-y-4">
               {[
                 { entity: "subjects", label: "Subjects" },
                 { entity: "students", label: "Students" },
@@ -721,7 +721,7 @@ export function Settings() {
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {SCHOOL_DAY_STATUSES.map((status) => (
-              <div key={status} className="flex items-center gap-2">
+              <label key={status} className="flex items-center gap-2 pointer-coarse:min-h-11">
                 <input
                   type="color"
                   aria-label={`${STATUS_LABELS[status]} color`}
@@ -732,7 +732,7 @@ export function Settings() {
                   className="h-8 w-8 cursor-pointer rounded border"
                 />
                 <span className="text-sm">{STATUS_LABELS[status]}</span>
-              </div>
+              </label>
             ))}
           </div>
           <div className="flex gap-2">

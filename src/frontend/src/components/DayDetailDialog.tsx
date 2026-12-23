@@ -142,7 +142,7 @@ export function DayDetailDialog({
               ) : (
                 <ul className="flex flex-col gap-3">
                   {records.map((record) => (
-                    <li key={record.id} className="flex flex-col gap-1 text-sm">
+                    <li key={record.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>
                           {record.completed ? "✓" : "○"} {record.activity_description ?? "Activity"}
@@ -167,7 +167,7 @@ export function DayDetailDialog({
               </p>
             )}
 
-            <div className="flex flex-col gap-2 border-t pt-4">
+            <div className="flex flex-col gap-2 pointer-coarse:gap-4 border-t pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-muted-foreground">Assessments</span>
                 <AddAssessmentDialog
@@ -190,7 +190,7 @@ export function DayDetailDialog({
                   {assessments.map((assessment) => {
                     const subjectName = subjects.find((s) => s.id === assessment.subject_id)?.name
                     return (
-                      <li key={assessment.id} className="flex flex-col gap-1 text-sm">
+                      <li key={assessment.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span>
                             {subjectName ? `${subjectName}: ` : ""}

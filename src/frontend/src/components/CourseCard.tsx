@@ -39,7 +39,7 @@ export function CourseCard({ course, subjects, onChanged }: CourseCardProps) {
           <CardTitle>{course.name}</CardTitle>
           {subjectName && <p className="text-sm text-muted-foreground">{subjectName}</p>}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-4">
           <AddCourseDialog
             schoolYearId={course.school_year_id}
             subjects={subjects}

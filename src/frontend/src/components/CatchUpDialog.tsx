@@ -187,7 +187,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
 
             <div className="flex flex-col gap-2">
               <Label>Days of the Week</Label>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 pointer-coarse:gap-x-5 pointer-coarse:gap-y-7">
                 {WEEKDAYS.map((day) => (
                   <label key={day.value} className="flex items-center gap-1.5 text-sm">
                     <Checkbox

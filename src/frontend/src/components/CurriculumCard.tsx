@@ -65,7 +65,7 @@ export function CurriculumCard({ curriculum, onProgressChanged }: CurriculumCard
       )}
 
       {lessons.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1">
+        <ul className="mt-3 pointer-coarse:mt-5 flex flex-col gap-1 pointer-coarse:gap-5">
           {lessons.map((lesson) => (
             <li key={lesson.id} className="flex flex-wrap items-center gap-2 text-sm">
               <Checkbox
