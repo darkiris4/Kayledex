@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 dependencies = [
-    "fastapi>=0.115",
+    "fastapi>=0.132",
     "uvicorn[standard]>=0.32",
     "sqlalchemy>=2.0",
     "alembic>=1.13",
