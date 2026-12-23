@@ -89,7 +89,7 @@ export function Academics() {
               {assessments.map((a) => {
                 const subjectName = subjects.find((s) => s.id === a.subject_id)?.name
                 return (
-                  <li key={a.id} className="flex flex-col gap-1 text-sm">
+                  <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>
                         {a.date} — {subjectName ? `${subjectName}: ` : ""}

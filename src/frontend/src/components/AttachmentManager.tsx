@@ -52,9 +52,9 @@ export function AttachmentManager({ associatedType, associatedId }: AttachmentMa
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1 pointer-coarse:gap-x-5 pointer-coarse:gap-y-6 pointer-coarse:py-2.5">
       {attachments.map((a) => (
-        <span key={a.id} className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs">
+        <span key={a.id} className="flex items-center gap-1 pointer-coarse:gap-5 rounded bg-muted px-1.5 py-0.5 pointer-coarse:px-3 text-xs">
           <button type="button" onClick={() => setPreviewing(a)} className="hover:underline">
             📎 {a.filename}
           </button>

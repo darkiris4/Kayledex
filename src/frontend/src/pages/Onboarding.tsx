@@ -370,7 +370,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             </p>
 
             {suggestedSubjects.length > 0 && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 pointer-coarse:gap-7">
                 {suggestedSubjects.map((name) => (
                   <label key={name} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -384,7 +384,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             )}
 
             {addedSubjects.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-2 pointer-coarse:gap-y-4">
                 {addedSubjects.map((name) => (
                   <li
                     key={name}
@@ -404,7 +404,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               </ul>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 pointer-coarse:items-center">
               <Input
                 placeholder="Add another subject"
                 value={customSubject}
@@ -500,7 +500,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
                 <div className="flex flex-col gap-2">
                   <Label>Days of the Week</Label>
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-3 pointer-coarse:gap-x-5 pointer-coarse:gap-y-7 pointer-coarse:pb-2">
                     {WEEKDAYS.map((day) => (
                       <label key={day.value} className="flex items-center gap-1.5 text-sm">
                         <Checkbox
