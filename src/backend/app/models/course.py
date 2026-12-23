@@ -11,7 +11,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 class Course(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "courses"
 
-    school_year_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("school_years.id"))
+    school_year_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("school_years.id"), index=True)
     subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"))
     name: Mapped[str] = mapped_column(String(200))
 

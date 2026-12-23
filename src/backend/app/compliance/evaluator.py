@@ -63,7 +63,7 @@ def _evaluate_attendance_hours(req: ComplianceRequirement, school_year: SchoolYe
         db.scalar(
             select(func.coalesce(func.sum(InstructionRecord.duration_minutes), 0))
             .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
-            .where(SchoolDay.school_year_id == school_year.id)
+            .where(SchoolDay.school_year_id == school_year.id, SchoolDay.status.in_(ATTENDANCE_STATUSES))
         )
         or 0
     )
@@ -112,7 +112,10 @@ def evaluate_school_year(school_year: SchoolYear, db: Session) -> ComplianceRepo
         if evaluator:
             satisfied, detail = evaluator(req, school_year, db)
         else:
-            satisfied, detail = True, req.description or "Informational — not automatically evaluated."
+            # Nothing was checked, so the requirement is neither met nor unmet.
+            satisfied, detail = None, "Not evaluated automatically."
+            if req.description:
+                detail = f"{detail} {req.description}"
         results.append(
             ComplianceRequirementResult(
                 requirement_id=req.id,

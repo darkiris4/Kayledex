@@ -11,7 +11,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 class GradeScale(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "grade_scales"
 
-    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"))
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     weighted: Mapped[bool] = mapped_column(Boolean, default=False)
 
@@ -29,7 +29,7 @@ class GradeScaleBand(Base, UUIDPKMixin, TimestampMixin):
 
     __tablename__ = "grade_scale_bands"
 
-    grade_scale_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("grade_scales.id"))
+    grade_scale_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("grade_scales.id"), index=True)
     letter: Mapped[str] = mapped_column(String(5))
     min_percentage: Mapped[float] = mapped_column(Numeric(5, 2))
     max_percentage: Mapped[float] = mapped_column(Numeric(5, 2))

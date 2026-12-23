@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, Enum, ForeignKey, Numeric, String
+from sqlalchemy import Date, Enum, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
@@ -27,10 +27,13 @@ class Assessment(Base, UUIDPKMixin, TimestampMixin):
     """
 
     __tablename__ = "assessments"
+    __table_args__ = (Index("ix_assessments_student_id_date", "student_id", "date"),)
 
     student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id"))
-    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"))
-    course_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("courses.id"), default=None)
+    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"), index=True)
+    course_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("courses.id"), index=True, default=None
+    )
     curriculum_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("curricula.id"), default=None)
     lesson_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("lessons.id"), default=None)
 

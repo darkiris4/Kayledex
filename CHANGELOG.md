@@ -1,5 +1,18 @@
 # Kayledex Changelog
 
+## v0.1.1
+
+Fixes to the compliance checklist, assessment entry and factory reset, and easier use on touch screens.
+
+- Fix: a family created on a running installation gets the standard grade scale without a restart.
+- Security: the frontend build tool is updated past a critical advisory.
+- Fix: a new assessment starts as Assignment rather than Test, so it no longer satisfies a testing requirement by default.
+- Fix: requirements that are not evaluated no longer show as satisfied, and instructional hours count the same days as the Attendance report.
+- Change: on touch screens, controls have targets of at least 44px; reduced-motion settings are honoured.
+- API: `POST /api/admin/factory-reset` requires the JSON body `{"confirm": "RESET"}`.
+- API: `satisfied` in the compliance report is `null` for a requirement that is not evaluated.
+- Deploy: a database migration adds indexes. Migrations run when the app starts and only go forward, so take a backup with `scripts/backup.sh` before upgrading.
+
 ## v0.1.0
 
 The first tagged release: the app as it stands, so every installation has a known starting point.

@@ -228,7 +228,7 @@ export interface ComplianceRequirementResult {
   requirement_id: string
   type: string
   label: string
-  satisfied: boolean
+  satisfied: boolean | null // null: not evaluated
   detail: string
 }
 
@@ -484,7 +484,12 @@ export const api = {
     get: () => request<{ version: string }>("/version"),
   },
   admin: {
-    factoryReset: () => request<void>("/admin/factory-reset", { method: "POST" }),
+    // Call only after the user has confirmed: the server erases everything on this value.
+    factoryReset: () =>
+      request<void>("/admin/factory-reset", {
+        method: "POST",
+        body: JSON.stringify({ confirm: "RESET" }),
+      }),
   },
 }
 

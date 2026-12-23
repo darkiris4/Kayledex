@@ -19,8 +19,8 @@ class InstructionRecord(Base, UUIDPKMixin, TimestampMixin):
 
     __tablename__ = "instruction_records"
 
-    school_day_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("school_days.id"))
-    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"))
+    school_day_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("school_days.id"), index=True)
+    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"), index=True)
     course_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("courses.id"), default=None)
     curriculum_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("curricula.id"), default=None)
     lesson_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("lessons.id"), default=None)

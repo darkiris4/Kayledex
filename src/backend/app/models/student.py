@@ -12,7 +12,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 class Student(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "students"
 
-    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"))
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
     date_of_birth: Mapped[date | None] = mapped_column(Date, default=None)
     grade_level: Mapped[str | None] = mapped_column(String(50), default=None)

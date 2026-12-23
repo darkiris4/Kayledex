@@ -103,10 +103,10 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger }: AddGr
           <div className="flex flex-col gap-2">
             <Label>Letter Bands</Label>
             {rows.map((row, i) => (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex items-center gap-2 pointer-coarse:gap-3">
                 <Input
                   placeholder="A"
-                  className="w-16"
+                  className="w-16 pointer-coarse:shrink-0"
                   value={row.letter}
                   onChange={(e) => updateRow(i, "letter", e.target.value)}
                 />
