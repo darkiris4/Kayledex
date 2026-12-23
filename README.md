@@ -28,7 +28,7 @@ Early development, but the core loop works end-to-end for a single family: log a
 ## Running it
 
 Each release is tested, scanned, and published as a container image to
-`ghcr.io/darkiris4/kayledex`, tagged with its version (for example `0.1.0`). `docker-compose.yml`
+`ghcr.io/darkiris4/kayledex`, tagged with its version (for example `0.1.1`). `docker-compose.yml`
 pulls the version named by `KAYLEDEX_VERSION` in `.env`:
 
 ```bash

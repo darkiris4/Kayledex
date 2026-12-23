@@ -15,7 +15,7 @@ services:
       retries: 10
 
   app:
-    image: ${APP_IMAGE:-ghcr.io/darkiris4/kayledex:${KAYLEDEX_VERSION:-0.1.0}}
+    image: ${APP_IMAGE:-ghcr.io/darkiris4/kayledex:${KAYLEDEX_VERSION:-0.1.1}}
     pull_policy: always
     restart: unless-stopped
     environment:
