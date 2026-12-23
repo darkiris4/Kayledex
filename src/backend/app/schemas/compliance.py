@@ -41,7 +41,8 @@ class ComplianceRequirementResult(BaseModel):
     requirement_id: uuid.UUID
     type: ComplianceRequirementType
     label: str
-    satisfied: bool
+    # None for a requirement type that is not evaluated.
+    satisfied: bool | None
     detail: str
 
 

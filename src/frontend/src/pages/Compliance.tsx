@@ -14,6 +14,20 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { MapSubjectPicker } from "@/components/MapSubjectPicker"
 
+function RequirementMark({ satisfied }: { satisfied: boolean | null }) {
+  const label = satisfied === null ? "Not evaluated" : satisfied ? "Satisfied" : "Not satisfied"
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={satisfied ? "text-emerald-600" : "text-muted-foreground"}
+    >
+      {satisfied === null ? "–" : satisfied ? "✓" : "○"}
+    </span>
+  )
+}
+
 export function Compliance() {
   const { activeStudent } = useStudents()
   const [schoolYear, setSchoolYear] = useState<SchoolYear | null>(null)
@@ -114,9 +128,7 @@ export function Compliance() {
             {report.results.map((result) => (
               <li key={result.requirement_id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                  <span className={result.satisfied ? "text-emerald-600" : "text-muted-foreground"}>
-                    {result.satisfied ? "✓" : "○"}
-                  </span>
+                  <RequirementMark satisfied={result.satisfied} />
                   <span>
                     {result.label}
                     <span className="ml-2 text-xs text-muted-foreground">{result.detail}</span>
