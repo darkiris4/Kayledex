@@ -1,3 +1,4 @@
+import csv
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -138,7 +139,7 @@ def parse_lessons(payload: LessonListRequest):
     """Reads a pasted or imported lesson list without saving anything."""
     try:
         return [LessonDefinition(**lesson) for lesson in lesson_csv.read_lessons(payload.text)]
-    except ValueError as error:
+    except (ValueError, csv.Error) as error:
         raise HTTPException(422, str(error).split("\n")[0]) from error
 
 

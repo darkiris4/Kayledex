@@ -54,6 +54,7 @@ class EnrollmentRead(BaseModel):
     status: EnrollmentStatus
     started_date: date_type | None
     completed_date: date_type | None
+    planned_end_date: date_type | None
     end_reason: str | None
     predecessor_id: uuid.UUID | None
     lessons_total: int  # required lessons, without the excused ones

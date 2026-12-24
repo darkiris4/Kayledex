@@ -60,6 +60,9 @@ INSERT INTO lessons (id, curriculum_id, number, name, completion_status, complet
    now() + interval '1 second', now()),
   (:unnumbered, :book_a, NULL, 'Unnumbered', 'complete', NULL, NULL, now(), now()),
   (:ben_lesson, :ben_book, 1, 'First', 'not_started', NULL, NULL, now(), now());
+UPDATE curricula SET end_date = '2030-06-01' WHERE id = :book_b;
+UPDATE lessons SET expected_duration_minutes = 30 WHERE id = :done;
+UPDATE lessons SET expected_duration_minutes = -5 WHERE id = :started;
 INSERT INTO school_days (id, school_year_id, date, status, created_at, updated_at)
   VALUES (:day, :now, current_date - 3, 'instructional', now(), now());
 INSERT INTO assessments (id, student_id, subject_id, course_id, curriculum_id, lesson_id,
@@ -161,6 +164,22 @@ def test_lessons_keep_their_numbers_status_and_notes(upgraded):
         (41, "Repeated number", None, None, None),
         (42, "Unnumbered", None, "completed", None),
     ]
+
+
+def test_a_planned_end_date_and_an_unusable_duration(upgraded):
+    end_dates = _all(
+        upgraded,
+        "SELECT name, planned_end_date::text FROM enrollments "
+        "WHERE planned_end_date IS NOT NULL",
+    )
+    minutes = _all(
+        upgraded,
+        "SELECT estimated_minutes FROM enrollment_lessons WHERE number IN (38, 39) "
+        "ORDER BY number",
+    )
+
+    assert end_dates == [("Drills", "2030-06-01")]
+    assert minutes == [(30,), (None,)]
 
 
 def test_assessments_and_activities_move_to_the_enrollment(upgraded):

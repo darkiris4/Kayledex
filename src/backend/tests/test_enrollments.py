@@ -100,6 +100,20 @@ def test_only_an_untouched_enrollment_can_be_removed(client):
     assert client.delete(f"/api/enrollments/{scored['id']}").status_code == 409
 
 
+def test_an_enrollment_with_lesson_notes_cannot_be_removed(client):
+    _, student, _, _, entry = _setup(client)
+    enrollment = enroll(client, student, entry)
+    set_lesson(client, enrollment, 1, notes="Went well")
+
+    assert client.delete(f"/api/enrollments/{enrollment['id']}").status_code == 409
+
+
+def test_a_subject_in_use_cannot_be_removed(client):
+    _, _, subject, _, _ = _setup(client)
+
+    assert client.delete(f"/api/subjects/{subject['id']}").status_code == 409
+
+
 def test_deleting_a_school_year_keeps_the_instruction_history(client):
     _, student, subject, school_year, entry = _setup(client)
     enrollment = enroll(client, student, entry)

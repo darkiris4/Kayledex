@@ -40,6 +40,8 @@ lesson_status = postgresql.ENUM(
     'not_started', 'in_progress', 'completed', 'mastered', 'skipped', 'excused',
     name='lesson_status', create_type=False,
 )
+# The largest lesson number and duration the API accepts.
+MAX_LESSON_VALUE = 100_000
 
 
 def _key_columns():
@@ -103,6 +105,7 @@ def _create_tables() -> dict[str, sa.Table]:
             sa.Column('status', enrollment_status, nullable=False),
             sa.Column('started_date', sa.Date(), nullable=True),
             sa.Column('completed_date', sa.Date(), nullable=True),
+            sa.Column('planned_end_date', sa.Date(), nullable=True),
             sa.Column('end_reason', sa.String(length=500), nullable=True),
             sa.Column('predecessor_id', sa.Uuid(), nullable=True),
             sa.Column('course_title', sa.String(length=200), nullable=True),
@@ -160,14 +163,14 @@ def _rows(bind, query: str) -> list[dict]:
 
 
 def _lesson_numbers(lessons: list[dict]) -> dict[uuid.UUID, int]:
-    """Numbers stay as entered. A lesson without one, or repeating another's, takes the
-    next number after the highest in its curriculum."""
+    """Numbers stay as entered. A lesson without a usable one, or repeating another's,
+    takes the next number after the highest in its curriculum."""
     numbers: dict[uuid.UUID, int] = {}
     used: set[int] = set()
     unnumbered = []
     for lesson in lessons:
         number = lesson['number']
-        if number is not None and number > 0 and number not in used:
+        if number is not None and 0 < number <= MAX_LESSON_VALUE and number not in used:
             used.add(number)
             numbers[lesson['id']] = number
         else:
@@ -180,12 +183,16 @@ def _lesson_numbers(lessons: list[dict]) -> dict[uuid.UUID, int]:
 
 
 def _definition(lesson: dict, number: int) -> dict:
+    minutes = lesson['expected_duration_minutes']
+    # A duration the API would refuse to read back is dropped.
+    if minutes is not None and not 0 <= minutes <= MAX_LESSON_VALUE:
+        minutes = None
     return {
         'number': number,
         'name': lesson['name'],
         'unit': None,
         'description': lesson['description'],
-        'estimated_minutes': lesson['expected_duration_minutes'],
+        'estimated_minutes': minutes,
         'assignment_templates': sa.null(),
     }
 
@@ -360,10 +367,6 @@ def upgrade() -> None:
             status, status_date = 'planned', started
         else:
             status, status_date = 'active', started
-        description = source['description']
-        if curriculum and curriculum['end_date']:
-            note = f"End date: {curriculum['end_date'].isoformat()}"
-            description = f'{description}\n{note}'[:1000] if description else note
 
         op.bulk_insert(
             tables['enrollments'],
@@ -376,13 +379,14 @@ def upgrade() -> None:
                 'status': status,
                 'started_date': started,
                 'completed_date': None,
+                'planned_end_date': curriculum['end_date'] if curriculum else None,
                 'end_reason': reason,
                 'predecessor_id': None,
                 'course_title': course['name'],
                 'name': source['name'],
                 'publisher': source['publisher'],
                 'grade_level': None,
-                'description': description,
+                'description': source['description'],
                 'tracking': source['tracking'],
                 'lesson_count': None,
                 'goal_hours': None,

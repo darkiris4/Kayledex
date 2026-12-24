@@ -228,14 +228,15 @@ def delete_enrollment(enrollment_id: uuid.UUID, db: Session = Depends(get_db)):
     worked = enrollment.progress and any(
         row.status != LessonStatus.excused for row in enrollment.progress
     )
+    noted = any(lesson.notes for lesson in enrollment.lessons)
     linked = any(
         db.scalar(select(model.id).where(model.enrollment_id == enrollment.id).limit(1))
         for model in (Assessment, InstructionRecord)
     )
-    if worked or linked:
+    if worked or noted or linked:
         raise HTTPException(
             409,
-            "Progress, assessments or activities are recorded for this curriculum. "
+            "Progress, notes, assessments or activities are recorded for this curriculum. "
             "Set it aside to keep them.",
         )
     db.delete(enrollment)
