@@ -97,10 +97,9 @@ export function Settings() {
 }
 
 function SettingsSection({ section, title }: { section: SettingsSectionId; title: string }) {
-  const { theme, toggleTheme } = useTheme()
+  const { theme, toggleTheme, accent, setAccent, background, setBackground } = useTheme()
   const [editingScale, setEditingScale] = useState<GradeScale | null>(null)
   const { activeStudent, students, loading: studentsLoading } = useStudents()
-  const { accent, setAccent, background, setBackground } = useTheme()
   const [family, setFamily] = useState<Family | null>(null)
   const [settings, setSettings] = useState<SettingsType | null>(null)
   const [schoolYear, setSchoolYear] = useState<SchoolYear | null>(null)
@@ -135,7 +134,6 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
 
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
   const [resetting, setResetting] = useState(false)
-
 
   const load = useCallback(async () => {
     if (!activeStudent) return
@@ -406,7 +404,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                       setAttendanceForm((f) => ({ ...f, track_instructional_days: c === true }))
                     }
                   />
-                  <FieldLabel help="Counts this school year's days toward a school-day total, shown on the Dashboard and checked against your state's minimum (if any) on the State Requirements page.">
+                  <FieldLabel help="Counts this school year's days toward a school-day total, shown on the Today page and checked against your state's minimum (if any) on the State Requirements page.">
                     Track school days
                   </FieldLabel>
                 </div>

@@ -40,7 +40,7 @@ App will be available at `http://localhost:8080` (health check: `/api/health`; t
 
 ## Backup & Restore
 
-**From the app (Settings → Data)**: a per-family "Full Backup" ZIP (structured data plus the real attachment files), or data-only JSON/CSV if you don't need the attachments.
+**From the app (Settings → Backup and export)**: a per-family "Full Backup" ZIP (structured data plus the real attachment files), or data-only JSON/CSV if you don't need the attachments.
 
 **Whole-server backup** (every family, via `pg_dump` — recommended for actual disaster recovery):
 
