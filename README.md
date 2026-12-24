@@ -19,7 +19,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
-- **Data export and backup** — a one-click full backup (ZIP: every record plus the real attachment files) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)
+- **Data export and backup** — a one-click full backup (ZIP: every record plus attachments, student photos and the report logo) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)
 - Runs entirely offline: no cloud account, no external APIs, no telemetry — your data stays in your own PostgreSQL database
 
 ## Status
@@ -41,7 +41,7 @@ App will be available at `http://localhost:8080` (health check: `/api/health`; t
 
 ## Backup & Restore
 
-**From the app (Settings → Backup and export)**: a per-family "Full Backup" ZIP (structured data plus the real attachment files), or data-only JSON/CSV if you don't need the attachments.
+**From the app (Settings → Backup and export)**: a per-family "Full Backup" ZIP (structured data plus attachments, student photos and the report logo), or data-only JSON/CSV if you don't need the files.
 
 **Whole-server backup** (every family, via `pg_dump` — recommended for actual disaster recovery):
 
