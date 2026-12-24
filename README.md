@@ -10,12 +10,15 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 
 - **Quick daily logging** — record a subject, activity, and duration in seconds, with or without an attached curriculum; past days remain fully editable
 - **Multiple students, school years, and subjects** — flexible enough for mixed curricula, self-created lessons, field trips, and informal instruction
-- **A curriculum library and per-student enrollments** — reuse a curriculum across siblings, work at each student's own pace across school years, and track lesson progress; curriculum is entirely optional per activity
-- **Grades and assignments**, with a configurable grading scale and weighted categories
+- **A curriculum library** shared by the family — make a curriculum from a lesson count, or from a lesson list typed, pasted or imported from CSV, and track it by lessons, toward a goal of hours or with no fixed end; curriculum is optional for every activity
+- **Per-student enrollments** — each student works from their own copy, at their own pace and across school years, with lesson statuses, bulk completing and excusing, and library edits applied only when asked
+- **Learning by subject** — active curricula with progress, time and grade, each with a page for its assignments and lessons
+- **Grades and assignments** — points-based grades for each curriculum, optionally weighted by assignment type, with configurable letter cutoffs and several scores entered at once; there is no subject or overall grade
 - **Completion review and course records** — finishing a curriculum, early or in full, offers to mark it complete, record the course it fulfils, keep a note and start the next one; nothing is recorded without being asked for
+- **Subject notes** with a date, an optional curriculum and attachments
 - **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't
-- **File attachments** on activities and assignments (photos of worksheets, scanned assignments, PDFs)
+- **File attachments** on activities, assignments and subject notes (photos of worksheets, scanned assignments, PDFs)
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
@@ -58,13 +61,32 @@ Versions follow [semantic versioning](https://semver.org/) and are 0.x while the
 
 To upgrade: read the changelog entry for the new version, take a backup (see above), set `KAYLEDEX_VERSION` in `.env` to the new version, and run `docker compose up -d`. Database migrations run when the app starts and only go forward, so go back to an older version only from a backup.
 
+### Upgrading to 0.2.0
+
+Version 0.2.0 replaces courses with a curriculum library and enrollments, and the database migration cannot be undone.
+
+1. Back up with `scripts/backup.sh` while the old version is still running. The ZIP and JSON exports in Settings cannot be restored; only this script's archive can.
+2. Set `KAYLEDEX_VERSION=0.2.0` in `.env` and run `docker compose up -d`.
+
+The migration converts existing records:
+
+- Each curriculum of a course becomes a library entry and an enrollment of the student, with its lessons and their progress. A course without a curriculum becomes a "no fixed end" curriculum named after it. The course name stays as the title on the report card.
+- An enrollment from a school year that has ended starts out paused, one from a future year planned, and the others active. Set each one's status on the Learning page.
+- Assessments become assignments. Those recorded without a course are kept under an "Other <subject> work" curriculum.
+- Grades are points earned over points possible rather than an average of percentages, so some shift slightly. Each letter of a grade scale now starts at a cutoff.
+
+API clients need updating too: the changelog lists the removed and changed endpoints.
+
+To go back, set `KAYLEDEX_VERSION` to the old version and restore the backup with `scripts/restore.sh`.
+
 ## End-to-end tests
 
 `scripts/e2e.sh` builds the image from the checkout, starts it with PostgreSQL, and runs the
 browser tests in `e2e/` at desktop and phone widths: first-run setup, logging an activity,
-adding a curriculum and a scored assignment, the state requirements page, report downloads,
-row menus, the Settings screens, managing and switching students, the calendar day details and touch
-target sizes.
+adding a curriculum and a scored assignment, entering several scores, subject notes, the
+completion review and course records, the state requirements page, report downloads, row menus,
+the Settings screens, managing and switching students, the calendar day details and touch target
+sizes.
 It needs only Docker. To test an image that is already built, name it:
 `scripts/e2e.sh IMAGE`. Traces and screenshots of failed tests are left in `e2e/test-results/`.
 

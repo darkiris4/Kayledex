@@ -148,6 +148,9 @@ The user-facing UI does not need to use the same words. Where a domain term woul
 | Instructional day(s)           | School day(s)           |
 | Instructional hour(s) / time   | Hours logged / Logged   |
 | Non-instructional (status)     | Day Off                 |
+| Enrollment                     | Curriculum (a student's)|
+| Curriculum (library entry)     | Curriculum Library entry|
+| Assessment                     | Assignment              |
 
 Formal PDF reports (§26–27) are the one deliberate exception: because those documents may be submitted to a state office or co-op, they keep the state's own official terminology (e.g. "instructional days") rather than the app's plain-language UI labels.
 
@@ -306,17 +309,16 @@ The UI should make the active student obvious.
 
 ## 12. School Years
 
-A student may have multiple school years. A school year contains:
+A student may have multiple school years. A school year frames attendance, planning and reporting. It contains:
 
 - Name
 - Start date
 - End date
-- Grade
+- Grade (the grade the family places the student in; informational only)
 - Active status
 - Attendance configuration
-- Subjects
-- Courses
-- Curriculum
+- State requirements
+- School days
 - Reports
 
 Example:
@@ -328,6 +330,8 @@ August 24, 2026 – May 28, 2027
 ```
 
 School years must not be tied to calendar years.
+
+A school year owns no curricula or courses. A curriculum under way continues from one year into the next, and deleting a school year keeps its days, activities, assignments, progress and attachments. A student always has at least one school year.
 
 ## 13. Subjects
 
@@ -358,57 +362,87 @@ Subjects must support:
 - Active/inactive
 - State/compliance mappings
 
-Subjects must not be hard-coded.
+Subjects must not be hard-coded. A subject with recorded work (a library entry, a curriculum of a student, an activity, an assignment, a course record or a note) cannot be deleted.
 
-## 14. Courses
+A subject has no grade, level or progress of its own.
 
-A course represents an academic course of study.
+### 13.1 Subject Notes
 
-Example:
+A subject note is an optional plain note about a student in a subject, for things such as a placement test, a standardized assessment result, a parent's observation or knowledge shown outside any curriculum. It has:
 
-```
-Mathematics
-4th Grade Mathematics
-```
-
-A course may use one or more curricula. This allows:
-
-```
-4th Grade Mathematics
- ├── Saxon Math 4
- └── Supplemental worksheets
-```
-
-## 15. Curriculum
-
-Curriculum tracking is optional. A curriculum may include:
-
-- Name
-- Publisher
+- Student
 - Subject
-- Course
-- Start date
-- End date
-- Description
-- Lessons/items
-- Completion status
+- Date
+- Text
+- A curriculum of the student in that subject (optional)
+- Attachments (optional)
 
-Example:
+A note is not an official record: it can be edited and deleted, records no proficiency, and is never created automatically. Notes are written from a subject on the Learning page, from Records, or as the last step of a completion review (§15.1). A count of notes appears only where notes exist.
 
-```
-Saxon Math 4
+## 14. Curriculum Library
 
-87 / 120 lessons complete
-72.5%
-```
+Instruction is recorded in three layers: a reusable **curriculum** in the family's library, a student's **enrollment** in it (§15), and, only when wanted, an official **course record** (§15.2).
 
-Curriculum tracking can be disabled globally or per student/school year.
+A curriculum is an editable template shared by all of the family's students. It has:
 
-## 16. Lessons
+- Subject
+- Name
+- Publisher (optional)
+- Grade level (optional)
+- Description (optional)
+- Tracking method
+- Lessons, where it is tracked by lessons
 
-A curriculum may contain individual lessons.
+Tracking is one of:
 
-Examples:
+- **By lessons**
+- **Toward a goal** of hours
+- **No fixed end**
+
+A lesson-based curriculum is created either quickly, from a lesson count that yields numbered lessons, or in detail, from a lesson list typed, pasted or imported from CSV. A detailed list may give each lesson a unit, name, description, estimated duration and assignment templates. The list can be exported as the same CSV.
+
+A curriculum that no student has used can be deleted. One in use is archived instead, and can be restored.
+
+Curriculum is optional: an activity never needs one (§17).
+
+## 15. Enrollments
+
+An enrollment is one student working through one curriculum. It belongs to no school year.
+
+- It holds its **own copy** of the curriculum's structure, and the time of copying.
+- Status is planned, active, paused, completed or set aside, with a dated history.
+- It has a start date, a completion date and an end reason.
+- A student may have several active enrollments in one subject, and repeating a curriculum is another enrollment.
+- Starting at lesson N excuses lessons 1 to N-1.
+- An enrollment started from a completion review records the one it followed.
+
+Editing the library never changes an enrollment on its own. When a curriculum in active use is edited, one prompt offers to apply the change to those copies. Lessons map by number: progress stays with its number, and a lesson with progress, notes or linked work is kept even when the library no longer has it.
+
+An enrollment with progress, lesson notes, assignments, activities or a course record cannot be removed; it is set aside.
+
+The Learning page lists the active enrollments grouped by subject, each with its progress, time and, where it has scored work, its grade. Each enrollment has a page of its own holding its assignments and lessons.
+
+### 15.1 Completion Review
+
+Completion is the parent's decision, supported by evidence. A review opens when an enrollment reaches full progress (every required lesson done, or the goal of hours reached), on finishing early, or on choosing the completed status. Nothing is recorded without being asked for, and a dismissed review returns only if the lessons change.
+
+The review asks three independent questions:
+
+1. **Is it complete?** It shows the lessons done, mastered, excused and outstanding, the scored work and its grade, and the time logged. Outstanding lessons can be excused in one step. Confirming records the completion date and keeps a summary of that evidence.
+2. **Does it fulfil a course?** A yes creates a course record under a suggested name that the parent can change.
+3. **Add a note?** An optional subject note (§13.1).
+
+After completion it offers what to start next: curricula the family started after this one before, then other library entries of the subject, then a new curriculum. There is no series to set up, and nothing prevents skipping ahead, repeating or changing publisher.
+
+### 15.2 Course Records
+
+A course record is the family's statement that a completed enrollment fulfilled a course. It has a name, subject, grade level and completion date, and its hours and grade are derived from the enrollment. It carries no credit. There is at most one for an enrollment, and it can be renamed or removed without touching the work behind it.
+
+Completed curricula without a record are listed under Records, where a record can be created at any later time.
+
+## 16. Lessons and Progress
+
+Lessons are the numbered items of a lesson-based curriculum:
 
 ```
 Saxon Math 4
@@ -419,18 +453,20 @@ Saxon Math 4
  └── Lesson 120
 ```
 
-A lesson may contain:
+A lesson may have a name, unit, description, expected duration, assignment templates and, on a student's copy, notes.
 
-- Name
-- Number
-- Description
-- Expected duration
-- Completion status
-- Notes
-- Assessment
-- Attachments
+A student's status for a lesson is Not started, In progress, Completed, Mastered, Skipped or Excused (with an optional reason).
 
-However, lessons must not be required to log an activity.
+Progress is derived, never typed:
+
+- Required lessons are all lessons less the excused ones.
+- Done lessons are the completed and mastered ones.
+- Progress is done over required. In progress and Skipped lessons remain outstanding.
+- The next lesson is the lowest numbered one that is Not started or In progress.
+
+Lessons can be completed through a given number, or excused over a range. Lessons completed in bulk without a date mark no school day.
+
+Lessons must not be required to log an activity.
 
 ## 17. General Activities
 
@@ -456,11 +492,9 @@ This is a fundamental requirement because homeschool education is not always cur
 
 An instruction record represents something that actually occurred. It may contain:
 
-- Student
-- School day
+- Student and school day
 - Subject
-- Course
-- Curriculum
+- Enrollment
 - Lesson
 - Activity description
 - Duration
@@ -476,6 +510,12 @@ Most fields should be optional. The simplest valid record should be:
 - Student
 - Subject
 
+A record linked to an enrollment takes its subject. A lesson is linked only by choice, and a completed activity linked to a lesson completes it on the activity's date. Deleting the activity leaves the lesson complete.
+
+When a subject is logged, the active curriculum of that subject used most recently is offered, and can be changed or left out. Past activities can be linked to curricula after a preview, where the subject had exactly one curriculum in use on the day.
+
+Hours of a curriculum, like attendance hours, count the days that count toward attendance.
+
 ## 19. Time Tracking
 
 The application must support multiple tracking modes.
@@ -488,7 +528,9 @@ The user should be able to disable duration tracking. This should be configurabl
 
 ## 20. Assessments
 
-Assessments must support:
+An assessment is presented as an **assignment**. It belongs to an enrollment, which gives its subject, and optionally to one of its lessons.
+
+Types:
 
 - Assignment
 - Quiz
@@ -497,55 +539,53 @@ Assessments must support:
 - Oral assessment
 - Other/custom
 
-Assessment fields:
+Fields:
 
 - Name
-- Date
+- Status: to do or done
+- Date (the day the work was done, so empty while it is to do)
 - Type
 - Points earned
 - Points possible
-- Percentage
-- Grade
-- Weight
 - Notes
-- Subject
-- Course
-- Curriculum/lesson
+- Attachments
+
+Percentage and letter are derived. Work with a score is done. Only done work appears in reports, on the calendar and toward a testing requirement. Scores for several assignments of a curriculum can be entered in one list.
 
 ## 21. Grade Calculation
 
 The application must support automatic grade calculation.
 
-Basic calculation:
+A grade belongs to an enrollment: points earned over points possible across its done, scored assignments.
 
 ```
-percentage = points_earned / points_possible × 100
+percentage = total points earned / total points possible × 100
 ```
 
-The system must support weighted grading.
-
-Example:
+Weighting by assignment type is optional and off by default. Each type's ratio of points is weighted, and the result is re-normalised over the types that have scored work. Weights must add up to 100.
 
 ```
-Assignments    20%
-Quizzes        20%
-Tests          40%
-Projects       20%
+Assignment    20%
+Quiz          20%
+Test          40%
+Project       20%
 ```
 
-Letter-grade mappings must be configurable.
+The percentage is rounded once, to one decimal, and the displayed value and the letter both use it.
 
-Example:
+Letter-grade mappings must be configurable. Each letter is set by the percentage it starts at; cutoffs are unique and the lowest is 0.
 
 ```
-A+  97–100
-A   93–96.99
-A-  90–92.99
-B+  87–89.99
+A+  97
+A   93
+A-  90
+B+  87
 ...
 ```
 
 The application must not assume that every homeschool uses the same grading scale.
+
+There is no subject grade and no overall grade. Grades are not averaged across curricula.
 
 ## 22. Compliance System
 
@@ -659,7 +699,6 @@ Reporting is a first-class feature. Reports must support filtering by:
 - School year
 - Date range
 - Subject
-- Course
 - Curriculum
 - Report type
 - Custom filters
@@ -668,13 +707,13 @@ Built-in reports should include:
 
 **Attendance Report** — shows instructional days, partial days, non-instructional days, instructional hours, date-by-date attendance.
 
-**Subject Report** — shows subjects, time spent, activities, assessments, grades.
+**Subject Report** — shows subjects, time spent, activities and assignments, broken down by curriculum, without grades.
 
-**Academic Report Card** — shows courses, grades, percentages, comments.
+**Academic Report Card** — shows each curriculum in use during the school year, with its grade and percentage. Assignments dated in that year, or in no school year, count.
 
 **Transcript** — shows student, grade level, courses, final grades, credits where applicable.
 
-**Curriculum Progress** — shows curriculum, lessons completed, lessons remaining, completion percentage.
+**Curriculum Progress** — shows curriculum, lessons completed, lessons required and completion percentage, as they stood at the end of the school year.
 
 **Daily Activity Log** — shows every instructional record within a selected period.
 
@@ -708,7 +747,7 @@ At minimum:
 
 **Full backup** — a portable archive containing structured database data, attachments, metadata, and generated reports where applicable.
 
-**CSV** — for major entities such as attendance, activities, grades, assessments, subjects.
+**CSV** — for major entities such as attendance, activities, assignments, subjects, curricula, enrollments, lesson progress, course records and subject notes.
 
 **JSON** — a machine-readable complete export.
 
@@ -735,13 +774,11 @@ Possible attachments:
 - Photos
 - Documents
 
-Attachments may be associated with:
+Attachments are associated with:
 
 - Activities
-- Lessons
-- Assessments
-- Students
-- Reports
+- Assignments
+- Subject notes
 
 ## 31. Calendar
 
@@ -915,9 +952,13 @@ Core entities:
 - Student
 - SchoolYear
 - Subject
-- Course
 - Curriculum
-- CurriculumItem
+- CurriculumLesson
+- Enrollment
+- EnrollmentLesson
+- LessonProgress
+- CourseRecord
+- SubjectNote
 - SchoolDay
 - InstructionRecord
 - Activity
@@ -930,7 +971,7 @@ Core entities:
 - ReportTemplate
 - Attachment
 
-Relationships should be designed so that a single student can have multiple school years and a school year can contain multiple courses, curricula, subjects, activities, and assessments.
+Relationships should be designed so that a single student can have multiple school years, curricula are shared by a family's students through their own enrollments, and an enrollment can span school years. Removing a school year or archiving a curriculum removes no instruction history.
 
 ## 42. MVP
 
@@ -950,9 +991,9 @@ The first release should include:
 - Dashboard
 
 **Academic**
-- Courses
-- Basic curriculum tracking
-- Lessons
+- Curriculum library and enrollments
+- Lesson progress
+- Course records and subject notes
 - Assessments
 - Basic grades
 - Configurable grade scale
