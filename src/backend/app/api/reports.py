@@ -10,6 +10,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.files import attachment_disposition
 from app.models import SchoolYear
 from app.reports import service
 from app.reports.csv_export import rows_to_csv
@@ -183,5 +184,5 @@ def get_all_reports(
     return Response(
         content=buffer.getvalue(),
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{zip_name}"'},
+        headers={"Content-Disposition": attachment_disposition(zip_name)},
     )
