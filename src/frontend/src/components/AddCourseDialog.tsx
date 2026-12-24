@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useDialogState } from "@/lib/useDialogState"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface AddCourseDialogProps {
@@ -19,10 +20,12 @@ interface AddCourseDialogProps {
   onAdded: () => void
   course?: Course
   trigger?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function AddCourseDialog({ schoolYearId, subjects, onAdded, course, trigger }: AddCourseDialogProps) {
-  const [open, setOpen] = useState(false)
+export function AddCourseDialog({ schoolYearId, subjects, onAdded, course, trigger, open: controlledOpen, onOpenChange }: AddCourseDialogProps) {
+  const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [subjectId, setSubjectId] = useState(course?.subject_id ?? "")
   const [name, setName] = useState(course?.name ?? "")
   const [saving, setSaving] = useState(false)
@@ -52,13 +55,15 @@ export function AddCourseDialog({ schoolYearId, subjects, onAdded, course, trigg
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button size="sm" variant="outline">
-            + Add Course
-          </Button>
-        )}
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button size="sm" variant="outline">
+              + Add Course
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{course ? "Edit Course" : "Add Course"}</DialogTitle>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
 import { api, type Course, type Curriculum, type Subject } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { AddCourseDialog } from "@/components/AddCourseDialog"
 import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
+import { ActionMenu } from "@/components/ActionMenu"
 import { CurriculumCard } from "@/components/CurriculumCard"
 
 interface CourseCardProps {
@@ -14,6 +14,7 @@ interface CourseCardProps {
 
 export function CourseCard({ course, subjects, onChanged }: CourseCardProps) {
   const [curricula, setCurricula] = useState<Curriculum[]>([])
+  const [editing, setEditing] = useState(false)
   const subjectName = subjects.find((s) => s.id === course.subject_id)?.name
 
   const reloadCurricula = useCallback(() => {
@@ -35,32 +36,32 @@ export function CourseCard({ course, subjects, onChanged }: CourseCardProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="min-h-11 min-w-0 flex-1 rounded-md px-1 text-left hover:bg-muted"
+        >
           <CardTitle>{course.name}</CardTitle>
           {subjectName && <p className="text-sm text-muted-foreground">{subjectName}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-4">
-          <AddCourseDialog
-            schoolYearId={course.school_year_id}
-            subjects={subjects}
-            course={course}
-            onAdded={onChanged}
-            trigger={
-              <Button size="sm" variant="outline">
-                Edit
-              </Button>
-            }
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground hover:text-destructive"
-            onClick={handleDelete}
-          >
-            Delete
-          </Button>
+        </button>
+        <div className="flex items-center gap-2">
           <AddCurriculumDialog courseId={course.id} onAdded={reloadCurricula} />
+          <ActionMenu
+            label={`Actions for ${course.name}`}
+            actions={[
+              { label: "Edit", onSelect: () => setEditing(true) },
+              { label: "Delete", onSelect: handleDelete, destructive: true },
+            ]}
+          />
         </div>
+        <AddCourseDialog
+          schoolYearId={course.school_year_id}
+          subjects={subjects}
+          course={course}
+          onAdded={onChanged}
+          open={editing}
+          onOpenChange={setEditing}
+        />
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {curricula.length === 0 ? (

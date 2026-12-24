@@ -4,11 +4,11 @@ import { api, type Assessment, type Course, type SchoolYear, type Subject } from
 import { toDateString } from "@/lib/dates"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { AddCourseDialog } from "@/components/AddCourseDialog"
 import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
 import { CourseCard } from "@/components/CourseCard"
 import { AttachmentManager } from "@/components/AttachmentManager"
+import { ActionMenu } from "@/components/ActionMenu"
 
 export function Academics() {
   const { activeStudent } = useStudents()
@@ -90,8 +90,8 @@ export function Academics() {
                 const subjectName = subjects.find((s) => s.id === a.subject_id)?.name
                 return (
                   <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="min-w-0">
                         {a.date} — {subjectName ? `${subjectName}: ` : ""}
                         {a.name}
                         {a.points_earned != null && a.points_possible != null
@@ -104,17 +104,20 @@ export function Academics() {
                             {a.percentage}%{a.letter_grade ? ` · ${a.letter_grade}` : ""}
                           </Badge>
                         )}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={async () => {
-                            if (!window.confirm("Remove this assessment?")) return
-                            await api.assessments.delete(a.id)
-                            reloadAssessments()
-                          }}
-                        >
-                          Remove
-                        </Button>
+                        <ActionMenu
+                          label={`Actions for ${a.name}`}
+                          actions={[
+                            {
+                              label: "Remove",
+                              destructive: true,
+                              onSelect: async () => {
+                                if (!window.confirm("Remove this assessment?")) return
+                                await api.assessments.delete(a.id)
+                                reloadAssessments()
+                              },
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                     <AttachmentManager associatedType="assessment" associatedId={a.id} />

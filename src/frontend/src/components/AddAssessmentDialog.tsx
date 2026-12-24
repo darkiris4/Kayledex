@@ -138,7 +138,7 @@ export function AddAssessmentDialog({
             </Select>
             {subjectId && coursesForSubject.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                Add a course for this subject on the Academics page before logging an assessment.
+                Add a course for this subject on the Learning page before logging an assessment.
               </p>
             )}
           </div>

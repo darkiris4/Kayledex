@@ -1,0 +1,30 @@
+import { NavLink, Outlet } from "react-router-dom"
+
+const RECORDS_PAGES = [
+  { to: "/compliance", label: "State Requirements" },
+  { to: "/reports", label: "Reports" },
+]
+
+// Records holds two pages, switched between at the top of each.
+export function RecordsLayout() {
+  return (
+    <div className="flex flex-col gap-4">
+      <nav aria-label="Records" className="flex gap-1 self-start rounded-lg bg-muted p-1">
+        {RECORDS_PAGES.map((page) => (
+          <NavLink
+            key={page.to}
+            to={page.to}
+            className={({ isActive }) =>
+              `flex min-h-9 pointer-coarse:min-h-11 items-center rounded-md px-3 text-sm font-medium ${
+                isActive ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+              }`
+            }
+          >
+            {page.label}
+          </NavLink>
+        ))}
+      </nav>
+      <Outlet />
+    </div>
+  )
+}

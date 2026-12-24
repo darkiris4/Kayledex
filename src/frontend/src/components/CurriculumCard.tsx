@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 import { api, type Curriculum, type Lesson } from "@/lib/api"
 import { Progress } from "@/components/ui/progress"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Button } from "@/components/ui/button"
 import { AddLessonDialog } from "@/components/AddLessonDialog"
+import { ActionMenu } from "@/components/ActionMenu"
 
 interface CurriculumCardProps {
   curriculum: Curriculum
@@ -12,6 +12,8 @@ interface CurriculumCardProps {
 
 export function CurriculumCard({ curriculum, onProgressChanged }: CurriculumCardProps) {
   const [lessons, setLessons] = useState<Lesson[]>([])
+
+  const [editing, setEditing] = useState<Lesson | null>(null)
 
   const reloadLessons = useCallback(() => {
     api.lessons.list(curriculum.id).then(setLessons)
@@ -65,49 +67,53 @@ export function CurriculumCard({ curriculum, onProgressChanged }: CurriculumCard
       )}
 
       {lessons.length > 0 && (
-        <ul className="mt-3 pointer-coarse:mt-5 flex flex-col gap-1 pointer-coarse:gap-5">
+        <ul className="mt-3 flex flex-col divide-y">
           {lessons.map((lesson) => (
-            <li key={lesson.id} className="flex flex-wrap items-center gap-2 text-sm">
+            <li key={lesson.id} className="flex items-center gap-2 pointer-coarse:gap-4 text-sm">
               <Checkbox
+                aria-label={`Completed: ${lesson.name}`}
                 checked={lesson.completion_status === "complete"}
                 onCheckedChange={() => toggleLesson(lesson)}
               />
-              <span className={lesson.completion_status === "complete" ? "text-muted-foreground line-through" : ""}>
-                {lesson.number != null ? `${lesson.number}. ` : ""}
-                {lesson.name}
-              </span>
-              {lesson.completion_status === "complete" && lesson.completed_date && (
-                <span className="text-xs text-muted-foreground">
-                  (completed {lesson.completed_date})
+              <button
+                type="button"
+                onClick={() => setEditing(lesson)}
+                className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded-md px-1 text-left hover:bg-muted"
+              >
+                <span className={lesson.completion_status === "complete" ? "text-muted-foreground line-through" : ""}>
+                  {lesson.number != null ? `${lesson.number}. ` : ""}
+                  {lesson.name}
                 </span>
-              )}
-              <div className="ml-auto flex gap-1">
-                <AddLessonDialog
-                  curriculumId={curriculum.id}
-                  nextNumber={lessons.length + 1}
-                  lesson={lesson}
-                  onAdded={() => {
-                    reloadLessons()
-                    onProgressChanged()
-                  }}
-                  trigger={
-                    <Button size="sm" variant="ghost" className="h-6 px-2 text-xs">
-                      Edit
-                    </Button>
-                  }
-                />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
-                  onClick={() => deleteLesson(lesson)}
-                >
-                  Delete
-                </Button>
-              </div>
+                {lesson.completion_status === "complete" && lesson.completed_date && (
+                  <span className="text-xs text-muted-foreground">
+                    (completed {lesson.completed_date})
+                  </span>
+                )}
+              </button>
+              <ActionMenu
+                label={`Actions for ${lesson.name}`}
+                actions={[
+                  { label: "Edit", onSelect: () => setEditing(lesson) },
+                  { label: "Delete", onSelect: () => deleteLesson(lesson), destructive: true },
+                ]}
+              />
             </li>
           ))}
         </ul>
+      )}
+
+      {editing && (
+        <AddLessonDialog
+          curriculumId={curriculum.id}
+          nextNumber={lessons.length + 1}
+          lesson={editing}
+          onAdded={() => {
+            reloadLessons()
+            onProgressChanged()
+          }}
+          open
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
       )}
     </div>
   )

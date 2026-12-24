@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useDialogState } from "@/lib/useDialogState"
 
 interface BandRow {
   letter: string
@@ -34,10 +35,12 @@ interface AddGradeScaleDialogProps {
   onAdded: () => void
   scale?: GradeScale
   trigger?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger }: AddGradeScaleDialogProps) {
-  const [open, setOpen] = useState(false)
+export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: controlledOpen, onOpenChange }: AddGradeScaleDialogProps) {
+  const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [name, setName] = useState(scale?.name ?? "")
   const [rows, setRows] = useState<BandRow[]>(() => bandsToRows(scale))
   const [saving, setSaving] = useState(false)
@@ -80,13 +83,15 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger }: AddGr
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button size="sm" variant="outline">
-            + New Grade Scale
-          </Button>
-        )}
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button size="sm" variant="outline">
+              + New Grade Scale
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{scale ? "Edit Grade Scale" : "New Grade Scale"}</DialogTitle>

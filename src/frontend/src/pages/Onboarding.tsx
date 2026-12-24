@@ -366,7 +366,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               Subjects are what you'll log activities against. You can always add or remove more
-              later on the Students page.
+              later under Settings, Students and subjects.
             </p>
 
             {suggestedSubjects.length > 0 && (
@@ -568,7 +568,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                     </Badge>
                   ))
                 ) : (
-                  <span>none yet — add some on the Students page</span>
+                  <span>none yet — add some under Settings, Students and subjects</span>
                 )}
               </p>
               <p>
@@ -585,7 +585,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               )}
             </div>
             <Button onClick={onComplete} className="mt-2">
-              Go to Dashboard
+              Go to Today
             </Button>
           </CardContent>
         </Card>

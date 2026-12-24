@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { BackToSettings } from "@/pages/SettingsHome"
 import { useStudents } from "@/context/StudentContext"
 import { api, type SchoolYear, type Student, type Subject } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,10 +8,12 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { AddStudentDialog } from "@/components/AddStudentDialog"
 import { AddSchoolYearDialog } from "@/components/AddSchoolYearDialog"
+import { ActionMenu } from "@/components/ActionMenu"
 import { compressImage } from "@/lib/imageCompression"
 
 function StudentSchoolYears({ student }: { student: Student }) {
   const [years, setYears] = useState<SchoolYear[]>([])
+  const [editing, setEditing] = useState<SchoolYear | null>(null)
 
   const reload = useCallback(() => {
     api.schoolYears.list(student.id).then(setYears)
@@ -41,42 +44,44 @@ function StudentSchoolYears({ student }: { student: Student }) {
       {years.length === 0 ? (
         <p className="text-sm text-muted-foreground">No school years yet.</p>
       ) : (
-        <ul className="flex flex-col gap-1 pointer-coarse:gap-5">
+        <ul className="flex flex-col divide-y">
           {years.map((y) => (
-            <li key={y.id} className="flex items-center justify-between text-sm">
-              <span>
-                {y.name} ({y.start_date} &ndash; {y.end_date})
-              </span>
-              <span className="flex items-center gap-2">
+            <li key={y.id} className="flex items-center gap-2 text-sm">
+              <button
+                type="button"
+                onClick={() => setEditing(y)}
+                className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-md px-1 text-left hover:bg-muted"
+              >
+                <span>
+                  {y.name} ({y.start_date} &ndash; {y.end_date})
+                </span>
                 {y.active && (
                   <Badge variant="secondary" className="text-xs">
                     Active
                   </Badge>
                 )}
-                <AddSchoolYearDialog
-                  studentId={student.id}
-                  schoolYear={y}
-                  onAdded={reload}
-                  trigger={
-                    <Button size="sm" variant="ghost" className="h-6 px-2 text-xs">
-                      Edit
-                    </Button>
-                  }
-                />
-                {years.length > 1 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
-                    onClick={() => handleDelete(y)}
-                  >
-                    Delete
-                  </Button>
-                )}
-              </span>
+              </button>
+              <ActionMenu
+                label={`Actions for ${y.name}`}
+                actions={[
+                  { label: "Edit", onSelect: () => setEditing(y) },
+                  ...(years.length > 1
+                    ? [{ label: "Delete", onSelect: () => handleDelete(y), destructive: true }]
+                    : []),
+                ]}
+              />
             </li>
           ))}
         </ul>
+      )}
+      {editing && (
+        <AddSchoolYearDialog
+          studentId={student.id}
+          schoolYear={editing}
+          onAdded={reload}
+          open
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
       )}
     </div>
   )
@@ -149,6 +154,8 @@ function StudentPhoto({ student, onChanged }: { student: Student; onChanged: () 
 }
 
 function StudentCard({ family_id, student, onChanged }: { family_id: string; student: Student; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false)
+
   async function toggleActive() {
     await api.students.update(student.id, { active: !student.active })
     onChanged()
@@ -168,10 +175,14 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <StudentPhoto student={student} onChanged={onChanged} />
-          <div>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="min-h-11 min-w-0 flex-1 rounded-md px-1 text-left hover:bg-muted"
+          >
             <CardTitle className="flex items-center gap-2">
               {student.name}
               {!student.active && (
@@ -181,31 +192,23 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
               )}
             </CardTitle>
             {student.grade_level && <p className="text-sm text-muted-foreground">{student.grade_level}</p>}
-          </div>
+          </button>
         </div>
-        <div className="flex gap-2">
-          <AddStudentDialog
-            familyId={family_id}
-            student={student}
-            onSaved={onChanged}
-            trigger={
-              <Button size="sm" variant="outline">
-                Edit
-              </Button>
-            }
-          />
-          <Button size="sm" variant="ghost" onClick={toggleActive}>
-            {student.active ? "Deactivate" : "Reactivate"}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground hover:text-destructive"
-            onClick={handleDelete}
-          >
-            Delete
-          </Button>
-        </div>
+        <ActionMenu
+          label={`Actions for ${student.name}`}
+          actions={[
+            { label: "Edit", onSelect: () => setEditing(true) },
+            { label: student.active ? "Deactivate" : "Reactivate", onSelect: toggleActive },
+            { label: "Delete", onSelect: handleDelete, destructive: true },
+          ]}
+        />
+        <AddStudentDialog
+          familyId={family_id}
+          student={student}
+          onSaved={onChanged}
+          open={editing}
+          onOpenChange={setEditing}
+        />
       </CardHeader>
       <CardContent>
         <StudentSchoolYears student={student} />
@@ -319,6 +322,7 @@ export function Students() {
 
   return (
     <div className="flex flex-col gap-4">
+      <BackToSettings />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Students</h2>
         <AddStudentDialog familyId={activeStudent.family_id} onSaved={handleChanged} />

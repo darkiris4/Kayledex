@@ -61,7 +61,9 @@ To upgrade: read the changelog entry for the new version, take a backup (see abo
 
 `scripts/e2e.sh` builds the image from the checkout, starts it with PostgreSQL, and runs the
 browser tests in `e2e/` at desktop and phone widths: first-run setup, logging an activity,
-adding a curriculum and a scored assignment, the state requirements page and report downloads.
+adding a curriculum and a scored assignment, the state requirements page, report downloads,
+row menus, the Settings screens, managing and switching students, the calendar day details and touch
+target sizes.
 It needs only Docker. To test an image that is already built, name it:
 `scripts/e2e.sh IMAGE`. Traces and screenshots of failed tests are left in `e2e/test-results/`.
 

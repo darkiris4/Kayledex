@@ -22,12 +22,28 @@ export function daysFromToday(days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
-// Opens a page from the header, through the menu on narrow screens.
+// Opens one of the places from the bottom tabs or the sidebar, whichever is showing.
 export async function openSection(page: Page, name: string) {
-  const menu = page.getByRole("button", { name: "Open menu" })
-  await expect(menu.or(page.getByRole("link", { name, exact: true })).first()).toBeVisible()
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole("link", { name, exact: true }).click()
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click()
+}
+
+// Settings is at the foot of the sidebar, and behind the avatar on narrow screens.
+export async function openSettings(page: Page) {
+  const account = page.getByRole("button", { name: /^Account and student/ })
+  await expect(account).toBeVisible()
+  const link = page.getByRole("link", { name: "Settings", exact: true })
+  if (await link.isVisible()) {
+    await link.click()
+  } else {
+    await account.click()
+    await page.getByRole("menuitem", { name: "Settings" }).click()
+  }
+}
+
+// Picks an entry from the overflow menu of a row.
+export async function rowAction(page: Page, row: string, action: string) {
+  await page.getByRole("button", { name: `Actions for ${row}` }).click()
+  await page.getByRole("menuitem", { name: action, exact: true }).click()
 }
 
 // The wrapper holding a field's label and its control. Many labels are not tied to

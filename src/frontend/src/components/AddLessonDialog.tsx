@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useDialogState } from "@/lib/useDialogState"
 
 interface AddLessonDialogProps {
   curriculumId: string
@@ -19,6 +20,8 @@ interface AddLessonDialogProps {
   onAdded: () => void
   lesson?: Lesson
   trigger?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 export function AddLessonDialog({
@@ -27,8 +30,10 @@ export function AddLessonDialog({
   onAdded,
   lesson,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
 }: AddLessonDialogProps) {
-  const [open, setOpen] = useState(false)
+  const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [number, setNumber] = useState(String(lesson?.number ?? nextNumber))
   const [name, setName] = useState(lesson?.name ?? "")
   const [description, setDescription] = useState(lesson?.description ?? "")
@@ -73,13 +78,15 @@ export function AddLessonDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button size="sm" variant="ghost">
-            + Add Lesson
-          </Button>
-        )}
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button size="sm" variant="ghost">
+              + Add Lesson
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{lesson ? "Edit Lesson" : "Add Lesson"}</DialogTitle>
