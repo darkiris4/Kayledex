@@ -14,10 +14,7 @@ from app.core.config import settings as app_config
 from app.core.files import entry_filename, stored_file
 from app.models import Base
 from app.reports.service import _resolve_logo_data_uri
-from tests.helpers import household, post
-
-PNG = b"\x89PNG\r\n\x1a\n"
-
+from tests.helpers import PNG, household, post
 
 def _set_logo(client, family, value):
     return client.patch(

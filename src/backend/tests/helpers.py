@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 
 def post(client, url, **body):
     response = client.post(url, json=body)
@@ -52,3 +54,9 @@ def set_lesson(client, enrollment, number, **fields):
 
 def get_enrollment(client, enrollment):
     return client.get(f"/api/enrollments/{enrollment['id']}").json()
+
+
+# A one-pixel image, for uploads that have to decode.
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="
+)
