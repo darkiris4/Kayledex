@@ -1,5 +1,20 @@
 # Kayledex Changelog
 
+## v0.2.0
+
+A curriculum library with enrollments and lesson progress in place of courses, and navigation reorganised around four places.
+
+- Feature: a curriculum library shared by the family. A curriculum is made from a lesson count or a lesson list (typed, pasted or imported from CSV), tracks lessons, a goal of hours or no fixed end, and can be exported to CSV.
+- Feature: each student is enrolled in a curriculum with a copy of their own, which may span school years. An enrollment is planned, active, paused, completed or set aside; lessons can be completed in bulk or excused; and library changes reach a student's copy only when applied.
+- Change: courses are replaced by curricula and enrollments. Report cards and curriculum progress are reported for each enrollment in use during the school year.
+- Change: deleting a school year keeps its curricula, progress, assessments, activities and attachments. A curriculum in use is archived rather than deleted, and a subject with recorded work cannot be deleted.
+- Change: the app has four places (Today, Calendar, Learning and Records). Settings and the student switcher are behind the avatar or at the foot of the sidebar, and Settings is a grouped list of screens.
+- Change: rows open their details and keep further actions in a menu; on phones, dialogs open as sheets.
+- API: `/api/courses` and `/api/lessons` are removed. `/api/enrollments` is added, and `/api/curricula` now serves the family's library.
+- API: assessments and activities take `enrollment_id` and `lesson_number` in place of `course_id`, `curriculum_id` and `lesson_id`.
+- API: the JSON and ZIP exports carry `curricula`, `curriculum_lessons`, `enrollments`, `enrollment_lessons`, `lesson_progress` and `enrollment_status_events` in place of `courses` and `lessons`.
+- Deploy: a database migration converts courses, curricula and lessons to the library and enrollments. It only goes forward, so run `scripts/backup.sh` before upgrading; going back to v0.1.1 means restoring that backup.
+
 ## v0.1.1
 
 Fixes to the compliance checklist, assessment entry and factory reset, and easier use on touch screens.
