@@ -66,7 +66,7 @@ To upgrade: read the changelog entry for the new version, take a backup (see abo
 Version 0.2.0 replaces courses with a curriculum library and enrollments, and the database migration cannot be undone.
 
 1. Back up with `scripts/backup.sh` while the old version is still running. The ZIP and JSON exports in Settings cannot be restored; only this script's archive can.
-2. Set `KAYLEDEX_VERSION=0.2.0` in `.env` and run `docker compose up -d`.
+2. Set `KAYLEDEX_VERSION=0.2.0` in `.env` and run `docker compose up -d`. If `.env` also sets `APP_IMAGE`, remove that line first: it takes precedence over the version.
 
 The migration converts existing records:
 
