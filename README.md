@@ -11,10 +11,10 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Quick daily logging** — record a subject, activity, and duration in seconds, with or without an attached curriculum; past days remain fully editable
 - **Multiple students, school years, and subjects** — flexible enough for mixed curricula, self-created lessons, field trips, and informal instruction
 - **A curriculum library and per-student enrollments** — reuse a curriculum across siblings, work at each student's own pace across school years, and track lesson progress; curriculum is entirely optional per activity
-- **Grades and assessments**, with a configurable grading scale and weighted categories
+- **Grades and assignments**, with a configurable grading scale and weighted categories
 - **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't
-- **File attachments** on activities and assessments (photos of worksheets, scanned assignments, PDFs)
+- **File attachments** on activities and assignments (photos of worksheets, scanned assignments, PDFs)
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     Assessment,
     AssessmentType,
+    AssignmentStatus,
     ComplianceProfile,
     ComplianceRequirement,
     ComplianceRequirementType,
@@ -79,6 +80,7 @@ def _evaluate_testing(req: ComplianceRequirement, school_year: SchoolYear, db: S
             select(func.count(Assessment.id)).where(
                 Assessment.student_id == school_year.student_id,
                 Assessment.type == AssessmentType.test,
+                Assessment.status == AssignmentStatus.done,
                 Assessment.date >= school_year.start_date,
                 Assessment.date <= school_year.end_date,
             )

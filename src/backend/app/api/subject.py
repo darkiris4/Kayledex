@@ -59,7 +59,7 @@ def delete_subject(subject_id: uuid.UUID, db: Session = Depends(get_db)):
     ):
         raise HTTPException(
             409,
-            "Curricula, activities or assessments are recorded under this subject, "
+            "Curricula, activities or assignments are recorded under this subject, "
             "so it cannot be removed.",
         )
     db.delete(subject)

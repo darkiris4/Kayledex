@@ -10,7 +10,6 @@ import {
 } from "@/lib/api"
 import { STATUS_LABELS, SCHOOL_DAY_STATUSES } from "@/lib/schoolDayStatus"
 import { formatMinutes } from "@/lib/format"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,7 +20,8 @@ import {
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
-import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
+import { AssignmentDialog } from "@/components/AssignmentDialog"
+import { AssignmentList } from "@/components/AssignmentList"
 import { AttachmentManager } from "@/components/AttachmentManager"
 import { ActionMenu } from "@/components/ActionMenu"
 
@@ -67,11 +67,12 @@ export function DayDetailDialog({
   const reloadAssessments = () => {
     if (!open) return
     api.assessments.list(studentId, date).then(setAssessments)
+    onChanged()
   }
 
   useEffect(() => {
-    reloadAssessments()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!open) return
+    api.assessments.list(studentId, date).then(setAssessments)
   }, [open, studentId, date])
 
   useEffect(() => {
@@ -103,12 +104,6 @@ export function DayDetailDialog({
     await api.instructionRecords.delete(id)
     setRecords((prev) => prev.filter((r) => r.id !== id))
     onChanged()
-  }
-
-  async function handleDeleteAssessment(id: string) {
-    if (!window.confirm("Remove this assessment?")) return
-    await api.assessments.delete(id)
-    setAssessments((prev) => prev.filter((a) => a.id !== id))
   }
 
   return (
@@ -169,56 +164,30 @@ export function DayDetailDialog({
 
             <div className="flex flex-col gap-2 pointer-coarse:gap-4 border-t pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-medium text-muted-foreground">Assessments</span>
-                <AddAssessmentDialog
+                <span className="text-sm font-medium text-muted-foreground">Assignments</span>
+                <AssignmentDialog
                   studentId={studentId}
                   subjects={subjects}
                   enrollments={enrollments}
-                  defaultDate={date}
-                  onAdded={reloadAssessments}
+                  doneOn={date}
+                  onSaved={reloadAssessments}
                   trigger={
                     <Button size="sm" variant="outline">
-                      + Log Assessment
+                      + Log Assignment
                     </Button>
                   }
                 />
               </div>
               {assessments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No assessments logged.</p>
+                <p className="text-sm text-muted-foreground">No assignments done.</p>
               ) : (
-                <ul className="flex flex-col gap-3">
-                  {assessments.map((assessment) => {
-                    const subjectName = subjects.find((s) => s.id === assessment.subject_id)?.name
-                    return (
-                      <li key={assessment.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0">
-                            {subjectName ? `${subjectName}: ` : ""}
-                            {assessment.name}
-                            {assessment.points_earned != null && assessment.points_possible != null
-                              ? ` (${assessment.points_earned}/${assessment.points_possible})`
-                              : ""}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            {assessment.percentage != null && (
-                              <Badge variant="secondary">
-                                {assessment.percentage}%
-                                {assessment.letter_grade ? ` · ${assessment.letter_grade}` : ""}
-                              </Badge>
-                            )}
-                            <ActionMenu
-                              label={`Actions for ${assessment.name}`}
-                              actions={[
-                                { label: "Remove", onSelect: () => handleDeleteAssessment(assessment.id), destructive: true },
-                              ]}
-                            />
-                          </div>
-                        </div>
-                        <AttachmentManager associatedType="assessment" associatedId={assessment.id} />
-                      </li>
-                    )
-                  })}
-                </ul>
+                <AssignmentList
+                  assignments={assessments}
+                  subjects={subjects}
+                  enrollments={enrollments}
+                  onChanged={reloadAssessments}
+                  showDate={false}
+                />
               )}
             </div>
           </div>

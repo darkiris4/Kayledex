@@ -138,7 +138,7 @@ export function Calendar() {
                   >
                     {schoolDay?.has_assessment && (
                       <span
-                        title="Assessment logged"
+                        title="Assignment done"
                         className="absolute right-1 top-1 text-xs leading-none"
                       >
                         📝
@@ -187,7 +187,7 @@ export function Calendar() {
         ))}
         <span className="flex items-center gap-1.5">
           <span className="text-xs leading-none">📝</span>
-          Assessment logged
+          Assignment done
         </span>
         <span className="flex items-center gap-1.5">
           <span className="text-xs leading-none">✅</span>

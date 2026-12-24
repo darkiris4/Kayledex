@@ -1,3 +1,6 @@
+from tests.helpers import curriculum, enroll
+
+
 def _setup_student_with_year(client, start="2026-08-01", end="2027-05-31"):
     family = client.post("/api/families", json={"name": "The Test Family"}).json()
     student = client.post(
@@ -81,12 +84,13 @@ def test_delete_school_year_keeps_attachments(client):
 
 
 def test_delete_student_removes_assessments_and_school_years(client):
-    _, student, subject, school_year = _setup_student_with_year(client)
+    family, student, subject, school_year = _setup_student_with_year(client)
+    enrollment = enroll(client, student, curriculum(client, family, subject))
     assessment = client.post(
         "/api/assessments",
         json={
             "student_id": student["id"],
-            "subject_id": subject["id"],
+            "enrollment_id": enrollment["id"],
             "name": "Test",
             "date": "2026-09-01",
             "type": "test",

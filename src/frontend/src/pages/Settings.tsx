@@ -239,7 +239,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
   async function deleteGradeScale(gs: GradeScale) {
     const isActive = gs.id === settings?.active_grade_scale_id
     const warning = isActive
-      ? `"${gs.name}" is the active grade scale — deleting it will leave assessments and report cards without a letter grade until you pick another one. Delete anyway?`
+      ? `"${gs.name}" is the active grade scale — deleting it will leave assignments and report cards without a letter grade until you pick another one. Delete anyway?`
       : `Delete "${gs.name}"?`
     if (!window.confirm(warning)) return
     await api.gradeScales.delete(gs.id)
@@ -512,7 +512,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
             ) : (
               <>
                 <div className="flex flex-col gap-2">
-                  <FieldLabel help="Which letter-grade scale is used to grade assessments and report cards. Change it any time — every past assessment's displayed grade updates immediately, since grades are computed on the fly rather than stored.">
+                  <FieldLabel help="Which letter-grade scale is used to grade assignments and report cards. Change it any time — every past assignment's displayed grade updates immediately, since grades are computed on the fly rather than stored.">
                     Active Grade Scale
                   </FieldLabel>
                   <Select value={settings.active_grade_scale_id ?? ""} onValueChange={setActiveGradeScale}>
@@ -675,7 +675,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
-              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, school days, logged activities, assessments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
+              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, school days, logged activities, assignments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
                 Full Backup (ZIP)
               </FieldLabel>
               <Button asChild size="sm" className="self-start">
@@ -702,7 +702,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                   { entity: "curricula", label: "Curricula" },
                   { entity: "enrollments", label: "Enrollments" },
                   { entity: "lesson_progress", label: "Lesson Progress" },
-                  { entity: "assessments", label: "Assessments" },
+                  { entity: "assessments", label: "Assignments" },
                   { entity: "instruction_records", label: "Activities" },
                   { entity: "school_days", label: "Attendance" },
                 ].map(({ entity, label }) => (
@@ -791,7 +791,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground">
                   This will permanently delete every family, student, school year,
-                  subject, activity, assessment, and setting stored in this
+                  subject, activity, assignment, and setting stored in this
                   installation — <strong>there is no undo</strong>. You'll be asked to
                   confirm one more time before it actually runs.
                 </p>

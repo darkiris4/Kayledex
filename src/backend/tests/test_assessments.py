@@ -1,3 +1,6 @@
+from tests.helpers import curriculum, enroll
+
+
 def _setup(client):
     family = client.post("/api/families", json={"name": "The Test Family"}).json()
     student = client.post(
@@ -6,6 +9,7 @@ def _setup(client):
     subject = client.post(
         "/api/subjects", json={"family_id": family["id"], "name": "Math"}
     ).json()
+    subject["enrollment_id"] = enroll(client, student, curriculum(client, family, subject))["id"]
     return student, subject
 
 
@@ -28,7 +32,7 @@ def test_creating_assessment_marks_day_as_school_day(client):
         "/api/assessments",
         json={
             "student_id": student["id"],
-            "subject_id": subject["id"],
+            "enrollment_id": subject["enrollment_id"],
             "name": "Chapter 3 Test",
             "date": "2026-09-01",
             "type": "test",
@@ -57,7 +61,7 @@ def test_summary_flags_days_with_assessments(client):
         "/api/assessments",
         json={
             "student_id": student["id"],
-            "subject_id": subject["id"],
+            "enrollment_id": subject["enrollment_id"],
             "name": "Chapter 3 Test",
             "date": "2026-09-01",
             "type": "test",
@@ -83,7 +87,7 @@ def test_list_assessments_filters_by_date(client):
         "/api/assessments",
         json={
             "student_id": student["id"],
-            "subject_id": subject["id"],
+            "enrollment_id": subject["enrollment_id"],
             "name": "Chapter 3 Test",
             "date": "2026-09-01",
             "type": "test",
@@ -93,7 +97,7 @@ def test_list_assessments_filters_by_date(client):
         "/api/assessments",
         json={
             "student_id": student["id"],
-            "subject_id": subject["id"],
+            "enrollment_id": subject["enrollment_id"],
             "name": "Chapter 4 Test",
             "date": "2026-09-02",
             "type": "test",
@@ -113,7 +117,7 @@ def test_list_assessments_without_date_returns_all(client):
             "/api/assessments",
             json={
                 "student_id": student["id"],
-                "subject_id": subject["id"],
+                "enrollment_id": subject["enrollment_id"],
                 "name": f"Quiz {i}",
                 "date": "2026-09-01",
                 "type": "quiz",

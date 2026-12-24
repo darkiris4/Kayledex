@@ -1,9 +1,11 @@
 from datetime import date
 
 from app.core.grading import compute_grade
+from app.curriculum.enrollments import new_enrollment
 from app.models import (
     Assessment,
     AssessmentType,
+    Curriculum,
     Family,
     GradeScale,
     GradeScaleBand,
@@ -33,8 +35,16 @@ def _make_assessment(db, *, points_earned, points_possible, with_scale):
     else:
         db.add(Settings(family_id=family.id))
 
+    entry = Curriculum(family_id=family.id, subject_id=subject.id, name="Saxon Math")
+    db.add(entry)
+    db.flush()
+    enrollment = new_enrollment(student.id, entry)
+    db.add(enrollment)
+    db.flush()
+
     assessment = Assessment(
         student_id=student.id,
+        enrollment_id=enrollment.id,
         subject_id=subject.id,
         name="Chapter 4 Test",
         date=date(2026, 9, 1),

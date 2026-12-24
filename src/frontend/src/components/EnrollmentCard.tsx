@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ActionMenu } from "@/components/ActionMenu"
-import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
+import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { BulkLessonsDialog } from "@/components/BulkLessonsDialog"
 import { LessonDialog } from "@/components/LessonDialog"
 
@@ -26,14 +26,14 @@ interface EnrollmentCardProps {
   enrollment: Enrollment
   subjects: Subject[]
   onChanged: () => void
-  onAssessmentAdded: () => void
+  onAssignmentAdded: () => void
 }
 
 export function EnrollmentCard({
   enrollment,
   subjects,
   onChanged,
-  onAssessmentAdded,
+  onAssignmentAdded,
 }: EnrollmentCardProps) {
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [showLessons, setShowLessons] = useState<boolean | null>(null)
@@ -193,7 +193,7 @@ export function EnrollmentCard({
                         actions={[
                           { label: "Edit", onSelect: () => setEditing(lesson) },
                           ...(lesson.assignment_templates ?? []).map((template) => ({
-                            label: `Add assessment: ${template.name}`,
+                            label: `Add assignment: ${template.name}`,
                             onSelect: () =>
                               setAssessing({ lessonNumber: lesson.number, template }),
                           })),
@@ -221,11 +221,11 @@ export function EnrollmentCard({
           />
         )}
         {assessing && (
-          <AddAssessmentDialog
+          <AssignmentDialog
             studentId={enrollment.student_id}
             subjects={subjects}
             enrollments={[enrollment]}
-            onAdded={onAssessmentAdded}
+            onSaved={onAssignmentAdded}
             template={{ ...assessing.template, lessonNumber: assessing.lessonNumber }}
             open
             onOpenChange={(open) => !open && setAssessing(null)}

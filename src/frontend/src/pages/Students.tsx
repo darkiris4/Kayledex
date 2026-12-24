@@ -24,7 +24,7 @@ function StudentSchoolYears({ student }: { student: Student }) {
   }, [reload])
 
   async function handleDelete(year: SchoolYear) {
-    if (!window.confirm(`Delete school year "${year.name}"? Curricula, progress, assessments and logged activities are kept.`)) {
+    if (!window.confirm(`Delete school year "${year.name}"? Curricula, progress, assignments and logged activities are kept.`)) {
       return
     }
     try {
@@ -164,7 +164,7 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
   async function handleDelete() {
     if (
       !window.confirm(
-        `Permanently delete ${student.name} and everything tied to them — school years, curriculum progress, logged activities, assessments, and attachments? This cannot be undone.`,
+        `Permanently delete ${student.name} and everything tied to them — school years, curriculum progress, logged activities, assignments, and attachments? This cannot be undone.`,
       )
     ) {
       return

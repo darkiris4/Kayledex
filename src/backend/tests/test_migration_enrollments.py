@@ -3,19 +3,13 @@ out. The data is written in a database of its own, created and dropped by the te
 
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
 import uuid
-from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import text
 
-from app.core.config import settings
+from tests.migrations import upgraded_database
 
-BACKEND = Path(__file__).resolve().parent.parent
 BEFORE = "c3d4e5f6a7b8"
 AFTER = "d4e5f6a7b8c9"
 
@@ -78,38 +72,10 @@ INSERT INTO instruction_records (id, school_day_id, subject_id, course_id, durat
 """
 
 
-def _alembic(url: str, revision: str) -> None:
-    subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", revision],
-        cwd=BACKEND,
-        env={**os.environ, "DATABASE_URL": url},
-        check=True,
-        capture_output=True,
-    )
-
-
 @pytest.fixture(scope="module")
 def upgraded():
-    name = f"kayledex_migration_{uuid.uuid4().hex[:8]}"
-    admin = create_engine(settings.database_url, isolation_level="AUTOCOMMIT")
-    url = make_url(settings.database_url).set(database=name).render_as_string(hide_password=False)
-    with admin.connect() as conn:
-        conn.execute(text(f'CREATE DATABASE "{name}"'))
-    engine = create_engine(url)
-    try:
-        _alembic(url, BEFORE)
-        with engine.begin() as conn:
-            for statement in SEED.split(";\n"):
-                if statement.strip():
-                    conn.execute(text(statement), IDS)
-        _alembic(url, AFTER)
-        with engine.connect() as conn:
-            yield conn
-    finally:
-        engine.dispose()
-        with admin.connect() as conn:
-            conn.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
-        admin.dispose()
+    with upgraded_database(BEFORE, AFTER, SEED, IDS) as conn:
+        yield conn
 
 
 def _all(conn, query: str) -> list[tuple]:

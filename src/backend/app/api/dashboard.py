@@ -9,6 +9,7 @@ from app.core.db import get_db
 from app.core.grading import compute_grade, letter_for_percentage
 from app.models import (
     Assessment,
+    AssignmentStatus,
     InstructionRecord,
     SchoolDay,
     SchoolDayStatus,
@@ -149,6 +150,7 @@ def get_dashboard_grades(student_id: uuid.UUID, db: Session = Depends(get_db)):
         assessments = db.scalars(
             select(Assessment).where(
                 Assessment.student_id == student_id,
+                Assessment.status == AssignmentStatus.done,
                 Assessment.date >= school_year.start_date,
                 Assessment.date <= school_year.end_date,
             )

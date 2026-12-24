@@ -1,9 +1,12 @@
 import uuid
 from datetime import date, timedelta
 
+from app.curriculum.enrollments import new_enrollment
 from app.models import (
     Assessment,
     AssessmentType,
+    Curriculum,
+    Enrollment,
     Family,
     GradeScale,
     GradeScaleBand,
@@ -47,9 +50,23 @@ def _make_student(db, *, with_scale=True, with_year=True):
     return family, student
 
 
+def _enrollment(db, student, subject):
+    existing = db.query(Enrollment).filter_by(student_id=student.id, subject_id=subject.id).first()
+    if existing:
+        return existing
+    entry = Curriculum(family_id=subject.family_id, subject_id=subject.id, name="Book")
+    db.add(entry)
+    db.flush()
+    enrollment = new_enrollment(student.id, entry)
+    db.add(enrollment)
+    db.flush()
+    return enrollment
+
+
 def _grade(db, student, subject, earned, possible, *, days_ago=1):
     db.add(
         Assessment(
+            enrollment_id=_enrollment(db, student, subject).id,
             student_id=student.id,
             subject_id=subject.id,
             name="Check",
