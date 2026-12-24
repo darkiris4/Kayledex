@@ -94,6 +94,10 @@ def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
     db.query(SchoolDay).filter(SchoolDay.student_id == student_id).delete()
 
     db.query(CourseRecord).filter(CourseRecord.student_id == student_id).delete()
+    for note_id in db.scalars(
+        select(SubjectNote.id).where(SubjectNote.student_id == student_id)
+    ).all():
+        delete_attachments_for(AttachmentAssociationType.subject_note, note_id, db)
     db.query(SubjectNote).filter(SubjectNote.student_id == student_id).delete()
     for enrollment in db.scalars(select(Enrollment).where(Enrollment.student_id == student_id)).all():
         enrollment.predecessor_id = None

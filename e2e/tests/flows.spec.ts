@@ -152,6 +152,55 @@ test("several scores are entered in one sheet", async ({ page }) => {
   await expect(page.getByRole("region", { name: SUBJECT }).getByText(/Grade 90% .*A/)).toBeVisible()
 })
 
+test("notes are kept under a subject", async ({ page }) => {
+  await page.goto("/")
+  await openSection(page, "Learning")
+  const group = page.getByRole("region", { name: SUBJECT })
+  const dialog = page.getByRole("dialog")
+
+  await expect(group.getByRole("button", { name: /^Show \d+ note/ })).toHaveCount(0)
+  await group.getByRole("button", { name: "+ Add a note" }).click()
+  await dialog.getByLabel("Note", { exact: true }).fill("Placement test: level 4")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  await group.getByRole("button", { name: "Show 1 note" }).click()
+  await group.getByRole("button", { name: /^Placement test/ }).click()
+  await dialog.getByLabel("Note", { exact: true }).fill("Placement test: level 5")
+  await choose(page, dialog.getByRole("combobox", { name: "Curriculum" }), CURRICULUM)
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(group.getByRole("button", { name: /^Placement test: level 5/ })).toContainText(
+    CURRICULUM,
+  )
+  await group.locator('input[type="file"]').setInputFiles({
+    name: "result.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4"),
+  })
+  await expect(group.getByRole("button", { name: /result\.pdf$/ }).first()).toBeVisible()
+
+  // A subject with no curriculum gets its notes under Records.
+  await openSection(page, "Records")
+  await page.getByRole("link", { name: "Courses", exact: true }).click()
+  const notes = page.getByRole("region", { name: "Subject notes" })
+  await expect(notes.getByText("Placement test: level 5")).toBeVisible()
+  await notes.getByRole("button", { name: "+ Add a note" }).click()
+  await choose(page, dialog.getByRole("combobox", { name: "Subject" }), SUBJECT)
+  await dialog.getByLabel("Note", { exact: true }).fill("Counts money at the shop")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  page.once("dialog", (confirm) => confirm.accept())
+  await notes
+    .getByRole("listitem")
+    .filter({ hasText: "Counts money" })
+    .getByRole("button", { name: /^Actions for note/ })
+    .click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await expect(notes.getByText("Counts money at the shop")).toBeHidden()
+})
+
 test("a counted curriculum is shared, edited in the library and applied", async ({ page }) => {
   await page.goto("/")
   await openSection(page, "Learning")

@@ -3,6 +3,7 @@ import { useStudents } from "@/context/StudentContext"
 import {
   api,
   type CourseRecord,
+  type Enrollment,
   type Subject,
   type SubjectNote,
   type UnrecordedEnrollment,
@@ -11,6 +12,8 @@ import { formatMinutes } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ActionMenu } from "@/components/ActionMenu"
+import { NoteDialog } from "@/components/NoteDialog"
+import { NoteList } from "@/components/NoteList"
 
 export function Courses() {
   const { activeStudent } = useStudents()
@@ -18,6 +21,7 @@ export function Courses() {
   const [unrecorded, setUnrecorded] = useState<UnrecordedEnrollment[]>([])
   const [notes, setNotes] = useState<SubjectNote[]>([])
   const [subjects, setSubjects] = useState<Subject[]>([])
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
 
   const reload = useCallback(() => {
     if (!activeStudent) return
@@ -25,6 +29,7 @@ export function Courses() {
     api.courseRecords.unrecorded(activeStudent.id).then(setUnrecorded)
     api.subjectNotes.list(activeStudent.id).then(setNotes)
     api.subjects.list(activeStudent.family_id).then(setSubjects)
+    api.enrollments.list(activeStudent.id).then(setEnrollments)
   }, [activeStudent])
 
   useEffect(() => {
@@ -52,16 +57,6 @@ export function Courses() {
   function remove(record: CourseRecord) {
     if (!window.confirm(`Remove the course record "${record.title}"?`)) return
     run(() => api.courseRecords.delete(record.id))
-  }
-
-  function editNote(note: SubjectNote) {
-    const text = window.prompt("Note", note.text)?.trim()
-    if (text) run(() => api.subjectNotes.update(note.id, text))
-  }
-
-  function removeNote(note: SubjectNote) {
-    if (!window.confirm("Delete this note?")) return
-    run(() => api.subjectNotes.delete(note.id))
   }
 
   return (
@@ -143,34 +138,29 @@ export function Courses() {
         </Card>
       )}
 
-      {notes.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Subject notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y">
-              {notes.map((note) => (
-                <li key={note.id} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0 break-words">
-                    <p>{note.text}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {[subjectName(note.subject_id), note.date].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <ActionMenu
-                    label={`Actions for note of ${note.date}`}
-                    actions={[
-                      { label: "Edit", onSelect: () => editNote(note) },
-                      { label: "Delete", onSelect: () => removeNote(note), destructive: true },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      <Card role="region" aria-label="Subject notes">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base">Subject notes</CardTitle>
+          <NoteDialog
+            studentId={activeStudent.id}
+            subjects={subjects}
+            enrollments={enrollments}
+            onSaved={reload}
+          />
+        </CardHeader>
+        <CardContent>
+          {notes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No notes yet.</p>
+          ) : (
+            <NoteList
+              notes={notes}
+              subjects={subjects}
+              enrollments={enrollments}
+              onChanged={reload}
+            />
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

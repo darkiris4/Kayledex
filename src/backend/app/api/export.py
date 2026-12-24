@@ -80,9 +80,12 @@ def _row(row: Base) -> dict:
 
 
 def _family_attachments(
-    instruction_record_ids: list[uuid.UUID], assessment_ids: list[uuid.UUID], db: Session
+    instruction_record_ids: list[uuid.UUID],
+    assessment_ids: list[uuid.UUID],
+    note_ids: list[uuid.UUID],
+    db: Session,
 ) -> list[Attachment]:
-    if not instruction_record_ids and not assessment_ids:
+    if not instruction_record_ids and not assessment_ids and not note_ids:
         return []
     return (
         db.query(Attachment)
@@ -95,6 +98,10 @@ def _family_attachments(
                 and_(
                     Attachment.associated_type == AttachmentAssociationType.assessment,
                     Attachment.associated_id.in_(assessment_ids),
+                ),
+                and_(
+                    Attachment.associated_type == AttachmentAssociationType.subject_note,
+                    Attachment.associated_id.in_(note_ids),
                 ),
             )
         )
@@ -167,8 +174,10 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
     grade_scales = db.query(GradeScale).filter(GradeScale.family_id == family_id).all()
     settings = db.query(Settings).filter(Settings.family_id == family_id).first()
 
+    subject_notes = db.query(SubjectNote).filter(SubjectNote.student_id.in_(student_ids)).all()
+
     attachments = _family_attachments(
-        [r.id for r in instruction_records], assessment_ids, db
+        [r.id for r in instruction_records], assessment_ids, [n.id for n in subject_notes], db
     )
 
     scales = {student_id: active_scale(student_id, db) for student_id in student_ids}
@@ -189,10 +198,7 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
             _row(r)
             for r in db.query(CourseRecord).filter(CourseRecord.student_id.in_(student_ids)).all()
         ],
-        "subject_notes": [
-            _row(n)
-            for n in db.query(SubjectNote).filter(SubjectNote.student_id.in_(student_ids)).all()
-        ],
+        "subject_notes": [_row(n) for n in subject_notes],
         "school_days": [SchoolDayRead.model_validate(d).model_dump(mode="json") for d in school_days],
         "instruction_records": [
             InstructionRecordRead.model_validate(r).model_dump(mode="json") for r in instruction_records

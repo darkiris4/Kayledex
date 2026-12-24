@@ -12,6 +12,7 @@ from app.models.base import Base, TimestampMixin, UUIDPKMixin
 class AttachmentAssociationType(str, enum.Enum):
     instruction_record = "instruction_record"
     assessment = "assessment"
+    subject_note = "subject_note"
 
 
 class Attachment(Base, UUIDPKMixin, TimestampMixin):

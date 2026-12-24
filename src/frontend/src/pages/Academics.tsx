@@ -7,6 +7,7 @@ import {
   type Enrollment,
   type EnrollmentStatus,
   type Subject,
+  type SubjectNote,
 } from "@/lib/api"
 import { ENROLLMENT_STATUS_LABELS } from "@/lib/enrollments"
 import { useCompletionReview } from "@/lib/useCompletionReview"
@@ -15,6 +16,7 @@ import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
 import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { CurriculumLibrary } from "@/components/CurriculumLibrary"
 import { CurriculumRow } from "@/components/CurriculumRow"
+import { SubjectNotes } from "@/components/SubjectNotes"
 
 const OTHER_STATUSES: EnrollmentStatus[] = ["planned", "paused", "completed", "set_aside"]
 
@@ -25,6 +27,7 @@ export function Academics() {
   const [library, setLibrary] = useState<Curriculum[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [assignments, setAssignments] = useState<Assessment[]>([])
+  const [notes, setNotes] = useState<SubjectNote[]>([])
 
   useEffect(() => {
     if (!activeStudent) return
@@ -41,6 +44,14 @@ export function Academics() {
   useEffect(() => {
     reload()
   }, [reload])
+
+  const reloadNotes = useCallback(() => {
+    if (activeStudent) api.subjectNotes.list(activeStudent.id).then(setNotes)
+  }, [activeStudent])
+
+  useEffect(() => {
+    reloadNotes()
+  }, [reloadNotes])
 
   const own = enrollments.filter((e) => e.student_id === activeStudent?.id)
   const { reviewing, review, close } = useCompletionReview(own)
@@ -105,8 +116,19 @@ export function Academics() {
           <CardHeader>
             <CardTitle className="text-base">{subject.name}</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-2">
             <ul className="flex flex-col divide-y">{enrollments.map((e) => row(e))}</ul>
+            <SubjectNotes
+              key={activeStudent.id}
+              studentId={activeStudent.id}
+              subjectId={subject.id}
+              notes={notes.filter(
+                (n) => n.subject_id === subject.id && n.student_id === activeStudent.id,
+              )}
+              subjects={subjects}
+              enrollments={own}
+              onChanged={reloadNotes}
+            />
           </CardContent>
         </Card>
       ))}
@@ -133,7 +155,10 @@ export function Academics() {
           key={reviewing.id}
           enrollment={reviewing}
           familyId={activeStudent.family_id}
-          onChanged={reload}
+          onChanged={() => {
+            reload()
+            reloadNotes()
+          }}
           onClose={() => close(reload)}
         />
       )}

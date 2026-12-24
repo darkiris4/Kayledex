@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.attachment import delete_attachments_for
 from app.api.enrollment import complete
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
@@ -22,10 +23,13 @@ from app.curriculum.enrollments import minutes_logged
 from app.curriculum.structure import default_lesson_name
 from app.models import (
     Assessment,
+    AttachmentAssociationType,
     CourseRecord,
     Curriculum,
     Enrollment,
     EnrollmentStatus,
+    Student,
+    Subject,
     SubjectNote,
 )
 from app.schemas.course_record import (
@@ -230,13 +234,38 @@ def list_subject_notes(student_id: uuid.UUID, db: Session = Depends(get_db)):
     ).all()
 
 
+def _check_subject(student_id: uuid.UUID, subject_id: uuid.UUID, db: Session) -> None:
+    student = db.get(Student, student_id)
+    if not student:
+        raise HTTPException(404, "Student not found")
+    subject = db.get(Subject, subject_id)
+    if not subject or subject.family_id != student.family_id:
+        raise HTTPException(404, "Subject not found")
+
+
+def _check_link(
+    enrollment: Enrollment, student_id: uuid.UUID, subject_id: uuid.UUID
+) -> None:
+    if enrollment.student_id != student_id:
+        raise HTTPException(422, "The curriculum belongs to a different student")
+    if enrollment.subject_id != subject_id:
+        raise HTTPException(422, "The curriculum belongs to a different subject")
+
+
 @router.post("/subject-notes", response_model=SubjectNoteRead, status_code=201)
 def create_subject_note(payload: SubjectNoteCreate, db: Session = Depends(get_db)):
-    enrollment = _enrollment(payload.enrollment_id, db)
+    student_id, subject_id = payload.student_id, payload.subject_id
+    if payload.enrollment_id:
+        enrollment = _enrollment(payload.enrollment_id, db)
+        student_id = student_id or enrollment.student_id
+        subject_id = subject_id or enrollment.subject_id
+        _check_link(enrollment, student_id, subject_id)
+    else:
+        _check_subject(student_id, subject_id, db)
     note = SubjectNote(
-        student_id=enrollment.student_id,
-        subject_id=enrollment.subject_id,
-        enrollment_id=enrollment.id,
+        student_id=student_id,
+        subject_id=subject_id,
+        enrollment_id=payload.enrollment_id,
         date=payload.date or date_type.today(),
         text=payload.text,
     )
@@ -250,12 +279,27 @@ def update_subject_note(
     note_id: uuid.UUID, payload: SubjectNoteUpdate, db: Session = Depends(get_db)
 ):
     note = _note(note_id, db)
-    note.text = payload.text
+    subject_id = payload.subject_id or note.subject_id
+    if subject_id != note.subject_id:
+        _check_subject(note.student_id, subject_id, db)
+    if "enrollment_id" in payload.model_fields_set:
+        enrollment_id = payload.enrollment_id
+    else:
+        # A curriculum of the previous subject does not follow the note to another.
+        enrollment_id = note.enrollment_id if subject_id == note.subject_id else None
+    if enrollment_id and enrollment_id != note.enrollment_id:
+        _check_link(_enrollment(enrollment_id, db), note.student_id, subject_id)
+    note.subject_id = subject_id
+    note.enrollment_id = enrollment_id
+    note.text = payload.text or note.text
+    note.date = payload.date or note.date
     db.commit()
     return note
 
 
 @router.delete("/subject-notes/{note_id}", status_code=204)
 def delete_subject_note(note_id: uuid.UUID, db: Session = Depends(get_db)):
-    db.delete(_note(note_id, db))
+    note = _note(note_id, db)
+    delete_attachments_for(AttachmentAssociationType.subject_note, note.id, db)
+    db.delete(note)
     db.commit()
