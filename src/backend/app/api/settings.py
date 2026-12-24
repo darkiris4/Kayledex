@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings as app_config
 from app.core.db import get_db
-from app.core.files import is_report_logo_name, stored_file
+from app.core.files import is_readable_image, is_report_logo_name, stored_file
 from app.models import Settings
 from app.schemas.settings import SettingsRead, SettingsUpdate
 
@@ -80,6 +80,8 @@ async def upload_report_logo(
     contents = await file.read()
     if len(contents) > MAX_LOGO_SIZE_BYTES:
         raise HTTPException(413, "File too large (max 5 MB)")
+    if not is_readable_image(contents):
+        raise HTTPException(415, "The file is not a readable image")
 
     settings = _get_or_create(family_id, db)
     _delete_stored_logo(settings)

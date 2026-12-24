@@ -5,8 +5,11 @@ removed or packed into an archive on the strength of a stored or submitted name.
 from __future__ import annotations
 
 import re
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote
+
+from PIL import Image
 
 from app.core.config import settings as app_config
 
@@ -28,6 +31,17 @@ def stored_file(name: str | None) -> Path | None:
 def is_report_logo_name(name: str) -> bool:
     """Whether the name has the form given to an uploaded report logo."""
     return _REPORT_LOGO_NAME.fullmatch(name) is not None
+
+
+def is_readable_image(contents: bytes) -> bool:
+    """Whether the bytes decode as a whole image. A declared content type proves
+    nothing, and a damaged logo stops the reports that embed it from rendering."""
+    try:
+        with Image.open(BytesIO(contents)) as image:
+            image.load()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return False
+    return True
 
 
 def entry_filename(filename: str) -> str:

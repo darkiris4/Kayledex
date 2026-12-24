@@ -17,7 +17,7 @@ from sqlalchemy import select
 from app.compliance.seed import seed_all
 from app.core.config import settings as app_config
 from app.models import Base
-from tests.helpers import curriculum, enroll, household, post, set_lesson
+from tests.helpers import PNG, curriculum, enroll, household, post, set_lesson
 
 # Seeded reference data, the same in every installation of a version. The mappings
 # name the requirements they point at.
@@ -35,9 +35,6 @@ KEYS = {
     "subject_compliance_mappings": "subject_requirement_mappings",
 }
 NESTED = {"grade_scale_bands": "bands", "grade_category_weights": "category_weights"}
-
-PNG = b"\x89PNG\r\n\x1a\n"
-
 
 @pytest.fixture
 def family_data(client, db):
