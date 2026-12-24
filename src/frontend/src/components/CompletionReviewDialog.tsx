@@ -51,7 +51,8 @@ export function CompletionReviewDialog({
     () =>
       api.completionReview.get(enrollment.id).then((loaded) => {
         setReview(loaded)
-        setTitle(loaded.suggested_title)
+        // A name already typed is kept when something else in the review is saved.
+        setTitle((typed) => typed || loaded.suggested_title)
       }),
     [enrollment.id],
   )

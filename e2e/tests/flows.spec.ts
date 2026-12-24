@@ -396,6 +396,11 @@ test("a curriculum finished early is reviewed and recorded as a course", async (
 
   await expect(dialog.getByLabel("Course name")).toHaveValue(SUBJECT)
   await dialog.getByLabel("Course name").fill("Arithmetic Facts")
+  // Saving something else in the review leaves the typed name alone.
+  await dialog.getByRole("textbox", { name: "Note" }).fill("Knows the tables")
+  await dialog.getByRole("button", { name: "Save note" }).click()
+  await expect(dialog.getByText(/Knows the tables/)).toBeVisible()
+  await expect(dialog.getByLabel("Course name")).toHaveValue("Arithmetic Facts")
   await dialog.getByRole("button", { name: "Record course" }).click()
   await expect(dialog.getByText("Recorded as Arithmetic Facts")).toBeVisible()
   await dialog.getByRole("textbox", { name: "Note" }).fill("Recalls facts quickly")
