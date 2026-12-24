@@ -208,13 +208,12 @@ def test_mappings_name_their_requirement(client, family_data):
     assert mapping["profile_version"] and mapping["requirement_label"]
 
 
-def test_a_logo_path_leading_outside_the_attachments_is_not_read(client, family_data, tmp_path):
+def test_a_logo_path_leading_outside_the_attachments_is_not_read(client, db, family_data, tmp_path):
     outside = tmp_path / "outside.txt"
     outside.write_text("secret")
-    client.patch(
-        f"/api/settings?family_id={family_data['id']}",
-        json={"report_branding_logo_path": str(outside)},
-    )
+    # A value stored before the API refused it.
+    db.execute(Base.metadata.tables["settings"].update().values(report_branding_logo_path=str(outside)))
+    db.commit()
 
     archive = _archive(client, family_data)
 
