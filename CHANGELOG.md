@@ -14,6 +14,15 @@ A curriculum library with enrollments and lesson progress in place of courses, a
 - API: assessments and activities take `enrollment_id` and `lesson_number` in place of `course_id`, `curriculum_id` and `lesson_id`.
 - API: the JSON and ZIP exports carry `curricula`, `curriculum_lessons`, `enrollments`, `enrollment_lessons`, `lesson_progress` and `enrollment_status_events` in place of `courses` and `lessons`.
 - Deploy: a database migration converts courses, curricula and lessons to the library and enrollments. It only goes forward, so run `scripts/backup.sh` before upgrading; going back to v0.1.1 means restoring that backup.
+- Change: assessments are now assignments of a curriculum, either to do or done. Work can be added before it is done, ticked off and edited, and only done work appears in reports, on the calendar and toward a testing requirement. Assessments recorded without a curriculum are kept under an "Other <subject> work" enrollment.
+- Change: a curriculum's grade is points earned over points possible, shown on its card and on the report card, so existing grades can shift slightly. A grade scale can weight the grade by assignment type.
+- Change: each letter of a grade scale is set by the percentage it starts at; cutoffs are unique and the lowest is 0.
+- Feature: an activity can be logged against a curriculum and, by choice, its next lesson, which is then completed on the activity's date. Activities can be edited from the calendar, and past ones linked to curricula after a preview.
+- Change: the subject activity report lists hours and assignments for each curriculum under its subject, without an average grade. Its hours, and the hours of a curriculum, count the same days as attendance hours, so field trips are left out.
+- API: assignments require `enrollment_id`, take `status` (`todo` or `done`) and have a `date` only when done; `weight` is removed. Grade scale bands no longer have `max_percentage`, and category weights must name assignment types and add up to 100 while weighting is on.
+- API: the report card gives `percentage`, `letter_grade` and `assignment_count`; the daily activity log labels graded work `Assignment`; enrollments carry `grade_percentage` and `grade_letter`.
+- API: `GET /api/quick-log/default` and `/api/instruction-records/past-links` are added, and `/api/quick-log` accepts `enrollment_id` and `lesson_number`.
+- Deploy: further database migrations, also forward only, convert assessments to assignments and grade bands to cutoffs. Category weighting starts turned off.
 
 ## v0.1.1
 
