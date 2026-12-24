@@ -18,7 +18,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.assessment import to_read
@@ -30,6 +30,8 @@ from app.models import (
     Attachment,
     AttachmentAssociationType,
     Base,
+    ComplianceProfile,
+    ComplianceRequirement,
     CourseRecord,
     Curriculum,
     CurriculumLesson,
@@ -46,6 +48,7 @@ from app.models import (
     Student,
     Subject,
     SubjectNote,
+    subject_compliance_mappings,
 )
 from app.reports.csv_export import rows_to_csv
 from app.schemas.attachment import AttachmentRead
@@ -101,6 +104,31 @@ def _family_attachments(
     )
 
 
+def _requirement_mappings(subject_ids: list[uuid.UUID], db: Session) -> list[dict]:
+    """Which state requirements each subject was mapped to. Requirements are seeded
+    reference data whose ids differ between installations, so each mapping also names
+    its requirement and profile."""
+    mapping = subject_compliance_mappings.c
+    rows = db.execute(
+        select(mapping.subject_id, ComplianceRequirement, ComplianceProfile)
+        .join(ComplianceRequirement, ComplianceRequirement.id == mapping.compliance_requirement_id)
+        .join(ComplianceProfile, ComplianceProfile.id == ComplianceRequirement.profile_id)
+        .where(mapping.subject_id.in_(subject_ids))
+        .order_by(mapping.subject_id, ComplianceRequirement.label)
+    ).all()
+    return [
+        {
+            "subject_id": str(subject_id),
+            "compliance_requirement_id": str(requirement.id),
+            "state_code": profile.state_code,
+            "profile_version": profile.version,
+            "requirement_type": requirement.type.value,
+            "requirement_label": requirement.label,
+        }
+        for subject_id, requirement, profile in rows
+    ]
+
+
 def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[Attachment]]:
     family = db.get(Family, family_id)
     if not family:
@@ -152,6 +180,7 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "students": [StudentRead.model_validate(s).model_dump(mode="json") for s in students],
         "school_years": [SchoolYearRead.model_validate(y).model_dump(mode="json") for y in school_years],
         "subjects": [SubjectRead.model_validate(s).model_dump(mode="json") for s in subjects],
+        "subject_requirement_mappings": _requirement_mappings([s.id for s in subjects], db),
         "curricula": [_row(c) for c in curricula],
         "curriculum_lessons": [_row(l) for l in curriculum_lessons],
         "enrollments": [_row(e) for e in enrollments],
@@ -218,14 +247,31 @@ def export_csv(entity: str, family_id: uuid.UUID, db: Session = Depends(get_db))
     )
 
 
+def _stored_file(name: str | None) -> Path | None:
+    """The file of that name, if there is one inside the attachments directory. The
+    logo's name can be set through the API, so it is not trusted to stay inside."""
+    if not name:
+        return None
+    root = Path(app_config.attachments_dir).resolve()
+    path = (root / name).resolve()
+    return path if path.is_relative_to(root) and path.is_file() else None
+
+
 @router.get("/backup")
 def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
     """The genuinely complete export: the same structured data as /json, plus the real
-    bytes of every attachment file, in one archive. /json alone can't be a real backup
-    vehicle — it only carries attachment *metadata* (filename, content type), never the
-    file itself.
+    bytes of every attachment, student photo and report logo, in one archive. /json
+    alone can't be a real backup vehicle — it only carries what the files are called,
+    never the files themselves. Photos and the logo are stored in the archive under the
+    names data.json gives them.
     """
     data, attachments = _family_scoped_data(family_id, db)
+
+    images = [
+        ("student_photos", student["photo_path"]) for student in data["students"]
+    ]
+    if data["settings"]:
+        images.append(("report_logo", data["settings"]["report_branding_logo_path"]))
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -234,6 +280,10 @@ def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
             file_path = Path(app_config.attachments_dir) / attachment.storage_path
             if file_path.is_file():
                 zf.write(file_path, f"attachments/{attachment.id}_{attachment.filename}")
+        for folder, stored_name in images:
+            file_path = _stored_file(stored_name)
+            if file_path:
+                zf.write(file_path, f"{folder}/{stored_name}")
 
     return Response(
         content=buffer.getvalue(),

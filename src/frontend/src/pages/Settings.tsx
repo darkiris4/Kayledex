@@ -685,7 +685,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
-              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, course records, subject notes, school days, logged activities, assignments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
+              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, course records, subject notes, school days, logged activities, assignments, grade scales, settings, state requirement mappings) plus the real files: every attachment (a photo of a worksheet, a scanned test), student photos and the report logo. Use this one to actually back up or move installations.">
                 Full Backup (ZIP)
               </FieldLabel>
               <Button asChild size="sm" className="self-start">
@@ -693,7 +693,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
               </Button>
             </div>
             <div className="flex flex-col gap-2">
-              <FieldLabel help="The same structured data as the Full Backup, but data only — attachment files (worksheet photos, scanned tests) are listed by name, not included. Useful for inspecting or re-importing the data itself; use the ZIP above if you need the attachments too.">
+              <FieldLabel help="The same structured data as the Full Backup, but data only — the files (attachments, student photos, the report logo) are listed by name, not included. Useful for inspecting or re-importing the data itself; use the ZIP above if you need the files too.">
                 Data Only (JSON)
               </FieldLabel>
               <Button asChild size="sm" variant="outline" className="self-start">
@@ -701,7 +701,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
               </Button>
             </div>
             <div className="flex flex-col gap-2">
-              <FieldLabel help="One CSV file per entity type, for opening in a spreadsheet or importing elsewhere. Same data-only caveat as JSON — no attachment files.">
+              <FieldLabel help="One CSV file per entity type, for opening in a spreadsheet or importing elsewhere. Same data-only caveat as JSON — no files.">
                 Export by Entity (CSV)
               </FieldLabel>
               <div className="flex flex-wrap gap-2 pointer-coarse:gap-x-3 pointer-coarse:gap-y-4">
