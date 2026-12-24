@@ -1,10 +1,11 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.models import Subject
+from app.models import Assessment, Curriculum, Enrollment, InstructionRecord, Subject
 from app.schemas.subject import SubjectCreate, SubjectRead, SubjectUpdate
 
 router = APIRouter(prefix="/api/subjects", tags=["subjects"])
@@ -52,5 +53,14 @@ def delete_subject(subject_id: uuid.UUID, db: Session = Depends(get_db)):
     subject = db.get(Subject, subject_id)
     if not subject:
         raise HTTPException(404, "Subject not found")
+    if any(
+        db.scalar(select(model.id).where(model.subject_id == subject_id).limit(1))
+        for model in (Curriculum, Enrollment, InstructionRecord, Assessment)
+    ):
+        raise HTTPException(
+            409,
+            "Curricula, activities or assessments are recorded under this subject, "
+            "so it cannot be removed.",
+        )
     db.delete(subject)
     db.commit()

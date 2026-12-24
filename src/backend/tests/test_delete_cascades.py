@@ -49,7 +49,7 @@ def test_can_delete_extra_school_year(client):
     assert [y["id"] for y in remaining] == [year_a["id"]]
 
 
-def test_delete_school_year_cleans_up_attachments(client):
+def test_delete_school_year_keeps_attachments(client):
     _, student, subject, school_year = _setup_student_with_year(client)
     # Give the student a second year so the first one is deletable.
     client.post(
@@ -77,7 +77,7 @@ def test_delete_school_year_cleans_up_attachments(client):
     attachments = client.get(
         f"/api/attachments?associated_type=instruction_record&associated_id={record['id']}"
     ).json()
-    assert attachments == []
+    assert [a["filename"] for a in attachments] == ["test.png"]
 
 
 def test_delete_student_removes_assessments_and_school_years(client):

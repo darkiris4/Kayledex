@@ -1,12 +1,13 @@
 """Gathers the facts each report needs. No PDF/CSV concerns here — this module only
 reads stored facts (and computes the same derived values used elsewhere: grade-scale
-lookups, curriculum completion) so every report format sees identical numbers.
+lookups, lesson progress) so every report format sees identical numbers.
 """
 
 from __future__ import annotations
 
 import base64
 import uuid
+from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -15,19 +16,19 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings as app_config
 from app.core.grading import compute_grade
+from app.curriculum.enrollments import enrollments_in_year
+from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
-    Course,
-    Curriculum,
+    Enrollment,
     Family,
     InstructionRecord,
-    Lesson,
-    LessonStatus,
     SchoolDay,
     SchoolDayStatus,
     SchoolYear,
     Student,
     Subject,
+    TrackingMethod,
 )
 from app.models import Settings as FamilySettings
 
@@ -146,21 +147,43 @@ def subject_activity_report(school_year: SchoolYear, db: Session) -> list[dict]:
     return results
 
 
+def _assessments_for_year(enrollment: Enrollment, school_year: SchoolYear, db: Session) -> list[Assessment]:
+    """An enrollment may span school years: a year counts the assessments dated in it,
+    and those dated in none of the student's school years."""
+    other_years = db.scalars(
+        select(SchoolYear).where(
+            SchoolYear.student_id == school_year.student_id, SchoolYear.id != school_year.id
+        )
+    ).all()
+    assessments = db.query(Assessment).filter(Assessment.enrollment_id == enrollment.id).all()
+    return [
+        a
+        for a in assessments
+        if not any(year.start_date <= a.date <= year.end_date for year in other_years)
+    ]
+
+
 def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
-    courses = db.query(Course).filter(Course.school_year_id == school_year.id).all()
+    enrollments = enrollments_in_year(school_year, db)
+    titles = Counter(e.course_title for e in enrollments if e.course_title)
     results = []
-    for course in courses:
-        subject = db.get(Subject, course.subject_id)
-        assessments = db.query(Assessment).filter(Assessment.course_id == course.id).all()
+    for enrollment in enrollments:
+        subject = db.get(Subject, enrollment.subject_id)
+        assessments = _assessments_for_year(enrollment, school_year, db)
         grades = [compute_grade(a, db) for a in assessments]
         percentages = [p for p, _ in grades if p is not None]
         letters = [letter for _, letter in grades if letter is not None]
         avg_percentage = round(sum(percentages) / len(percentages), 1) if percentages else None
         overall_letter = max(set(letters), key=letters.count) if letters else None
 
+        course_name = enrollment.course_title or enrollment.name
+        # Several curricula reported under one title are told apart by name.
+        if titles[enrollment.course_title] > 1 and enrollment.name != course_name:
+            course_name = f"{course_name}: {enrollment.name}"
+
         results.append(
             {
-                "course_name": course.name,
+                "course_name": course_name,
                 "subject_name": subject.name if subject else "",
                 "average_percentage": avg_percentage,
                 "overall_letter": overall_letter,
@@ -171,22 +194,22 @@ def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
 
 
 def curriculum_progress_report(school_year: SchoolYear, db: Session) -> list[dict]:
-    courses = db.query(Course).filter(Course.school_year_id == school_year.id).all()
+    """Lesson progress as it stood at the end of the school year."""
     results = []
-    for course in courses:
-        for curriculum in db.query(Curriculum).filter(Curriculum.course_id == course.id).all():
-            lessons = db.query(Lesson).filter(Lesson.curriculum_id == curriculum.id).all()
-            total = len(lessons)
-            completed = sum(1 for l in lessons if l.completion_status == LessonStatus.complete)
-            results.append(
-                {
-                    "curriculum_name": curriculum.name,
-                    "course_name": course.name,
-                    "lessons_completed": completed,
-                    "lessons_total": total,
-                    "completion_percentage": round(completed / total * 100, 1) if total else 0.0,
-                }
-            )
+    for enrollment in enrollments_in_year(school_year, db):
+        if enrollment.tracking != TrackingMethod.lessons:
+            continue
+        subject = db.get(Subject, enrollment.subject_id)
+        progress = progress_of(enrollment, as_of=school_year.end_date)
+        results.append(
+            {
+                "curriculum_name": enrollment.name,
+                "course_name": enrollment.course_title or (subject.name if subject else ""),
+                "lessons_completed": progress.completed,
+                "lessons_total": progress.total,
+                "completion_percentage": progress.percentage,
+            }
+        )
     return results
 
 

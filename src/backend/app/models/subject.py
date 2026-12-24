@@ -30,7 +30,6 @@ class Subject(Base, UUIDPKMixin, TimestampMixin):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     family: Mapped["Family"] = relationship(back_populates="subjects")
-    courses: Mapped[list["Course"]] = relationship(back_populates="subject")
     instruction_records: Mapped[list["InstructionRecord"]] = relationship(back_populates="subject")
     compliance_requirements: Mapped[list["ComplianceRequirement"]] = relationship(
         secondary=subject_compliance_mappings, back_populates="mapped_subjects"

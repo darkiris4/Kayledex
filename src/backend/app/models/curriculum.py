@@ -2,51 +2,70 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import date
 
-from sqlalchemy import Date, Enum, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
 
 
-class Curriculum(Base, UUIDPKMixin, TimestampMixin):
-    __tablename__ = "curricula"
+class TrackingMethod(str, enum.Enum):
+    lessons = "lessons"
+    goal = "goal"  # toward a number of hours
+    open = "open"  # no fixed end
 
-    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"), index=True)
+
+class StructureMixin:
+    """What a curriculum consists of, carried both by the library entry and by each
+    enrollment's own copy of it.
+
+    The lessons of a structure are the numbers 1 to lesson_count together with the
+    numbers of its lesson rows. A curriculum created from a count alone stores no rows.
+    """
+
     name: Mapped[str] = mapped_column(String(200))
     publisher: Mapped[str | None] = mapped_column(String(200), default=None)
-    start_date: Mapped[date | None] = mapped_column(Date, default=None)
-    end_date: Mapped[date | None] = mapped_column(Date, default=None)
+    grade_level: Mapped[str | None] = mapped_column(String(50), default=None)
     description: Mapped[str | None] = mapped_column(String(1000), default=None)
-
-    course: Mapped["Course"] = relationship(back_populates="curricula")
-    lessons: Mapped[list["Lesson"]] = relationship(
-        back_populates="curriculum", cascade="all, delete-orphan", order_by="Lesson.number"
+    tracking: Mapped[TrackingMethod] = mapped_column(
+        Enum(TrackingMethod, name="tracking_method"), default=TrackingMethod.lessons
     )
+    lesson_count: Mapped[int | None] = mapped_column(Integer, default=None)
+    goal_hours: Mapped[float | None] = mapped_column(Numeric(7, 2), default=None)
 
 
-class LessonStatus(str, enum.Enum):
-    not_started = "not_started"
-    in_progress = "in_progress"
-    complete = "complete"
+class LessonMixin:
+    """The definition of one numbered lesson."""
 
-
-class Lesson(Base, UUIDPKMixin, TimestampMixin):
-    __tablename__ = "lessons"
-
-    curriculum_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("curricula.id"), index=True)
-    number: Mapped[int | None] = mapped_column(Integer, default=None)
+    number: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(String(200))
+    unit: Mapped[str | None] = mapped_column(String(200), default=None)
     description: Mapped[str | None] = mapped_column(String(1000), default=None)
-    expected_duration_minutes: Mapped[int | None] = mapped_column(Integer, default=None)
-    completion_status: Mapped[LessonStatus] = mapped_column(
-        Enum(LessonStatus, name="lesson_status"), default=LessonStatus.not_started
-    )
-    # Auto-set to today when completion_status transitions to complete (see
-    # api/lesson.py), so a completed lesson counts as a school day the same way an
-    # assessment does - not user-entered in the common case, but overridable.
-    completed_date: Mapped[date | None] = mapped_column(Date, default=None)
-    notes: Mapped[str | None] = mapped_column(String(2000), default=None)
+    estimated_minutes: Mapped[int | None] = mapped_column(Integer, default=None)
+    # A list of {"name", "type", "points_possible"}, from which assignments are
+    # created when wanted.
+    assignment_templates: Mapped[list | None] = mapped_column(JSON, default=None)
 
-    curriculum: Mapped["Curriculum"] = relationship(back_populates="lessons")
+
+class Curriculum(Base, UUIDPKMixin, TimestampMixin, StructureMixin):
+    """An entry in the family's curriculum library: a template that enrollments copy."""
+
+    __tablename__ = "curricula"
+
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
+    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"), index=True)
+    archived: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    subject: Mapped["Subject"] = relationship()
+    lessons: Mapped[list["CurriculumLesson"]] = relationship(
+        cascade="all, delete-orphan", order_by="CurriculumLesson.number"
+    )
+
+
+class CurriculumLesson(Base, UUIDPKMixin, TimestampMixin, LessonMixin):
+    __tablename__ = "curriculum_lessons"
+    __table_args__ = (
+        UniqueConstraint("curriculum_id", "number", name="uq_curriculum_lesson_number"),
+    )
+
+    curriculum_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("curricula.id"))

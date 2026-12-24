@@ -15,9 +15,9 @@ test.describe.configure({ mode: "serial" })
 const STUDENT = "Kaylee"
 const SUBJECT = "Mathematics"
 const ACTIVITY = "Fractions practice"
-const COURSE = "4th Grade Mathematics"
 const CURRICULUM = "Saxon Math 4"
 const LESSON = "Adding fractions"
+const SECOND_LESSON = "Comparing fractions"
 const ASSESSMENT = "Chapter 3 worksheet"
 
 test("first run sets up a household, a student and subjects", async ({ page }) => {
@@ -63,35 +63,29 @@ test("an activity logged for today shows on the dashboard", async ({ page }) => 
   await expect(page.getByText("1h 30m logged today")).toBeVisible()
 })
 
-test("a curriculum and a scored assignment can be added to a course", async ({ page }) => {
+test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await page.goto("/")
   await openSection(page, "Academics")
 
-  await page.getByRole("button", { name: "+ Add Course" }).click()
+  await page.getByRole("button", { name: "+ Add Curriculum" }).click()
   let dialog = page.getByRole("dialog")
   await chooseField(page, dialog, "Subject", SUBJECT)
-  await input(dialog, "Course Name").fill(COURSE)
-  await dialog.getByRole("button", { name: "Save" }).click()
-  await expect(dialog).toBeHidden()
-
-  await page.getByRole("button", { name: "+ Add Curriculum" }).click()
-  dialog = page.getByRole("dialog")
   await input(dialog, "Name").fill(CURRICULUM)
+  await dialog.getByRole("button", { name: "Lesson list" }).click()
+  await dialog.getByLabel("Lesson list").fill(`${LESSON}\n${SECOND_LESSON}`)
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 
-  await page.getByRole("button", { name: "+ Add Lesson" }).click()
-  dialog = page.getByRole("dialog")
-  await input(dialog, "Name").fill(LESSON)
-  await dialog.getByRole("button", { name: "Save" }).click()
-  await expect(dialog).toBeHidden()
   await expect(page.getByText(`1. ${LESSON}`)).toBeVisible()
-  await expect(page.getByText("0/1 · 0%")).toBeVisible()
+  await expect(page.getByText("0/2 · 0%")).toBeVisible()
+  await page.getByRole("checkbox", { name: "Lesson 1 completed" }).click()
+  await expect(page.getByText("1/2 · 50%")).toBeVisible()
+  await expect(page.getByText("Next: lesson 2")).toBeVisible()
 
   await page.getByRole("button", { name: "+ Add Assessment" }).click()
   dialog = page.getByRole("dialog")
   await chooseField(page, dialog, "Subject", SUBJECT)
-  await chooseField(page, dialog, "Course", COURSE)
+  await chooseField(page, dialog, "Curriculum", CURRICULUM)
   await input(dialog, "Name").fill(ASSESSMENT)
   await chooseField(page, dialog, "Type", "Assignment")
   await input(dialog, "Points Earned").fill("18")
@@ -101,6 +95,34 @@ test("a curriculum and a scored assignment can be added to a course", async ({ p
 
   await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
   await expect(page.getByText(/^90% .*A/)).toBeVisible()
+})
+
+test("a counted curriculum is shared, edited in the library and applied", async ({ page }) => {
+  await page.goto("/")
+  await openSection(page, "Academics")
+
+  await page.getByRole("button", { name: "+ Add Curriculum" }).click()
+  let dialog = page.getByRole("dialog")
+  await chooseField(page, dialog, "Subject", SUBJECT)
+  await input(dialog, "Name").fill("Fact Drills")
+  await dialog.getByLabel("Number of lessons").fill("30")
+  await input(dialog, "Start at lesson (optional)").fill("11")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText("0/20 · 0%")).toBeVisible()
+  await expect(page.getByText("Next: lesson 11")).toBeVisible()
+
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Fact Drills" })
+    .getByRole("button", { name: "Edit" })
+    .click()
+  dialog = page.getByRole("dialog")
+  await input(dialog, "Number of lessons").fill("40")
+  page.once("dialog", (prompt) => prompt.accept())
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText("0/30 · 0%")).toBeVisible()
 })
 
 test("state requirements show what is documented", async ({ page }) => {

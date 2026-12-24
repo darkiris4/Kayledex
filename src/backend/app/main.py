@@ -10,14 +10,13 @@ from app.api import (
     assessment,
     attachment,
     compliance,
-    course,
     curriculum,
     dashboard,
+    enrollment,
     export,
     family,
     grade_scale,
     instruction_record,
-    lesson,
     quick_log,
     reports,
     school_day,
@@ -50,9 +49,8 @@ app.include_router(school_day.router)
 app.include_router(instruction_record.router)
 app.include_router(quick_log.router)
 app.include_router(dashboard.router)
-app.include_router(course.router)
 app.include_router(curriculum.router)
-app.include_router(lesson.router)
+app.include_router(enrollment.router)
 app.include_router(grade_scale.router)
 app.include_router(settings.router)
 app.include_router(assessment.router)

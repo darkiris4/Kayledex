@@ -11,9 +11,8 @@ from app.models.assessment import AssessmentType
 class AssessmentBase(BaseModel):
     student_id: uuid.UUID
     subject_id: uuid.UUID
-    course_id: uuid.UUID | None = None
-    curriculum_id: uuid.UUID | None = None
-    lesson_id: uuid.UUID | None = None
+    enrollment_id: uuid.UUID | None = None
+    lesson_number: int | None = None
     name: str
     date: date_type
     type: AssessmentType
@@ -24,10 +23,13 @@ class AssessmentBase(BaseModel):
 
 
 class AssessmentCreate(AssessmentBase):
-    pass
+    # Taken from the enrollment's curriculum when not given.
+    subject_id: uuid.UUID | None = None
 
 
 class AssessmentUpdate(BaseModel):
+    enrollment_id: uuid.UUID | None = None
+    lesson_number: int | None = None
     name: str | None = None
     date: date_type | None = None
     type: AssessmentType | None = None

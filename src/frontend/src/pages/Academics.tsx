@@ -1,35 +1,41 @@
 import { useCallback, useEffect, useState } from "react"
 import { useStudents } from "@/context/StudentContext"
-import { api, type Assessment, type Course, type SchoolYear, type Subject } from "@/lib/api"
-import { toDateString } from "@/lib/dates"
+import {
+  api,
+  type Assessment,
+  type Curriculum,
+  type Enrollment,
+  type EnrollmentStatus,
+  type Subject,
+} from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { AddCourseDialog } from "@/components/AddCourseDialog"
+import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
 import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
-import { CourseCard } from "@/components/CourseCard"
+import { CurriculumLibrary } from "@/components/CurriculumLibrary"
+import { EnrollmentCard } from "@/components/EnrollmentCard"
 import { AttachmentManager } from "@/components/AttachmentManager"
+
+const STATUS_ORDER: EnrollmentStatus[] = ["active", "planned", "paused", "completed", "set_aside"]
 
 export function Academics() {
   const { activeStudent } = useStudents()
-  const [schoolYear, setSchoolYear] = useState<SchoolYear | null>(null)
   const [subjects, setSubjects] = useState<Subject[]>([])
-  const [courses, setCourses] = useState<Course[]>([])
+  const [library, setLibrary] = useState<Curriculum[]>([])
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [assessments, setAssessments] = useState<Assessment[]>([])
 
   useEffect(() => {
     if (!activeStudent) return
     api.subjects.list(activeStudent.family_id).then(setSubjects)
-    api.schoolYears.list(activeStudent.id).then((years) => {
-      const today = toDateString(new Date())
-      setSchoolYear(years.find((y) => y.start_date <= today && y.end_date >= today) ?? null)
-    })
   }, [activeStudent])
 
-  const reloadCourses = useCallback(() => {
-    if (!schoolYear) return
-    api.courses.list(schoolYear.id).then(setCourses)
-  }, [schoolYear])
+  const reloadCurricula = useCallback(() => {
+    if (!activeStudent) return
+    api.curricula.list(activeStudent.family_id).then(setLibrary)
+    api.enrollments.list(activeStudent.id).then(setEnrollments)
+  }, [activeStudent])
 
   const reloadAssessments = useCallback(() => {
     if (!activeStudent) return
@@ -37,8 +43,8 @@ export function Academics() {
   }, [activeStudent])
 
   useEffect(() => {
-    reloadCourses()
-  }, [reloadCourses])
+    reloadCurricula()
+  }, [reloadCurricula])
 
   useEffect(() => {
     reloadAssessments()
@@ -46,23 +52,35 @@ export function Academics() {
 
   if (!activeStudent) return null
 
-  if (!schoolYear) {
-    return <p className="text-muted-foreground">No school year covers today's date yet.</p>
-  }
+  const ordered = [...enrollments].sort(
+    (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
+  )
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Courses</h2>
-        <AddCourseDialog schoolYearId={schoolYear.id} subjects={subjects} onAdded={reloadCourses} />
+        <h2 className="text-xl font-semibold">Curricula</h2>
+        <AddCurriculumDialog
+          familyId={activeStudent.family_id}
+          studentId={activeStudent.id}
+          subjects={subjects}
+          library={library}
+          onAdded={reloadCurricula}
+        />
       </div>
 
-      {courses.length === 0 ? (
-        <p className="text-muted-foreground">No courses yet.</p>
+      {ordered.length === 0 ? (
+        <p className="text-muted-foreground">No curricula yet.</p>
       ) : (
         <div className="flex flex-col gap-4">
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} subjects={subjects} onChanged={reloadCourses} />
+          {ordered.map((enrollment) => (
+            <EnrollmentCard
+              key={enrollment.id}
+              enrollment={enrollment}
+              subjects={subjects}
+              onChanged={reloadCurricula}
+              onAssessmentAdded={reloadAssessments}
+            />
           ))}
         </div>
       )}
@@ -72,7 +90,7 @@ export function Academics() {
         <AddAssessmentDialog
           studentId={activeStudent.id}
           subjects={subjects}
-          courses={courses}
+          enrollments={enrollments}
           onAdded={reloadAssessments}
         />
       </div>
@@ -88,6 +106,7 @@ export function Academics() {
             <ul className="flex flex-col gap-3">
               {assessments.map((a) => {
                 const subjectName = subjects.find((s) => s.id === a.subject_id)?.name
+                const curriculumName = enrollments.find((e) => e.id === a.enrollment_id)?.name
                 return (
                   <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -97,6 +116,11 @@ export function Academics() {
                         {a.points_earned != null && a.points_possible != null
                           ? ` (${a.points_earned}/${a.points_possible})`
                           : ""}
+                        {curriculumName && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {curriculumName}
+                          </span>
+                        )}
                       </span>
                       <div className="flex items-center gap-2">
                         {a.percentage != null && (
@@ -125,6 +149,8 @@ export function Academics() {
           )}
         </CardContent>
       </Card>
+
+      <CurriculumLibrary library={library} subjects={subjects} onChanged={reloadCurricula} />
     </div>
   )
 }

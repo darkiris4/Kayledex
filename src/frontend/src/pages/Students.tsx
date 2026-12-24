@@ -21,7 +21,7 @@ function StudentSchoolYears({ student }: { student: Student }) {
   }, [reload])
 
   async function handleDelete(year: SchoolYear) {
-    if (!window.confirm(`Delete school year "${year.name}"? This also removes its courses, curricula, and logged activities.`)) {
+    if (!window.confirm(`Delete school year "${year.name}"? Curricula, progress, assessments and logged activities are kept.`)) {
       return
     }
     try {
@@ -157,7 +157,7 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
   async function handleDelete() {
     if (
       !window.confirm(
-        `Permanently delete ${student.name} and everything tied to them — school years, courses, curricula, logged activities, assessments, and attachments? This cannot be undone.`,
+        `Permanently delete ${student.name} and everything tied to them — school years, curriculum progress, logged activities, assessments, and attachments? This cannot be undone.`,
       )
     ) {
       return
@@ -241,8 +241,12 @@ function SubjectsCard({ familyId }: { familyId: string }) {
 
   async function handleDelete(id: string) {
     if (!window.confirm("Remove this subject?")) return
-    await api.subjects.delete(id)
-    reload()
+    try {
+      await api.subjects.delete(id)
+      reload()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed to delete")
+    }
   }
 
   return (

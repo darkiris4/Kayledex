@@ -7,10 +7,13 @@ useful for re-import later (one table per key, same shape the database has) than
 bespoke nested document would be.
 """
 
+import enum
 import io
 import json
 import uuid
 import zipfile
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -25,12 +28,16 @@ from app.models import (
     Assessment,
     Attachment,
     AttachmentAssociationType,
-    Course,
+    Base,
     Curriculum,
+    CurriculumLesson,
+    Enrollment,
+    EnrollmentLesson,
+    EnrollmentStatusEvent,
     Family,
     GradeScale,
     InstructionRecord,
-    Lesson,
+    LessonProgress,
     SchoolDay,
     SchoolYear,
     Settings,
@@ -40,11 +47,9 @@ from app.models import (
 from app.reports.csv_export import rows_to_csv
 from app.schemas.assessment import AssessmentRead
 from app.schemas.attachment import AttachmentRead
-from app.schemas.course import CourseRead
 from app.schemas.family import FamilyRead
 from app.schemas.grade_scale import GradeScaleRead
 from app.schemas.instruction_record import InstructionRecordRead
-from app.schemas.lesson import LessonRead
 from app.schemas.school_day import SchoolDayRead
 from app.schemas.school_year import SchoolYearRead
 from app.schemas.settings import SettingsRead
@@ -52,6 +57,23 @@ from app.schemas.student import StudentRead
 from app.schemas.subject import SubjectRead
 
 router = APIRouter(prefix="/api/export", tags=["export"])
+
+
+def _row(row: Base) -> dict:
+    """Every stored column of a row, in the form JSON can carry."""
+    values = {}
+    for column in row.__table__.columns:
+        value = getattr(row, column.name)
+        if isinstance(value, enum.Enum):
+            value = value.value
+        elif isinstance(value, date):
+            value = value.isoformat()
+        elif isinstance(value, uuid.UUID):
+            value = str(value)
+        elif isinstance(value, Decimal):
+            value = float(value)
+        values[column.name] = value
+    return values
 
 
 def _family_attachments(
@@ -90,15 +112,21 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
 
     subjects = db.query(Subject).filter(Subject.family_id == family_id).all()
 
-    courses = db.query(Course).filter(Course.school_year_id.in_(school_year_ids)).all()
-    course_ids = [c.id for c in courses]
+    curricula = db.query(Curriculum).filter(Curriculum.family_id == family_id).all()
+    curriculum_lessons = (
+        db.query(CurriculumLesson)
+        .filter(CurriculumLesson.curriculum_id.in_([c.id for c in curricula]))
+        .order_by(CurriculumLesson.curriculum_id, CurriculumLesson.number)
+        .all()
+    )
 
-    curricula = db.query(Curriculum).filter(Curriculum.course_id.in_(course_ids)).all()
-    curriculum_ids = [c.id for c in curricula]
+    enrollments = db.query(Enrollment).filter(Enrollment.student_id.in_(student_ids)).all()
+    enrollment_ids = [e.id for e in enrollments]
 
-    lessons = db.query(Lesson).filter(Lesson.curriculum_id.in_(curriculum_ids)).all()
+    def of_enrollments(model):
+        return db.query(model).filter(model.enrollment_id.in_(enrollment_ids)).all()
 
-    school_days = db.query(SchoolDay).filter(SchoolDay.school_year_id.in_(school_year_ids)).all()
+    school_days = db.query(SchoolDay).filter(SchoolDay.student_id.in_(student_ids)).all()
     school_day_ids = [d.id for d in school_days]
 
     instruction_records = (
@@ -120,20 +148,12 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "students": [StudentRead.model_validate(s).model_dump(mode="json") for s in students],
         "school_years": [SchoolYearRead.model_validate(y).model_dump(mode="json") for y in school_years],
         "subjects": [SubjectRead.model_validate(s).model_dump(mode="json") for s in subjects],
-        "courses": [CourseRead.model_validate(c).model_dump(mode="json") for c in courses],
-        "curricula": [
-            {
-                "id": str(c.id),
-                "course_id": str(c.course_id),
-                "name": c.name,
-                "publisher": c.publisher,
-                "start_date": c.start_date.isoformat() if c.start_date else None,
-                "end_date": c.end_date.isoformat() if c.end_date else None,
-                "description": c.description,
-            }
-            for c in curricula
-        ],
-        "lessons": [LessonRead.model_validate(l).model_dump(mode="json") for l in lessons],
+        "curricula": [_row(c) for c in curricula],
+        "curriculum_lessons": [_row(l) for l in curriculum_lessons],
+        "enrollments": [_row(e) for e in enrollments],
+        "enrollment_lessons": [_row(l) for l in of_enrollments(EnrollmentLesson)],
+        "lesson_progress": [_row(p) for p in of_enrollments(LessonProgress)],
+        "enrollment_status_events": [_row(e) for e in of_enrollments(EnrollmentStatusEvent)],
         "school_days": [SchoolDayRead.model_validate(d).model_dump(mode="json") for d in school_days],
         "instruction_records": [
             InstructionRecordRead.model_validate(r).model_dump(mode="json") for r in instruction_records
@@ -152,9 +172,8 @@ def _assessment_to_export(assessment: Assessment, db: Session) -> dict:
         id=assessment.id,
         student_id=assessment.student_id,
         subject_id=assessment.subject_id,
-        course_id=assessment.course_id,
-        curriculum_id=assessment.curriculum_id,
-        lesson_id=assessment.lesson_id,
+        enrollment_id=assessment.enrollment_id,
+        lesson_number=assessment.lesson_number,
         name=assessment.name,
         date=assessment.date,
         type=assessment.type,
@@ -177,7 +196,17 @@ def export_json(family_id: uuid.UUID, db: Session = Depends(get_db)):
     )
 
 
-CSV_ENTITIES = {"subjects", "students", "school_years", "assessments", "instruction_records", "school_days"}
+CSV_ENTITIES = {
+    "subjects",
+    "students",
+    "school_years",
+    "curricula",
+    "enrollments",
+    "lesson_progress",
+    "assessments",
+    "instruction_records",
+    "school_days",
+}
 
 
 @router.get("/csv/{entity}")
