@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 from app.core.config import settings as app_config
 
@@ -39,3 +40,12 @@ def entry_filename(filename: str) -> str:
     suffix = Path(name).suffix[:16]
     room = _MAX_ENTRY_NAME_BYTES - len(suffix.encode())
     return name.encode()[:room].decode(errors="ignore") + suffix
+
+
+def attachment_disposition(filename: str) -> str:
+    """The Content-Disposition of a download whose name holds text a user typed (RFC
+    6266). The name is sent encoded as UTF-8, with a plain ASCII form beside it for
+    clients that read only that."""
+    name = "".join("-" if c in "/\\" or not c.isprintable() else c for c in filename)
+    plain = "".join(c if c.isascii() and c != '"' else "_" for c in name)
+    return f"attachment; filename=\"{plain}\"; filename*=UTF-8''{quote(name, safe='')}"
