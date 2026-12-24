@@ -72,7 +72,7 @@ The migration converts existing records:
 
 - Each curriculum of a course becomes a library entry and an enrollment of the student, with its lessons and their progress. A course without a curriculum becomes a "no fixed end" curriculum named after it. The course name stays as the title on the report card.
 - An enrollment from a school year that has ended starts out paused, one from a future year planned, and the others active. Set each one's status on the Learning page.
-- Assessments become assignments. Those recorded without a course are kept under an "Other <subject> work" curriculum.
+- Assessments become assignments. Those recorded without a course are kept under an "Other <subject> work" curriculum, which starts out paused.
 - Grades are points earned over points possible rather than an average of percentages, so some shift slightly. Each letter of a grade scale now starts at a cutoff.
 
 API clients need updating too: the changelog lists the removed and changed endpoints.
