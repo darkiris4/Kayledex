@@ -127,7 +127,8 @@ export function CompletionReviewDialog({
               <ul className="text-muted-foreground">
                 {enrollment.tracking === "lessons" && (
                   <li>
-                    {evidence.lessons_completed} of {evidence.lessons_total} lessons done
+                    {evidence.lessons_completed} of {evidence.lessons_total}{" "}
+                    {evidence.lessons_total === 1 ? "lesson" : "lessons"} done
                     {evidence.lessons_mastered > 0 && `, ${evidence.lessons_mastered} mastered`}
                     {evidence.lessons_excused > 0 && `, ${evidence.lessons_excused} excused`}
                   </li>
