@@ -87,6 +87,18 @@ def test_category_weights_are_shared_among_categories_with_scored_work(client):
     assert _report(client, school_year, "report-card")[0]["percentage"] == "73.3"
 
 
+def test_a_weighted_grade_on_a_half_rounds_up(client):
+    student, enrollment, _ = _setup(
+        client, weighted=True, category_weights=_weights(test=50, assignment=25, quiz=25)
+    )
+    _score(client, student, enrollment, 5, 6, "test")
+    _score(client, student, enrollment, 7, 12, "assignment")
+    _score(client, student, enrollment, 12, 15, "quiz")
+
+    # Exactly 76.25, from ratios that do not terminate.
+    assert _grade(client, enrollment) == (76.3, "C")
+
+
 def test_work_in_an_unweighted_category_alone_has_no_grade(client):
     student, enrollment, _ = _setup(client, weighted=True, category_weights=_weights(test=100))
 

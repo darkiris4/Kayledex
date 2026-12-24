@@ -31,7 +31,7 @@ def _check_weights(weights: list, weighted: bool) -> None:
     # Weights stored before categories were checked may name something else.
     if weighted and not set(categories) <= {kind.value for kind in AssessmentType}:
         raise HTTPException(422, "Give the weights by assignment type")
-    if weighted and round(sum(float(w.weight_percent) for w in weights), 2) != 100:
+    if weighted and round(sum(round(float(w.weight_percent), 2) for w in weights), 2) != 100:
         raise HTTPException(422, "Category weights must add up to 100")
 
 
@@ -86,7 +86,8 @@ def update_grade_scale(
         _check_bands(payload.bands)
     weighted = grade_scale.weighted if payload.weighted is None else payload.weighted
     weights = payload.category_weights
-    if payload.weighted is not None or weights is not None:
+    # Stored weights are only looked at again when they are about to be applied.
+    if weights is not None or payload.weighted:
         _check_weights(grade_scale.category_weights if weights is None else weights, weighted)
 
     if payload.name is not None:

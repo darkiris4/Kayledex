@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -54,10 +55,18 @@ def _is_scored(assignment: Assessment) -> bool:
     )
 
 
-def _points_ratio(assignments: list[Assessment]) -> Decimal:
-    earned = sum(Decimal(str(a.points_earned)) for a in assignments)
-    possible = sum(Decimal(str(a.points_possible)) for a in assignments)
+def _points_ratio(assignments: list[Assessment]) -> Fraction:
+    earned = sum(Fraction(str(a.points_earned)) for a in assignments)
+    possible = sum(Fraction(str(a.points_possible)) for a in assignments)
     return earned / possible
+
+
+def _percentage(ratio: Fraction) -> float:
+    """To one decimal, halves up. The ratio is exact until here, so that a grade lying
+    on a half is not rounded down for having been built from thirds or sevenths."""
+    exact = ratio * 100
+    value = Decimal(exact.numerator) / Decimal(exact.denominator)
+    return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
 def grade_of(assignments: Iterable[Assessment], scale: GradeScale | None) -> Grade:
@@ -68,7 +77,7 @@ def grade_of(assignments: Iterable[Assessment], scale: GradeScale | None) -> Gra
         return Grade()
 
     if scale is not None and scale.weighted:
-        weights = {w.category: Decimal(str(w.weight_percent)) for w in scale.category_weights}
+        weights = {w.category: Fraction(str(w.weight_percent)) for w in scale.category_weights}
         groups: dict[str, list[Assessment]] = {}
         for assignment in scored:
             if weights.get(assignment.type.value):
@@ -80,7 +89,7 @@ def grade_of(assignments: Iterable[Assessment], scale: GradeScale | None) -> Gra
     else:
         ratio = _points_ratio(scored)
 
-    percentage = float((ratio * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    percentage = _percentage(ratio)
     return Grade(percentage, letter_for(percentage, scale))
 
 
@@ -88,6 +97,5 @@ def score_of(assignment: Assessment, scale: GradeScale | None) -> Grade:
     """One assignment's own score. Category weights have no bearing on it."""
     if not _is_scored(assignment):
         return Grade()
-    ratio = _points_ratio([assignment])
-    percentage = float((ratio * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    percentage = _percentage(_points_ratio([assignment]))
     return Grade(percentage, letter_for(percentage, scale))
