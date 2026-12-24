@@ -39,7 +39,8 @@ export function LessonCard({
     template: AssignmentTemplate
   } | null>(null)
   const [bulk, setBulk] = useState<"complete" | "excuse" | null>(null)
-  const listOpen = showLessons ?? lessons.length <= OPEN_LIST_LIMIT
+  // A short list is always open: it has no button to open it again.
+  const listOpen = lessons.length <= OPEN_LIST_LIMIT || (showLessons ?? false)
 
   const reloadLessons = useCallback(() => {
     api.enrollments.lessons(enrollment.id).then(setLessons)
