@@ -25,9 +25,18 @@ interface LogActivityDialogProps {
   onLogged: () => void
   // Edited when given; otherwise a new activity is logged.
   record?: InstructionRecord
+  // The subject and curriculum a new activity starts with.
+  preset?: { subjectId: string; enrollmentId: string }
 }
 
-export function LogActivityDialog({ date, open, onOpenChange, onLogged, record }: LogActivityDialogProps) {
+export function LogActivityDialog({
+  date,
+  open,
+  onOpenChange,
+  onLogged,
+  record,
+  preset,
+}: LogActivityDialogProps) {
   const { activeStudent } = useStudents()
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subjectId, setSubjectId] = useState<string>("")
@@ -44,7 +53,7 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged, record }
     activeStudent?.id,
     subjectId,
     open,
-    !record || subjectChanged,
+    (!record && !preset) || subjectChanged,
   )
   const enrollment = choices.find((e) => e.id === enrollmentId)
   // The lesson an edited activity is linked to, or else the next outstanding one.
@@ -79,9 +88,9 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged, record }
 
   useEffect(() => {
     if (!open || !activeStudent) return
-    setSubjectId(record?.subject_id ?? "")
+    setSubjectId(record?.subject_id ?? preset?.subjectId ?? "")
     setSubjectChanged(false)
-    setEnrollmentId(record?.enrollment_id ?? "")
+    setEnrollmentId(record?.enrollment_id ?? preset?.enrollmentId ?? "")
     setLessonNumber(record?.lesson_number ?? null)
     setActivityDescription(record?.activity_description ?? "")
     setDurationMinutes(record?.duration_minutes?.toString() ?? "")
@@ -89,6 +98,7 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged, record }
     setNotes(record?.notes ?? "")
     setError(null)
     api.subjects.list(activeStudent.family_id).then(setSubjects)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, activeStudent, record, setEnrollmentId])
 
   async function handleSave() {

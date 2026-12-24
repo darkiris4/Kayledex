@@ -8,6 +8,7 @@ import { Onboarding } from "@/pages/Onboarding"
 import { Dashboard } from "@/pages/Dashboard"
 import { Calendar } from "@/pages/Calendar"
 import { Academics } from "@/pages/Academics"
+import { Curriculum } from "@/pages/Curriculum"
 import { Compliance } from "@/pages/Compliance"
 import { Reports } from "@/pages/Reports"
 import { Courses } from "@/pages/Courses"
@@ -38,6 +39,7 @@ function AppContent() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/academics" element={<Academics />} />
+        <Route path="/academics/:enrollmentId" element={<Curriculum />} />
         <Route element={<RecordsLayout />}>
           <Route path="/compliance" element={<Compliance />} />
           <Route path="/reports" element={<Reports />} />

@@ -6,6 +6,7 @@ import {
   daysFromToday,
   expect,
   input,
+  openCurriculum,
   openSection,
   openSettings,
   rowAction,
@@ -78,6 +79,12 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 
+  // Curricula are grouped by subject, with no grade before any work is scored.
+  const group = page.getByRole("region", { name: SUBJECT })
+  await expect(group.getByRole("link", { name: new RegExp(`^${CURRICULUM}`) })).toBeVisible()
+  await expect(group.getByText(/Grade/)).toHaveCount(0)
+  await openCurriculum(page, CURRICULUM)
+
   await expect(page.getByText(`1. ${LESSON}`)).toBeVisible()
   await expect(page.getByText("0/2 · 0%")).toBeVisible()
   await page.getByRole("checkbox", { name: "Lesson 1 completed" }).click()
@@ -93,7 +100,7 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
 
   await page.getByRole("button", { name: "+ Add Assignment" }).click()
   dialog = page.getByRole("dialog")
-  await chooseField(page, dialog, "Curriculum", `${SUBJECT}: ${CURRICULUM}`)
+  await expect(dialog.getByRole("combobox").first()).toHaveText(`${SUBJECT}: ${CURRICULUM}`)
   await input(dialog, "Name").fill(ASSESSMENT)
   await chooseField(page, dialog, "Type", "Assignment")
   await input(dialog, "Points Earned").fill("18")
@@ -101,21 +108,48 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 
-  await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
+  await expect(page.getByText(`${ASSESSMENT} (18/20)`)).toBeVisible()
   await expect(page.getByText(/^90% .*A/)).toBeVisible()
   await expect(page.getByText(/^Grade 90% .*A/)).toBeVisible()
 
   await page.getByRole("button", { name: "+ Add Assignment" }).click()
-  await chooseField(page, dialog, "Curriculum", `${SUBJECT}: ${CURRICULUM}`)
   await input(dialog, "Name").fill("Times tables")
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 
-  await expect(page.getByText(`To do — ${SUBJECT}: Times tables`)).toBeVisible()
+  await expect(page.getByText("To do — Times tables")).toBeVisible()
   await page.getByRole("checkbox", { name: "Times tables done" }).click()
-  await expect(
-    page.getByText(`${daysFromToday(0)} — ${SUBJECT}: Times tables`),
-  ).toBeVisible()
+  await expect(page.getByText(`${daysFromToday(0)} — Times tables`)).toBeVisible()
+})
+
+test("several scores are entered in one sheet", async ({ page }) => {
+  await page.goto("/")
+  await openCurriculum(page, CURRICULUM)
+  const dialog = page.getByRole("dialog")
+
+  await page.getByRole("button", { name: "+ Add Assignment" }).click()
+  await input(dialog, "Name").fill("Mental math")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByRole("button", { name: "Enter scores" }).click()
+  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled()
+  await dialog.getByLabel("Points earned for Mental math").fill("9")
+  await dialog.getByLabel("Points possible for Mental math").fill("10")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText(`${daysFromToday(0)} — Mental math (9/10)`)).toBeVisible()
+  await expect(page.getByText(/^Grade 90% .*A/)).toBeVisible()
+
+  // Time logged from the page starts with its subject and curriculum.
+  await page.getByRole("button", { name: "Log time" }).click()
+  await expect(dialog.getByRole("combobox", { name: "Subject" })).toHaveText(SUBJECT)
+  await expect(dialog.getByRole("combobox", { name: "Curriculum" })).toHaveText(CURRICULUM)
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+
+  await openSection(page, "Learning")
+  await expect(page.getByRole("region", { name: SUBJECT }).getByText(/Grade 90% .*A/)).toBeVisible()
 })
 
 test("a counted curriculum is shared, edited in the library and applied", async ({ page }) => {
@@ -141,7 +175,8 @@ test("a counted curriculum is shared, edited in the library and applied", async 
   await expect(dialog).toBeHidden()
   await expect(page.getByText("0/30 · 0%")).toBeVisible()
 
-  await rowAction(page, "Fact Drills", "Complete through…")
+  await openCurriculum(page, "Fact Drills")
+  await rowAction(page, "all lessons", "Complete through…")
   dialog = page.getByRole("dialog")
   await input(dialog, "Lesson number").fill("12")
   await dialog.getByRole("button", { name: "Save" }).click()
@@ -196,16 +231,17 @@ test("a row opens its details, with further actions in its menu", async ({ page 
   await openSection(page, "Learning")
   const dialog = page.getByRole("dialog")
 
+  await rowAction(page, `library entry ${CURRICULUM}`, "Edit")
+  await expect(dialog.getByRole("heading", { name: "Edit Curriculum" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+
+  await openCurriculum(page, CURRICULUM)
   await page.getByRole("button", { name: `1. ${LESSON}` }).click()
   await input(dialog, "Name").fill(`${LESSON} again`)
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText(`1. ${LESSON} again`)).toBeVisible()
-
-  await rowAction(page, `library entry ${CURRICULUM}`, "Edit")
-  await expect(dialog.getByRole("heading", { name: "Edit Curriculum" })).toBeVisible()
-  await dialog.getByRole("button", { name: "Cancel" }).click()
-  await expect(dialog).toBeHidden()
 
   page.once("dialog", (confirm) => confirm.accept())
   await rowAction(page, SECOND_LESSON, "Delete")
@@ -221,7 +257,7 @@ test("a row opens its details, with further actions in its menu", async ({ page 
 
   page.once("dialog", (confirm) => confirm.dismiss())
   await rowAction(page, ASSESSMENT, "Remove")
-  await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
+  await expect(page.getByText(`${ASSESSMENT} (18/20)`)).toBeVisible()
 })
 
 test("every settings screen opens from the grouped list", async ({ page }) => {
@@ -417,6 +453,7 @@ test("a curriculum finished early is reviewed and recorded as a course", async (
   await expect(page.getByRole("button", { name: "Actions for Fact Drills Two" })).toBeVisible()
 
   // Completing from the status control asks first; the record can be made afterwards.
+  await openCurriculum(page, "Fact Drills Two")
   await choose(page, page.getByRole("combobox", { name: "Status of Fact Drills Two" }), "Completed")
   await dialog.getByRole("button", { name: "Mark complete" }).click()
   await expect(dialog.getByText(`Completed ${daysFromToday(0)}`)).toBeVisible()

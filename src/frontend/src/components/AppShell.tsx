@@ -16,7 +16,7 @@ function Places({ layout }: { layout: "tabs" | "sidebar" }) {
   return (
     <>
       {PLACES.map(({ to, label, icon: Icon, paths }) => {
-        const current = paths.includes(pathname)
+        const current = paths.some((p) => pathname === p || (p !== "/" && pathname.startsWith(`${p}/`)))
         return (
           <Link
             key={to}

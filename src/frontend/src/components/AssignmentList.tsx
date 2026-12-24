@@ -13,6 +13,8 @@ interface AssignmentListProps {
   onChanged: () => void
   // Off where every row belongs to the same day.
   showDate?: boolean
+  // Leaves out the subject and curriculum, on the page that is about one curriculum.
+  withinCurriculum?: boolean
 }
 
 export function AssignmentList({
@@ -21,6 +23,7 @@ export function AssignmentList({
   enrollments,
   onChanged,
   showDate = true,
+  withinCurriculum = false,
 }: AssignmentListProps) {
   const [editing, setEditing] = useState<Assessment | null>(null)
 
@@ -42,8 +45,12 @@ export function AssignmentList({
     <>
       <ul className="flex flex-col gap-3">
         {assignments.map((a) => {
-          const subjectName = subjects.find((s) => s.id === a.subject_id)?.name
-          const curriculumName = enrollments.find((e) => e.id === a.enrollment_id)?.name
+          const subjectName = withinCurriculum
+            ? undefined
+            : subjects.find((s) => s.id === a.subject_id)?.name
+          const curriculumName = withinCurriculum
+            ? undefined
+            : enrollments.find((e) => e.id === a.enrollment_id)?.name
           const done = a.status === "done"
           return (
             <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">

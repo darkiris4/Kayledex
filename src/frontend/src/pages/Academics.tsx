@@ -8,66 +8,85 @@ import {
   type EnrollmentStatus,
   type Subject,
 } from "@/lib/api"
+import { ENROLLMENT_STATUS_LABELS } from "@/lib/enrollments"
 import { useCompletionReview } from "@/lib/useCompletionReview"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
-import { AssignmentDialog } from "@/components/AssignmentDialog"
-import { AssignmentList } from "@/components/AssignmentList"
 import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { CurriculumLibrary } from "@/components/CurriculumLibrary"
-import { EnrollmentCard } from "@/components/EnrollmentCard"
+import { CurriculumRow } from "@/components/CurriculumRow"
 
-const STATUS_ORDER: EnrollmentStatus[] = ["active", "planned", "paused", "completed", "set_aside"]
+const OTHER_STATUSES: EnrollmentStatus[] = ["planned", "paused", "completed", "set_aside"]
 
+// The student's curricula: active ones by subject, then the rest.
 export function Academics() {
   const { activeStudent } = useStudents()
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [library, setLibrary] = useState<Curriculum[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
-  const [assessments, setAssessments] = useState<Assessment[]>([])
+  const [assignments, setAssignments] = useState<Assessment[]>([])
 
   useEffect(() => {
     if (!activeStudent) return
     api.subjects.list(activeStudent.family_id).then(setSubjects)
+    api.assessments.list(activeStudent.id).then(setAssignments)
   }, [activeStudent])
 
-  const reloadCurricula = useCallback(() => {
+  const reload = useCallback(() => {
     if (!activeStudent) return
     api.curricula.list(activeStudent.family_id).then(setLibrary)
     api.enrollments.list(activeStudent.id).then(setEnrollments)
   }, [activeStudent])
 
-  const reloadAssessments = useCallback(() => {
-    if (!activeStudent) return
-    api.assessments.list(activeStudent.id).then(setAssessments)
-  }, [activeStudent])
-
-  // A score changes its curriculum's grade, so both are read again.
-  const reloadWork = useCallback(() => {
-    reloadAssessments()
-    reloadCurricula()
-  }, [reloadAssessments, reloadCurricula])
-
   useEffect(() => {
-    reloadCurricula()
-  }, [reloadCurricula])
+    reload()
+  }, [reload])
 
-  useEffect(() => {
-    reloadAssessments()
-  }, [reloadAssessments])
-
-  const { reviewing, review, close } = useCompletionReview(
-    enrollments.filter((e) => e.student_id === activeStudent?.id),
-  )
+  const own = enrollments.filter((e) => e.student_id === activeStudent?.id)
+  const { reviewing, review, close } = useCompletionReview(own)
 
   if (!activeStudent) return null
 
-  const ordered = [...enrollments].sort(
-    (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
-  )
+  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.name
+  const active = own.filter((e) => e.status === "active")
+  const groups = subjects
+    .map((subject) => ({
+      subject,
+      enrollments: active.filter((e) => e.subject_id === subject.id),
+    }))
+    .filter((group) => group.enrollments.length > 0)
+    .sort((a, b) => a.subject.name.localeCompare(b.subject.name))
+  const others = own
+    .filter((e) => e.status !== "active")
+    .sort((a, b) => OTHER_STATUSES.indexOf(a.status) - OTHER_STATUSES.indexOf(b.status))
+
+  async function remove(enrollment: Enrollment) {
+    if (!window.confirm(`Remove "${enrollment.name}" from this student?`)) return
+    try {
+      await api.enrollments.delete(enrollment.id)
+      reload()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed to save")
+    }
+  }
+
+  function row(enrollment: Enrollment, details?: (string | undefined)[]) {
+    return (
+      <CurriculumRow
+        key={enrollment.id}
+        enrollment={enrollment}
+        details={details}
+        toDo={
+          assignments.filter((a) => a.enrollment_id === enrollment.id && a.status === "todo").length
+        }
+        onReview={() => review(enrollment)}
+        onRemove={() => remove(enrollment)}
+      />
+    )
+  }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Curricula</h2>
         <AddCurriculumDialog
@@ -75,64 +94,47 @@ export function Academics() {
           studentId={activeStudent.id}
           subjects={subjects}
           library={library}
-          onAdded={reloadCurricula}
+          onAdded={reload}
         />
       </div>
 
-      {ordered.length === 0 ? (
-        <p className="text-muted-foreground">No curricula yet.</p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {ordered.map((enrollment) => (
-            <EnrollmentCard
-              key={enrollment.id}
-              enrollment={enrollment}
-              subjects={subjects}
-              onChanged={reloadCurricula}
-              onAssignmentAdded={reloadWork}
-              onReview={() => review(enrollment)}
-            />
-          ))}
-        </div>
+      {own.length === 0 && <p className="text-muted-foreground">No curricula yet.</p>}
+
+      {groups.map(({ subject, enrollments }) => (
+        <Card key={subject.id} role="region" aria-label={subject.name}>
+          <CardHeader>
+            <CardTitle className="text-base">{subject.name}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y">{enrollments.map((e) => row(e))}</ul>
+          </CardContent>
+        </Card>
+      ))}
+
+      {others.length > 0 && (
+        <Card role="region" aria-label="Not active">
+          <CardHeader>
+            <CardTitle className="text-base">Not active</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y">
+              {others.map((e) =>
+                row(e, [ENROLLMENT_STATUS_LABELS[e.status], subjectName(e.subject_id)]),
+              )}
+            </ul>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Assignments</h2>
-        <AssignmentDialog
-          studentId={activeStudent.id}
-          subjects={subjects}
-          enrollments={enrollments}
-          onSaved={reloadWork}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="sr-only">Assignments</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {assessments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No assignments yet.</p>
-          ) : (
-            <AssignmentList
-              assignments={assessments}
-              subjects={subjects}
-              enrollments={enrollments}
-              onChanged={reloadWork}
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      <CurriculumLibrary library={library} subjects={subjects} onChanged={reloadCurricula} />
+      <CurriculumLibrary library={library} subjects={subjects} onChanged={reload} />
 
       {reviewing && reviewing.student_id === activeStudent.id && (
         <CompletionReviewDialog
           key={reviewing.id}
           enrollment={reviewing}
           familyId={activeStudent.family_id}
-          onChanged={reloadWork}
-          onClose={() => close(reloadCurricula)}
+          onChanged={reload}
+          onClose={() => close(reload)}
         />
       )}
     </div>
