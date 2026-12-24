@@ -18,7 +18,7 @@ export function CurriculumSelect({ choices, value, onChange }: CurriculumSelectP
     <div className="flex flex-col gap-2">
       <Label>Curriculum</Label>
       <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
-        <SelectTrigger aria-label="Curriculum">
+        <SelectTrigger aria-label="Curriculum" className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

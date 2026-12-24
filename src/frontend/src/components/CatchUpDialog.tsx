@@ -136,7 +136,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
         </DialogHeader>
 
         {result ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <p>
               Logged <strong>{result.created_count}</strong> day
               {result.created_count === 1 ? "" : "s"}.

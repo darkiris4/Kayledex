@@ -149,7 +149,7 @@ export function AssignmentDialog({
         <DialogHeader>
           <DialogTitle>{assignment ? "Edit Assignment" : "Add Assignment"}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           {!template && (
             <div className="flex flex-col gap-2">
               <Label>Curriculum</Label>
@@ -161,7 +161,7 @@ export function AssignmentDialog({
                 }}
                 disabled={choices.length === 0}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select a curriculum" />
                 </SelectTrigger>
                 <SelectContent>
@@ -186,7 +186,7 @@ export function AssignmentDialog({
             <div className="flex flex-col gap-2">
               <Label>Lesson (optional)</Label>
               <Select value={lessonNumber} onValueChange={setLessonNumber}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
