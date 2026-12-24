@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { useStudents } from "@/context/StudentContext"
 import { api, type Subject } from "@/lib/api"
+import { useCurriculumChoice } from "@/lib/useCurriculumChoice"
+import { CurriculumSelect } from "@/components/CurriculumSelect"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -44,6 +46,12 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{ created_count: number; skipped_dates: string[] } | null>(null)
+  const { choices, enrollmentId, setEnrollmentId } = useCurriculumChoice(
+    activeStudent?.id,
+    subjectId,
+    open,
+    true,
+  )
 
   useEffect(() => {
     if (!open || !activeStudent) return
@@ -60,6 +68,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
   // stretch of time across several subjects one at a time.
   function logAnotherSubject() {
     setSubjectId("")
+    setEnrollmentId("")
     setActivityDescription("")
     setDurationMinutes("")
     setResult(null)
@@ -73,6 +82,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
       const res = await api.quickLog.bulkCreate({
         student_id: activeStudent.id,
         subject_id: subjectId,
+        enrollment_id: enrollmentId || undefined,
         start_date: startDate,
         end_date: endDate,
         weekdays,
@@ -95,6 +105,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
         setOpen(next)
         if (!next) {
           setSubjectId("")
+          setEnrollmentId("")
           setActivityDescription("")
           setDurationMinutes("")
           setStartDate("")
@@ -119,7 +130,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
           </p>
         </TooltipContent>
       </Tooltip>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Catch Up on Past Activity</DialogTitle>
         </DialogHeader>
@@ -146,7 +157,13 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
 
             <div className="flex flex-col gap-2">
               <Label>Subject</Label>
-              <Select value={subjectId} onValueChange={setSubjectId}>
+              <Select
+                value={subjectId}
+                onValueChange={(value) => {
+                  setSubjectId(value)
+                  setEnrollmentId("")
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a subject" />
                 </SelectTrigger>
@@ -159,6 +176,8 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
                 </SelectContent>
               </Select>
             </div>
+
+            <CurriculumSelect choices={choices} value={enrollmentId} onChange={setEnrollmentId} />
 
             <div className="flex flex-col gap-2">
               <Label>Activity (optional)</Label>

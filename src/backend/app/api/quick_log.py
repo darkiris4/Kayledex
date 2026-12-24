@@ -6,9 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api.enrollment import complete_from_activity
 from app.api.school_day import get_or_create_school_day
 from app.core.db import get_db
-from app.models import InstructionRecord
+from app.curriculum.activity import default_enrollment
+from app.curriculum.links import resolve_activity_link
+from app.models import Enrollment, InstructionRecord
 from app.schemas.instruction_record import InstructionRecordRead
 
 router = APIRouter(prefix="/api/quick-log", tags=["quick-log"])
@@ -19,6 +22,7 @@ MAX_BULK_RANGE_DAYS = 366
 def _log_one(
     student_id: uuid.UUID,
     subject_id: uuid.UUID,
+    enrollment: Enrollment | None,
     date: date_type,
     activity_description: str | None,
     duration_minutes: int | None,
@@ -37,6 +41,7 @@ def _log_one(
     record = InstructionRecord(
         school_day_id=school_day.id,
         subject_id=subject_id,
+        enrollment_id=enrollment.id if enrollment else None,
         activity_description=activity_description,
         duration_minutes=duration_minutes,
         completed=completed,
@@ -48,7 +53,11 @@ def _log_one(
 
 class QuickLogRequest(BaseModel):
     student_id: uuid.UUID
-    subject_id: uuid.UUID
+    # Taken from the curriculum when not given.
+    subject_id: uuid.UUID | None = None
+    # Optional: an activity logged against a subject alone counts toward no curriculum.
+    enrollment_id: uuid.UUID | None = None
+    lesson_number: int | None = None
     date: date_type
     activity_description: str | None = None
     duration_minutes: int | None = None
@@ -61,9 +70,17 @@ def quick_log(payload: QuickLogRequest, db: Session = Depends(get_db)):
     """Log a subject in one call. This is the fast path the spec's daily-use success
     criterion (section 47) depends on — no separate "create the day first" step.
     """
-    record = _log_one(
+    subject_id, enrollment = resolve_activity_link(
         payload.student_id,
         payload.subject_id,
+        payload.enrollment_id,
+        payload.lesson_number,
+        db,
+    )
+    record = _log_one(
+        payload.student_id,
+        subject_id,
+        enrollment,
         payload.date,
         payload.activity_description,
         payload.duration_minutes,
@@ -75,14 +92,33 @@ def quick_log(payload: QuickLogRequest, db: Session = Depends(get_db)):
         raise HTTPException(
             422, "No school year covers this date for this student — create one first."
         )
+    if payload.lesson_number is not None:
+        record.lesson_number = payload.lesson_number
+        if payload.completed:
+            complete_from_activity(enrollment, payload.lesson_number, payload.date, db)
     db.commit()
     db.refresh(record)
     return record
 
 
+class DefaultCurriculum(BaseModel):
+    enrollment_id: uuid.UUID | None
+
+
+@router.get("/default", response_model=DefaultCurriculum)
+def default_curriculum(
+    student_id: uuid.UUID, subject_id: uuid.UUID, db: Session = Depends(get_db)
+):
+    """The curriculum offered when logging a subject."""
+    enrollment = default_enrollment(student_id, subject_id, db)
+    return DefaultCurriculum(enrollment_id=enrollment.id if enrollment else None)
+
+
 class BulkQuickLogRequest(BaseModel):
     student_id: uuid.UUID
-    subject_id: uuid.UUID
+    subject_id: uuid.UUID | None = None
+    # A catch-up run links a curriculum but never a lesson.
+    enrollment_id: uuid.UUID | None = None
     start_date: date_type
     end_date: date_type
     weekdays: list[int]
@@ -110,6 +146,9 @@ def bulk_quick_log(payload: BulkQuickLogRequest, db: Session = Depends(get_db)):
     if not payload.weekdays:
         raise HTTPException(422, "Select at least one day of the week")
 
+    subject_id, enrollment = resolve_activity_link(
+        payload.student_id, payload.subject_id, payload.enrollment_id, None, db
+    )
     created_count = 0
     skipped_dates: list[date_type] = []
     current = payload.start_date
@@ -117,7 +156,8 @@ def bulk_quick_log(payload: BulkQuickLogRequest, db: Session = Depends(get_db)):
         if current.weekday() in payload.weekdays:
             record = _log_one(
                 payload.student_id,
-                payload.subject_id,
+                subject_id,
+                enrollment,
                 current,
                 payload.activity_description,
                 payload.duration_minutes,

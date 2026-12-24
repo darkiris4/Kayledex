@@ -27,3 +27,22 @@ def check_link(
     if lesson_number is not None and lesson_number not in lesson_numbers(enrollment):
         raise HTTPException(422, "The curriculum has no lesson with that number")
     return enrollment
+
+
+def resolve_activity_link(
+    student_id: uuid.UUID,
+    subject_id: uuid.UUID | None,
+    enrollment_id: uuid.UUID | None,
+    lesson_number: int | None,
+    db: Session,
+) -> tuple[uuid.UUID, Enrollment | None]:
+    """The subject and enrollment of an activity. A curriculum implies the subject, and
+    one given alongside it has to agree."""
+    enrollment = check_link(enrollment_id, lesson_number, student_id, db)
+    if enrollment is None:
+        if subject_id is None:
+            raise HTTPException(422, "Give a subject or a curriculum")
+        return subject_id, None
+    if subject_id is not None and subject_id != enrollment.subject_id:
+        raise HTTPException(422, "The curriculum belongs to a different subject")
+    return enrollment.subject_id, enrollment

@@ -7,12 +7,12 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
+from app.curriculum.enrollments import ATTENDANCE_STATUSES
 from app.models import (
     Assessment,
     AssignmentStatus,
     InstructionRecord,
     SchoolDay,
-    SchoolDayStatus,
     SchoolYear,
     Student,
     Subject,
@@ -28,9 +28,6 @@ from app.schemas.dashboard import (
 )
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
-
-# A day still "counts" toward attendance even if only partially instructional.
-ATTENDANCE_STATUSES = (SchoolDayStatus.instructional, SchoolDayStatus.partial)
 
 
 @router.get("", response_model=DashboardSummary)

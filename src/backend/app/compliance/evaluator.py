@@ -9,6 +9,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.curriculum.enrollments import ATTENDANCE_STATUSES
 from app.models import (
     Assessment,
     AssessmentType,
@@ -18,12 +19,9 @@ from app.models import (
     ComplianceRequirementType,
     InstructionRecord,
     SchoolDay,
-    SchoolDayStatus,
     SchoolYear,
 )
 from app.schemas.compliance import ComplianceReport, ComplianceRequirementResult
-
-ATTENDANCE_STATUSES = (SchoolDayStatus.instructional, SchoolDayStatus.partial)
 
 
 def _evaluate_required_subject(req: ComplianceRequirement, school_year: SchoolYear, db: Session) -> tuple[bool, str]:

@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <table>
-  <tr><th>Subject</th><th>Activities</th><th>Total Time</th><th>Assignments</th></tr>
+  <tr><th>Subject</th><th>Curriculum</th><th>Activities</th><th>Total Time</th><th>Assignments</th></tr>
   {% for row in data %}
-  <tr>
-    <td>{{ row.subject_name }}</td>
+  {% set total = row.curriculum_name == "All curricula" %}
+  <tr{% if total %} style="font-weight: bold"{% endif %}>
+    <td>{{ row.subject_name if total else "" }}</td>
+    <td>{{ row.curriculum_name }}</td>
     <td>{{ row.activity_count }}</td>
     <td>{{ (row.total_minutes // 60) }}h {{ (row.total_minutes % 60) }}m</td>
     <td>{{ row.assignment_count }}</td>

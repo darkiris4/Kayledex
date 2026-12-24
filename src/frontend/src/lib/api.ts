@@ -81,6 +81,15 @@ export interface InstructionRecord {
   notes: string | null
 }
 
+export interface PastLink {
+  record_id: string
+  date: string
+  subject_id: string
+  activity_description: string | null
+  enrollment_id: string
+  enrollment_name: string
+}
+
 export interface DashboardTodayRecord {
   id: string
   subject_name: string
@@ -366,6 +375,8 @@ export const api = {
     create: (data: {
       student_id: string
       subject_id: string
+      enrollment_id?: string
+      lesson_number?: number
       date: string
       activity_description?: string
       duration_minutes?: number
@@ -375,6 +386,7 @@ export const api = {
     bulkCreate: (data: {
       student_id: string
       subject_id: string
+      enrollment_id?: string
       start_date: string
       end_date: string
       weekdays: number[]
@@ -387,6 +399,10 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+    defaultCurriculum: (studentId: string, subjectId: string) =>
+      request<{ enrollment_id: string | null }>(
+        `/quick-log/default?student_id=${studentId}&subject_id=${subjectId}`,
+      ),
   },
   schoolDays: {
     list: (params: { school_year_id?: string; start?: string; end?: string }) => {
@@ -411,6 +427,13 @@ export const api = {
         body: JSON.stringify(data),
       }),
     delete: (id: string) => request<void>(`/instruction-records/${id}`, { method: "DELETE" }),
+    pastLinks: (studentId: string) =>
+      request<PastLink[]>(`/instruction-records/past-links?student_id=${studentId}`),
+    applyPastLinks: (studentId: string, recordIds: string[]) =>
+      request<{ linked_count: number }>("/instruction-records/past-links", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, record_ids: recordIds }),
+      }),
   },
   dashboard: {
     get: (studentId: string) => request<DashboardSummary>(`/dashboard?student_id=${studentId}`),

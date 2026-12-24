@@ -318,3 +318,54 @@ test("a day on the calendar opens its details", async ({ page }) => {
   await dialog.getByRole("button", { name: "Close" }).click()
   await expect(dialog).toBeHidden()
 })
+
+test("an activity is logged against a curriculum and lesson", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "+ Add Subject" }).click()
+  const dialog = page.getByRole("dialog")
+  await choose(page, dialog.getByRole("combobox", { name: "Subject" }), SUBJECT)
+
+  // The curriculum used most recently is offered; another can be picked.
+  const picker = dialog.getByRole("combobox", { name: "Curriculum" })
+  await expect(picker).toHaveText(CURRICULUM)
+  await choose(page, picker, "Fact Drills")
+
+  const chip = dialog.getByRole("button", { name: "Log as Lesson 13" })
+  await expect(chip).toHaveAttribute("aria-pressed", "false")
+  await chip.click()
+  await expect(dialog.getByLabel("Activity")).toHaveValue("Fact Drills Lesson 13")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  await openSection(page, "Learning")
+  await expect(page.getByText("3/30 · 10%")).toBeVisible()
+})
+
+test("an old activity is edited from the calendar and linked", async ({ page }) => {
+  await page.goto("/")
+  await openSection(page, "Calendar")
+  const today = Number(daysFromToday(0).slice(8))
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: new RegExp(`(^|\\D)${today}(\\D|$)`) })
+    .click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByText("Fact Drills · Lesson 13")).toBeVisible()
+
+  await rowAction(page, ACTIVITY, "Edit")
+  const edit = page.getByRole("dialog", { name: /^Edit Activity/ })
+  await expect(edit.getByLabel("Activity")).toHaveValue(ACTIVITY)
+  await choose(page, edit.getByRole("combobox", { name: "Curriculum" }), CURRICULUM)
+  await edit.getByRole("button", { name: "Save" }).click()
+  await expect(edit).toBeHidden()
+  await expect(dialog.getByText(CURRICULUM, { exact: true })).toBeVisible()
+})
+
+test("past activities are previewed before they are linked", async ({ page }) => {
+  await page.goto("/")
+  await openSettings(page)
+  await page.getByRole("main").getByRole("link", { name: "School year and tracking" }).click()
+  await page.getByRole("button", { name: "Preview" }).click()
+  // Two curricula are in use today, so nothing is linked on a guess.
+  await expect(page.getByText("There is nothing to link.")).toBeVisible()
+})
