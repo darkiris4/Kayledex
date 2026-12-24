@@ -21,9 +21,9 @@ from fastapi.responses import Response
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
+from app.api.assessment import to_read
 from app.core.config import settings as app_config
 from app.core.db import get_db
-from app.core.grading import compute_grade
 from app.models import (
     Assessment,
     Attachment,
@@ -45,7 +45,6 @@ from app.models import (
     Subject,
 )
 from app.reports.csv_export import rows_to_csv
-from app.schemas.assessment import AssessmentRead
 from app.schemas.attachment import AttachmentRead
 from app.schemas.family import FamilyRead
 from app.schemas.grade_scale import GradeScaleRead
@@ -158,32 +157,12 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "instruction_records": [
             InstructionRecordRead.model_validate(r).model_dump(mode="json") for r in instruction_records
         ],
-        "assessments": [_assessment_to_export(a, db) for a in assessments],
+        "assessments": [to_read(a, db).model_dump(mode="json") for a in assessments],
         "grade_scales": [GradeScaleRead.model_validate(g).model_dump(mode="json") for g in grade_scales],
         "settings": SettingsRead.model_validate(settings).model_dump(mode="json") if settings else None,
         "attachments": [AttachmentRead.model_validate(a).model_dump(mode="json") for a in attachments],
     }
     return data, attachments
-
-
-def _assessment_to_export(assessment: Assessment, db: Session) -> dict:
-    percentage, letter_grade = compute_grade(assessment, db)
-    return AssessmentRead(
-        id=assessment.id,
-        student_id=assessment.student_id,
-        subject_id=assessment.subject_id,
-        enrollment_id=assessment.enrollment_id,
-        lesson_number=assessment.lesson_number,
-        name=assessment.name,
-        date=assessment.date,
-        type=assessment.type,
-        points_earned=assessment.points_earned,
-        points_possible=assessment.points_possible,
-        weight=assessment.weight,
-        notes=assessment.notes,
-        percentage=percentage,
-        letter_grade=letter_grade,
-    ).model_dump(mode="json")
 
 
 @router.get("/json")

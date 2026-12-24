@@ -9,13 +9,11 @@ import {
   type Subject,
 } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
-import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
+import { AssignmentDialog } from "@/components/AssignmentDialog"
+import { AssignmentList } from "@/components/AssignmentList"
 import { CurriculumLibrary } from "@/components/CurriculumLibrary"
 import { EnrollmentCard } from "@/components/EnrollmentCard"
-import { AttachmentManager } from "@/components/AttachmentManager"
-import { ActionMenu } from "@/components/ActionMenu"
 
 const STATUS_ORDER: EnrollmentStatus[] = ["active", "planned", "paused", "completed", "set_aside"]
 
@@ -79,76 +77,36 @@ export function Academics() {
               enrollment={enrollment}
               subjects={subjects}
               onChanged={reloadCurricula}
-              onAssessmentAdded={reloadAssessments}
+              onAssignmentAdded={reloadAssessments}
             />
           ))}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Assessments</h2>
-        <AddAssessmentDialog
+        <h2 className="text-xl font-semibold">Assignments</h2>
+        <AssignmentDialog
           studentId={activeStudent.id}
           subjects={subjects}
           enrollments={enrollments}
-          onAdded={reloadAssessments}
+          onSaved={reloadAssessments}
         />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="sr-only">Assessments</CardTitle>
+          <CardTitle className="sr-only">Assignments</CardTitle>
         </CardHeader>
         <CardContent>
           {assessments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No assessments logged yet.</p>
+            <p className="text-sm text-muted-foreground">No assignments yet.</p>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {assessments.map((a) => {
-                const subjectName = subjects.find((s) => s.id === a.subject_id)?.name
-                const curriculumName = enrollments.find((e) => e.id === a.enrollment_id)?.name
-                return (
-                  <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0">
-                        {a.date} — {subjectName ? `${subjectName}: ` : ""}
-                        {a.name}
-                        {a.points_earned != null && a.points_possible != null
-                          ? ` (${a.points_earned}/${a.points_possible})`
-                          : ""}
-                        {curriculumName && (
-                          <span className="ml-2 text-xs text-muted-foreground">
-                            {curriculumName}
-                          </span>
-                        )}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {a.percentage != null && (
-                          <Badge variant="secondary">
-                            {a.percentage}%{a.letter_grade ? ` · ${a.letter_grade}` : ""}
-                          </Badge>
-                        )}
-                        <ActionMenu
-                          label={`Actions for ${a.name}`}
-                          actions={[
-                            {
-                              label: "Remove",
-                              destructive: true,
-                              onSelect: async () => {
-                                if (!window.confirm("Remove this assessment?")) return
-                                await api.assessments.delete(a.id)
-                                reloadAssessments()
-                              },
-                            },
-                          ]}
-                        />
-                      </div>
-                    </div>
-                    <AttachmentManager associatedType="assessment" associatedId={a.id} />
-                  </li>
-                )
-              })}
-            </ul>
+            <AssignmentList
+              assignments={assessments}
+              subjects={subjects}
+              enrollments={enrollments}
+              onChanged={reloadAssessments}
+            />
           )}
         </CardContent>
       </Card>

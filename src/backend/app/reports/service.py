@@ -20,6 +20,7 @@ from app.curriculum.enrollments import enrollments_in_year
 from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
+    AssignmentStatus,
     Enrollment,
     Family,
     InstructionRecord,
@@ -127,6 +128,7 @@ def subject_activity_report(school_year: SchoolYear, db: Session) -> list[dict]:
             .filter(
                 Assessment.student_id == school_year.student_id,
                 Assessment.subject_id == subject.id,
+                Assessment.status == AssignmentStatus.done,
                 Assessment.date >= school_year.start_date,
                 Assessment.date <= school_year.end_date,
             )
@@ -140,7 +142,7 @@ def subject_activity_report(school_year: SchoolYear, db: Session) -> list[dict]:
                 "subject_name": subject.name,
                 "activity_count": activity_count,
                 "total_minutes": total_minutes,
-                "assessment_count": len(assessments),
+                "assignment_count": len(assessments),
                 "average_percentage": avg_percentage,
             }
         )
@@ -155,7 +157,14 @@ def _assessments_for_year(enrollment: Enrollment, school_year: SchoolYear, db: S
             SchoolYear.student_id == school_year.student_id, SchoolYear.id != school_year.id
         )
     ).all()
-    assessments = db.query(Assessment).filter(Assessment.enrollment_id == enrollment.id).all()
+    assessments = (
+        db.query(Assessment)
+        .filter(
+            Assessment.enrollment_id == enrollment.id,
+            Assessment.status == AssignmentStatus.done,
+        )
+        .all()
+    )
     return [
         a
         for a in assessments
@@ -187,7 +196,7 @@ def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
                 "subject_name": subject.name if subject else "",
                 "average_percentage": avg_percentage,
                 "overall_letter": overall_letter,
-                "assessment_count": len(assessments),
+                "assignment_count": len(assessments),
             }
         )
     return results
@@ -246,6 +255,7 @@ def daily_activity_log(school_year: SchoolYear, db: Session, start: date | None,
         .join(Subject, Assessment.subject_id == Subject.id)
         .filter(
             Assessment.student_id == school_year.student_id,
+            Assessment.status == AssignmentStatus.done,
             Assessment.date >= school_year.start_date,
             Assessment.date <= school_year.end_date,
         )
@@ -263,7 +273,7 @@ def daily_activity_log(school_year: SchoolYear, db: Session, start: date | None,
         rows.append(
             {
                 "date": assessment.date.isoformat(),
-                "record_type": "Assessment",
+                "record_type": "Assignment",
                 "subject_name": subject.name,
                 "description": assessment.name,
                 "duration_minutes": None,

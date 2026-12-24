@@ -1,4 +1,4 @@
-from app.models.assessment import Assessment, AssessmentType
+from app.models.assessment import Assessment, AssessmentType, AssignmentStatus
 from app.models.attachment import Attachment, AttachmentAssociationType
 from app.models.base import Base
 from app.models.compliance import (
@@ -45,6 +45,7 @@ __all__ = [
     "InstructionRecord",
     "Assessment",
     "AssessmentType",
+    "AssignmentStatus",
     "GradeScale",
     "GradeScaleBand",
     "GradeCategoryWeight",

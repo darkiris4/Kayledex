@@ -208,14 +208,18 @@ export interface GradeScale {
 
 export type AssessmentType = "assignment" | "quiz" | "test" | "project" | "oral" | "other"
 
+export type AssignmentStatus = "todo" | "done"
+
+// Presented as an assignment.
 export interface Assessment {
   id: string
   student_id: string
   subject_id: string
-  enrollment_id: string | null
+  enrollment_id: string
   lesson_number: number | null
   name: string
-  date: string
+  status: AssignmentStatus
+  date: string | null
   type: AssessmentType
   points_earned: number | null
   points_possible: number | null
@@ -502,6 +506,8 @@ export const api = {
       ),
     create: (data: Partial<Assessment>) =>
       request<Assessment>("/assessments", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<Assessment>) =>
+      request<Assessment>(`/assessments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     delete: (id: string) => request<void>(`/assessments/${id}`, { method: "DELETE" }),
   },
   compliance: {

@@ -236,7 +236,7 @@ def delete_enrollment(enrollment_id: uuid.UUID, db: Session = Depends(get_db)):
     if worked or noted or linked:
         raise HTTPException(
             409,
-            "Progress, notes, assessments or activities are recorded for this curriculum. "
+            "Progress, notes, assignments or activities are recorded for this curriculum. "
             "Set it aside to keep them.",
         )
     db.delete(enrollment)

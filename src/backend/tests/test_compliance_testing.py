@@ -13,6 +13,7 @@ from app.models import (
     ComplianceRequirementType,
     SchoolYear,
 )
+from tests.helpers import curriculum, enroll
 
 
 @pytest.fixture
@@ -55,12 +56,14 @@ def test_testing_requirement_counts_only_tests(client, testing_profile):
         },
     ).json()
 
+    enrollment = enroll(client, student, curriculum(client, family, subject))
+
     def log(assessment_type):
         resp = client.post(
             "/api/assessments",
             json={
                 "student_id": student["id"],
-                "subject_id": subject["id"],
+                "enrollment_id": enrollment["id"],
                 "name": f"A {assessment_type}",
                 "date": "2026-09-01",
                 "type": assessment_type,

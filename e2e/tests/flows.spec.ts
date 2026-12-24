@@ -84,17 +84,16 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await expect(page.getByText("1/2 · 50%")).toBeVisible()
   await expect(page.getByText("Next: lesson 2")).toBeVisible()
 
-  await rowAction(page, SECOND_LESSON, "Add assessment: Number line")
+  await rowAction(page, SECOND_LESSON, "Add assignment: Number line")
   dialog = page.getByRole("dialog")
   await expect(input(dialog, "Name")).toHaveValue("Number line")
   await expect(input(dialog, "Points Possible")).toHaveValue("5")
   await dialog.getByRole("button", { name: "Cancel" }).click()
   await expect(dialog).toBeHidden()
 
-  await page.getByRole("button", { name: "+ Add Assessment" }).click()
+  await page.getByRole("button", { name: "+ Add Assignment" }).click()
   dialog = page.getByRole("dialog")
-  await chooseField(page, dialog, "Subject", SUBJECT)
-  await chooseField(page, dialog, "Curriculum", CURRICULUM)
+  await chooseField(page, dialog, "Curriculum", `${SUBJECT}: ${CURRICULUM}`)
   await input(dialog, "Name").fill(ASSESSMENT)
   await chooseField(page, dialog, "Type", "Assignment")
   await input(dialog, "Points Earned").fill("18")
@@ -104,6 +103,18 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
 
   await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
   await expect(page.getByText(/^90% .*A/)).toBeVisible()
+
+  await page.getByRole("button", { name: "+ Add Assignment" }).click()
+  await chooseField(page, dialog, "Curriculum", `${SUBJECT}: ${CURRICULUM}`)
+  await input(dialog, "Name").fill("Times tables")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  await expect(page.getByText(`To do — ${SUBJECT}: Times tables`)).toBeVisible()
+  await page.getByRole("checkbox", { name: "Times tables done" }).click()
+  await expect(
+    page.getByText(`${daysFromToday(0)} — ${SUBJECT}: Times tables`),
+  ).toBeVisible()
 })
 
 test("a counted curriculum is shared, edited in the library and applied", async ({ page }) => {
