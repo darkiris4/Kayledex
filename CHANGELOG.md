@@ -29,6 +29,11 @@ A curriculum library with enrollments and lesson progress in place of courses, a
 - Fix: the full backup includes student photos, the report logo and the mappings of subjects to state requirements.
 - Fix: the report logo can only be set to an uploaded logo, stored file names cannot reach outside the attachments directory, and attachment names in the backup carry no directories.
 - Deploy: one more forward-only database migration adds course records and subject notes.
+- Change: Learning lists active curricula under their subjects, with progress, time and any grade, and no subject or overall grade. Each curriculum has a page of its own for its status, time, assignments, lessons and completion review, where assignments are now added and several scores can be entered in one list.
+- Feature: a subject note can be written without a curriculum, dated, linked to one later and given attachments. Notes are added from a subject on Learning and from the Courses page under Records.
+- API: `POST /api/subject-notes` also accepts `student_id` and `subject_id` in place of `enrollment_id`, `PATCH` can change the date, subject and curriculum of a note, and `/api/attachments` accepts `subject_note` as an `associated_type`.
+- Fix: "Download All" reports works for a school year whose name has quotes or non-Latin characters.
+- Deploy: one more forward-only database migration lets subject notes carry attachments.
 
 ## v0.1.1
 
