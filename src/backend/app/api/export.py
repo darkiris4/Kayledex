@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.api.assessment import to_read
 from app.core.config import settings as app_config
 from app.core.db import get_db
+from app.core.grading import active_scale
 from app.models import (
     Assessment,
     Attachment,
@@ -142,6 +143,8 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         [r.id for r in instruction_records], assessment_ids, db
     )
 
+    scales = {student_id: active_scale(student_id, db) for student_id in student_ids}
+
     data = {
         "family": FamilyRead.model_validate(family).model_dump(mode="json"),
         "students": [StudentRead.model_validate(s).model_dump(mode="json") for s in students],
@@ -157,7 +160,9 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "instruction_records": [
             InstructionRecordRead.model_validate(r).model_dump(mode="json") for r in instruction_records
         ],
-        "assessments": [to_read(a, db).model_dump(mode="json") for a in assessments],
+        "assessments": [
+            to_read(a, scales[a.student_id]).model_dump(mode="json") for a in assessments
+        ],
         "grade_scales": [GradeScaleRead.model_validate(g).model_dump(mode="json") for g in grade_scales],
         "settings": SettingsRead.model_validate(settings).model_dump(mode="json") if settings else None,
         "attachments": [AttachmentRead.model_validate(a).model_dump(mode="json") for a in attachments],

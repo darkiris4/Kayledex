@@ -55,7 +55,6 @@ class Assessment(Base, UUIDPKMixin, TimestampMixin):
     type: Mapped[AssessmentType] = mapped_column(Enum(AssessmentType, name="assessment_type"))
     points_earned: Mapped[float | None] = mapped_column(Numeric(8, 2), default=None)
     points_possible: Mapped[float | None] = mapped_column(Numeric(8, 2), default=None)
-    weight: Mapped[float | None] = mapped_column(Numeric(5, 2), default=None)
     notes: Mapped[str | None] = mapped_column(String(2000), default=None)
 
     student: Mapped["Student"] = relationship()

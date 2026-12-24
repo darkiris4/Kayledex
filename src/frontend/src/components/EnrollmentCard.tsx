@@ -136,6 +136,12 @@ export function EnrollmentCard({
             </span>
           </div>
         )}
+        {enrollment.grade_percentage != null && (
+          <p className="text-sm">
+            Grade {enrollment.grade_percentage}%
+            {enrollment.grade_letter ? ` · ${enrollment.grade_letter}` : ""}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           {[
             enrollment.next_lesson != null ? `Next: lesson ${enrollment.next_lesson}` : null,

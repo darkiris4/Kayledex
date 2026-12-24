@@ -30,8 +30,8 @@ def _make_student(db, *, with_scale=True, with_year=True):
         scale = GradeScale(family_id=family.id, name="Standard")
         db.add(scale)
         db.flush()
-        db.add(GradeScaleBand(grade_scale_id=scale.id, letter="A", min_percentage=90, max_percentage=100))
-        db.add(GradeScaleBand(grade_scale_id=scale.id, letter="B", min_percentage=80, max_percentage=89.99))
+        db.add(GradeScaleBand(grade_scale_id=scale.id, letter="A", min_percentage=90))
+        db.add(GradeScaleBand(grade_scale_id=scale.id, letter="B", min_percentage=80))
         db.add(Settings(family_id=family.id, active_grade_scale_id=scale.id))
     else:
         db.add(Settings(family_id=family.id))

@@ -40,6 +40,12 @@ export function Academics() {
     api.assessments.list(activeStudent.id).then(setAssessments)
   }, [activeStudent])
 
+  // A score changes its curriculum's grade, so both are read again.
+  const reloadWork = useCallback(() => {
+    reloadAssessments()
+    reloadCurricula()
+  }, [reloadAssessments, reloadCurricula])
+
   useEffect(() => {
     reloadCurricula()
   }, [reloadCurricula])
@@ -77,7 +83,7 @@ export function Academics() {
               enrollment={enrollment}
               subjects={subjects}
               onChanged={reloadCurricula}
-              onAssignmentAdded={reloadAssessments}
+              onAssignmentAdded={reloadWork}
             />
           ))}
         </div>
@@ -89,7 +95,7 @@ export function Academics() {
           studentId={activeStudent.id}
           subjects={subjects}
           enrollments={enrollments}
-          onSaved={reloadAssessments}
+          onSaved={reloadWork}
         />
       </div>
 
@@ -105,7 +111,7 @@ export function Academics() {
               assignments={assessments}
               subjects={subjects}
               enrollments={enrollments}
-              onChanged={reloadAssessments}
+              onChanged={reloadWork}
             />
           )}
         </CardContent>

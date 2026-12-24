@@ -165,6 +165,8 @@ export interface Enrollment {
   completion_percentage: number
   next_lesson: number | null
   minutes_logged: number
+  grade_percentage: number | null
+  grade_letter: string | null
 }
 
 export type LessonStatus =
@@ -188,7 +190,6 @@ export interface GradeScaleBand {
   id: string
   letter: string
   min_percentage: number
-  max_percentage: number
 }
 
 export interface GradeCategoryWeight {
@@ -223,7 +224,6 @@ export interface Assessment {
   type: AssessmentType
   points_earned: number | null
   points_possible: number | null
-  weight: number | null
   notes: string | null
   percentage: number | null
   letter_grade: string | null

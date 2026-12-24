@@ -1,40 +1,93 @@
-"""Shared grade resolution — used by the Assessment API and by reports, so both ever
-see the exact same percentage/letter grade for a given Assessment row."""
+"""The one grade calculation, used by the API, the reports and the exports so that every
+screen shows the same percentage and letter.
+
+A grade is points earned over points possible across done, scored assignments. With
+category weights turned on the assignments are grouped by type, each group's ratio of
+points is weighted, and the weights are re-normalised over the groups that have scored
+work. Which span of work to grade is the caller's choice. Nothing here is stored.
+"""
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Assessment, GradeScaleBand, Settings, Student
+from app.models import Assessment, AssignmentStatus, GradeScale, Settings, Student
 
 
-def letter_for_percentage(percentage: float, student: Student | None, db: Session) -> str | None:
-    """The letter on the family's active grade scale that covers `percentage`, if any."""
-    settings = (
-        db.query(Settings).filter(Settings.family_id == student.family_id).first()
-        if student
-        else None
+@dataclass(frozen=True)
+class Grade:
+    percentage: float | None = None
+    letter: str | None = None
+
+
+def active_scale(student_id: uuid.UUID, db: Session) -> GradeScale | None:
+    """The grade scale that applies to the student's family, if one is active."""
+    return db.scalar(
+        select(GradeScale)
+        .join(Settings, Settings.active_grade_scale_id == GradeScale.id)
+        .join(Student, Student.family_id == Settings.family_id)
+        .where(Student.id == student_id)
     )
-    if not settings or not settings.active_grade_scale_id:
+
+
+def letter_for(percentage: float, scale: GradeScale | None) -> str | None:
+    """The letter of the highest cutoff the percentage reaches."""
+    if scale is None:
         return None
+    reached = [band for band in scale.bands if float(band.min_percentage) <= percentage]
+    if not reached:
+        return None
+    return max(reached, key=lambda band: (band.min_percentage, band.letter)).letter
 
-    band = (
-        db.query(GradeScaleBand)
-        .filter(
-            GradeScaleBand.grade_scale_id == settings.active_grade_scale_id,
-            GradeScaleBand.min_percentage <= percentage,
-            GradeScaleBand.max_percentage >= percentage,
-        )
-        .first()
+
+def _is_scored(assignment: Assessment) -> bool:
+    return (
+        assignment.status == AssignmentStatus.done
+        and assignment.points_earned is not None
+        and bool(assignment.points_possible)
     )
-    return band.letter if band else None
 
 
-def compute_grade(assessment: Assessment, db: Session) -> tuple[float | None, str | None]:
-    """percentage/letter_grade are never stored — see AssessmentRead's docstring."""
-    if assessment.points_earned is None or not assessment.points_possible:
-        return None, None
-    percentage = round(float(assessment.points_earned) / float(assessment.points_possible) * 100, 2)
+def _points_ratio(assignments: list[Assessment]) -> Decimal:
+    earned = sum(Decimal(str(a.points_earned)) for a in assignments)
+    possible = sum(Decimal(str(a.points_possible)) for a in assignments)
+    return earned / possible
 
-    student = db.get(Student, assessment.student_id)
-    return percentage, letter_for_percentage(percentage, student, db)
+
+def grade_of(assignments: Iterable[Assessment], scale: GradeScale | None) -> Grade:
+    """The grade over the assignments that are done and scored. Without any, or when
+    none of them is in a category that carries weight, there is no grade."""
+    scored = [a for a in assignments if _is_scored(a)]
+    if not scored:
+        return Grade()
+
+    if scale is not None and scale.weighted:
+        weights = {w.category: Decimal(str(w.weight_percent)) for w in scale.category_weights}
+        groups: dict[str, list[Assessment]] = {}
+        for assignment in scored:
+            if weights.get(assignment.type.value):
+                groups.setdefault(assignment.type.value, []).append(assignment)
+        if not groups:
+            return Grade()
+        total = sum(weights[category] for category in groups)
+        ratio = sum(weights[c] * _points_ratio(group) for c, group in groups.items()) / total
+    else:
+        ratio = _points_ratio(scored)
+
+    percentage = float((ratio * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    return Grade(percentage, letter_for(percentage, scale))
+
+
+def score_of(assignment: Assessment, scale: GradeScale | None) -> Grade:
+    """One assignment's own score. Category weights have no bearing on it."""
+    if not _is_scored(assignment):
+        return Grade()
+    ratio = _points_ratio([assignment])
+    percentage = float((ratio * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    return Grade(percentage, letter_for(percentage, scale))
