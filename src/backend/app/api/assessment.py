@@ -113,6 +113,9 @@ def update_assessment(
         for key, value in payload.model_dump(exclude_unset=True).items()
         if value is not None or key in NULLABLE_FIELDS
     }
+    # A lesson number means nothing under another curriculum.
+    if updates.get("enrollment_id", assessment.enrollment_id) != assessment.enrollment_id:
+        updates.setdefault("lesson_number", None)
     if updates.keys() & {"enrollment_id", "lesson_number"}:
         enrollment = check_link(
             updates.get("enrollment_id", assessment.enrollment_id),
