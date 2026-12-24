@@ -101,3 +101,16 @@ def test_reports_count_only_done_work(client):
     assert card.splitlines()[1].endswith(",0")
     listed = client.get(f"{URL}?student_id={student['id']}&status=todo").json()
     assert [a["name"] for a in listed] == ["Worksheet"]
+
+
+def test_moving_work_to_another_curriculum_drops_its_lesson(client):
+    family, student, subject, _ = household(client)
+    first, second = (
+        enroll(client, student, curriculum(client, family, subject, name=name, lesson_count=3))
+        for name in ("Book", "Drills")
+    )
+    assignment = _assign(client, student, first, lesson_number=2)
+
+    moved = client.patch(f"{URL}/{assignment['id']}", json={"enrollment_id": second["id"]}).json()
+
+    assert (moved["enrollment_id"], moved["lesson_number"]) == (second["id"], None)
