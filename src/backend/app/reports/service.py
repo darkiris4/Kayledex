@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings as app_config
 from app.core.grading import active_scale, grade_of, score_of
-from app.curriculum.enrollments import enrollments_in_year
+from app.curriculum.enrollments import ATTENDANCE_STATUSES, enrollments_in_year
 from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
@@ -25,15 +25,12 @@ from app.models import (
     Family,
     InstructionRecord,
     SchoolDay,
-    SchoolDayStatus,
     SchoolYear,
     Student,
     Subject,
     TrackingMethod,
 )
 from app.models import Settings as FamilySettings
-
-ATTENDANCE_STATUSES = (SchoolDayStatus.instructional, SchoolDayStatus.partial)
 
 DEFAULT_LOGO_PATH = Path(__file__).parent / "assets" / "kayledex-logo-full.png"
 
@@ -106,43 +103,69 @@ def attendance_report(school_year: SchoolYear, db: Session) -> dict:
     }
 
 
+ALL_CURRICULA = "All curricula"
+NO_CURRICULUM = "No curriculum"
+
+
 def subject_activity_report(school_year: SchoolYear, db: Session) -> list[dict]:
-    subject_ids = db.scalars(
-        select(InstructionRecord.subject_id)
+    """A total row for each subject, followed where any curriculum was logged or worked
+    on by a row for each and one for the rest. Time is that of days counting toward
+    attendance."""
+    records = db.execute(
+        select(InstructionRecord, SchoolDay.status)
         .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
         .where(SchoolDay.school_year_id == school_year.id)
-        .distinct()
     ).all()
-    subjects = db.query(Subject).filter(Subject.id.in_(subject_ids)).all() if subject_ids else []
+    assignments = (
+        db.query(Assessment)
+        .filter(
+            Assessment.student_id == school_year.student_id,
+            Assessment.status == AssignmentStatus.done,
+            Assessment.date >= school_year.start_date,
+            Assessment.date <= school_year.end_date,
+        )
+        .all()
+    )
+    subject_ids = {record.subject_id for record, _ in records}
+    subjects = db.query(Subject).filter(Subject.id.in_(subject_ids)).order_by(Subject.name).all()
+
+    def row(subject: Subject, curriculum_name: str, of: list, work: list) -> dict:
+        return {
+            "subject_name": subject.name,
+            "curriculum_name": curriculum_name,
+            "activity_count": len(of),
+            "total_minutes": sum(
+                record.duration_minutes or 0
+                for record, status in of
+                if status in ATTENDANCE_STATUSES
+            ),
+            "assignment_count": len(work),
+        }
 
     results = []
     for subject in subjects:
-        activity_count, total_minutes = db.execute(
-            select(func.count(InstructionRecord.id), func.coalesce(func.sum(InstructionRecord.duration_minutes), 0))
-            .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
-            .where(SchoolDay.school_year_id == school_year.id, InstructionRecord.subject_id == subject.id)
-        ).one()
+        of_subject = [r for r in records if r[0].subject_id == subject.id]
+        work = [a for a in assignments if a.subject_id == subject.id]
+        results.append(row(subject, ALL_CURRICULA, of_subject, work))
 
-        assignment_count = (
-            db.query(Assessment)
-            .filter(
-                Assessment.student_id == school_year.student_id,
-                Assessment.subject_id == subject.id,
-                Assessment.status == AssignmentStatus.done,
-                Assessment.date >= school_year.start_date,
-                Assessment.date <= school_year.end_date,
+        ids = {r[0].enrollment_id for r in of_subject} | {a.enrollment_id for a in work}
+        ids.discard(None)
+        if not ids:
+            continue
+        for enrollment in db.query(Enrollment).filter(Enrollment.id.in_(ids)).order_by(
+            Enrollment.name, Enrollment.id
+        ):
+            results.append(
+                row(
+                    subject,
+                    enrollment.name,
+                    [r for r in of_subject if r[0].enrollment_id == enrollment.id],
+                    [a for a in work if a.enrollment_id == enrollment.id],
+                )
             )
-            .count()
-        )
-
-        results.append(
-            {
-                "subject_name": subject.name,
-                "activity_count": activity_count,
-                "total_minutes": total_minutes,
-                "assignment_count": assignment_count,
-            }
-        )
+        unlinked = [r for r in of_subject if r[0].enrollment_id is None]
+        if unlinked:
+            results.append(row(subject, NO_CURRICULUM, unlinked, []))
     return results
 
 

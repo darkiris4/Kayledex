@@ -23,8 +23,13 @@ from app.models import (
     EnrollmentStatus,
     InstructionRecord,
     SchoolDay,
+    SchoolDayStatus,
     SchoolYear,
 )
+
+
+# A day still counts toward attendance if it was only partly instructional.
+ATTENDANCE_STATUSES = (SchoolDayStatus.instructional, SchoolDayStatus.partial)
 
 
 def linked_lesson_numbers(enrollment_id: uuid.UUID, db: Session) -> set[int]:
@@ -116,14 +121,18 @@ def apply_library(enrollment: Enrollment, curriculum: Curriculum, db: Session) -
 
 
 def minutes_logged(enrollment_id: uuid.UUID, db: Session) -> int:
+    """Hours are counted like attendance hours: only those of days that count."""
     return db.scalar(
-        select(func.coalesce(func.sum(InstructionRecord.duration_minutes), 0)).where(
-            InstructionRecord.enrollment_id == enrollment_id
+        select(func.coalesce(func.sum(InstructionRecord.duration_minutes), 0))
+        .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
+        .where(
+            InstructionRecord.enrollment_id == enrollment_id,
+            SchoolDay.status.in_(ATTENDANCE_STATUSES),
         )
     )
 
 
-def _in_use_interval(enrollment: Enrollment, today: date) -> tuple[date, date] | None:
+def in_use_interval(enrollment: Enrollment, today: date) -> tuple[date, date] | None:
     start = enrollment.started_date
     if start is None:
         return None
@@ -169,7 +178,7 @@ def enrollments_in_year(school_year: SchoolYear, db: Session) -> list[Enrollment
     today = date.today()
     result = []
     for enrollment in enrollments:
-        interval = _in_use_interval(enrollment, today)
+        interval = in_use_interval(enrollment, today)
         overlaps = interval is not None and interval[0] <= end and interval[1] >= start
         dated_lesson = any(
             row.completed_date and start <= row.completed_date <= end for row in enrollment.progress

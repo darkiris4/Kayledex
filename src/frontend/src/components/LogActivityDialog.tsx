@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { useStudents } from "@/context/StudentContext"
-import { api, type Subject } from "@/lib/api"
+import { api, type InstructionRecord, type Subject } from "@/lib/api"
+import { useCurriculumChoice } from "@/lib/useCurriculumChoice"
+import { CurriculumSelect } from "@/components/CurriculumSelect"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,9 +23,11 @@ interface LogActivityDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onLogged: () => void
+  // Edited when given; otherwise a new activity is logged.
+  record?: InstructionRecord
 }
 
-export function LogActivityDialog({ date, open, onOpenChange, onLogged }: LogActivityDialogProps) {
+export function LogActivityDialog({ date, open, onOpenChange, onLogged, record }: LogActivityDialogProps) {
   const { activeStudent } = useStudents()
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subjectId, setSubjectId] = useState<string>("")
@@ -33,32 +37,88 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged }: LogAct
   const [notes, setNotes] = useState("")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [lessonNumber, setLessonNumber] = useState<number | null>(null)
+  // An activity being edited keeps its curriculum until the subject is changed.
+  const [subjectChanged, setSubjectChanged] = useState(false)
+  const { choices, enrollmentId, setEnrollmentId } = useCurriculumChoice(
+    activeStudent?.id,
+    subjectId,
+    open,
+    !record || subjectChanged,
+  )
+  const enrollment = choices.find((e) => e.id === enrollmentId)
+  // The lesson an edited activity is linked to, or else the next outstanding one.
+  const offeredLesson =
+    record?.lesson_number != null && record.enrollment_id === enrollmentId
+      ? record.lesson_number
+      : (enrollment?.next_lesson ?? null)
+
+  function chooseCurriculum(id: string) {
+    // Text filled in for a lesson goes with the lesson.
+    if (lessonNumber != null) {
+      const filled = lessonText(lessonNumber)
+      setActivityDescription((text) => (text === filled ? "" : text))
+    }
+    setEnrollmentId(id)
+    setLessonNumber(null)
+  }
+
+  function lessonText(number: number) {
+    return `${enrollment?.name} Lesson ${number}`
+  }
+
+  // A lesson is linked only when its chip is pressed.
+  function toggleLesson(number: number) {
+    const linking = lessonNumber !== number
+    setLessonNumber(linking ? number : null)
+    setActivityDescription((text) => {
+      if (linking) return text || lessonText(number)
+      return text === lessonText(number) ? "" : text
+    })
+  }
 
   useEffect(() => {
     if (!open || !activeStudent) return
-    setSubjectId("")
-    setActivityDescription("")
-    setDurationMinutes("")
-    setCompleted(true)
-    setNotes("")
+    setSubjectId(record?.subject_id ?? "")
+    setSubjectChanged(false)
+    setEnrollmentId(record?.enrollment_id ?? "")
+    setLessonNumber(record?.lesson_number ?? null)
+    setActivityDescription(record?.activity_description ?? "")
+    setDurationMinutes(record?.duration_minutes?.toString() ?? "")
+    setCompleted(record?.completed ?? true)
+    setNotes(record?.notes ?? "")
     setError(null)
     api.subjects.list(activeStudent.family_id).then(setSubjects)
-  }, [open, activeStudent])
+  }, [open, activeStudent, record, setEnrollmentId])
 
   async function handleSave() {
     if (!activeStudent || !subjectId) return
     setSaving(true)
     setError(null)
     try {
-      await api.quickLog.create({
-        student_id: activeStudent.id,
-        subject_id: subjectId,
-        date,
-        activity_description: activityDescription || undefined,
-        duration_minutes: durationMinutes ? Number(durationMinutes) : undefined,
-        completed,
-        notes: notes || undefined,
-      })
+      if (record) {
+        await api.instructionRecords.update(record.id, {
+          subject_id: subjectId,
+          enrollment_id: enrollmentId || null,
+          lesson_number: lessonNumber,
+          activity_description: activityDescription || null,
+          duration_minutes: durationMinutes ? Number(durationMinutes) : null,
+          completed,
+          notes: notes || null,
+        })
+      } else {
+        await api.quickLog.create({
+          student_id: activeStudent.id,
+          subject_id: subjectId,
+          enrollment_id: enrollmentId || undefined,
+          lesson_number: lessonNumber ?? undefined,
+          date,
+          activity_description: activityDescription || undefined,
+          duration_minutes: durationMinutes ? Number(durationMinutes) : undefined,
+          completed,
+          notes: notes || undefined,
+        })
+      }
       onLogged()
       onOpenChange(false)
     } catch (err) {
@@ -70,15 +130,24 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged }: LogAct
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Log School — {date}</DialogTitle>
+          <DialogTitle>
+            {record ? "Edit Activity" : "Log School"} — {date}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="subject">Subject</Label>
-            <Select value={subjectId} onValueChange={setSubjectId}>
+            <Select
+              value={subjectId}
+              onValueChange={(value) => {
+                setSubjectId(value)
+                setSubjectChanged(true)
+                chooseCurriculum("")
+              }}
+            >
               <SelectTrigger id="subject">
                 <SelectValue placeholder="Select a subject" />
               </SelectTrigger>
@@ -91,6 +160,21 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged }: LogAct
               </SelectContent>
             </Select>
           </div>
+
+          <CurriculumSelect choices={choices} value={enrollmentId} onChange={chooseCurriculum} />
+
+          {offeredLesson != null && (
+            <Button
+              type="button"
+              size="sm"
+              variant={lessonNumber === offeredLesson ? "default" : "outline"}
+              aria-pressed={lessonNumber === offeredLesson}
+              className="self-start rounded-full pointer-coarse:min-h-11"
+              onClick={() => toggleLesson(offeredLesson)}
+            >
+              Log as Lesson {offeredLesson}
+            </Button>
+          )}
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="activity">Activity</Label>

@@ -114,7 +114,7 @@ def _require_lesson(enrollment: Enrollment, number: int) -> None:
         raise HTTPException(404, "Lesson not found")
 
 
-def _set_progress(
+def set_progress(
     enrollment: Enrollment,
     number: int,
     status: LessonStatus,
@@ -146,6 +146,16 @@ def _record_status(
     enrollment.status_history.append(
         EnrollmentStatusEvent(status=status, date=on, reason=reason)
     )
+
+
+def complete_from_activity(
+    enrollment: Enrollment, number: int, on: date_type, db: Session
+) -> None:
+    """Completes the lesson an activity was logged against, dated with the activity. A
+    lesson already done keeps its own date."""
+    current = next((r for r in enrollment.progress if r.number == number), None)
+    if current is None or current.status not in DONE_STATUSES:
+        set_progress(enrollment, number, LessonStatus.completed, on, None, db)
 
 
 @router.get("", response_model=list[EnrollmentRead])
@@ -314,7 +324,7 @@ def update_lesson(
         reason = payload.reason
         if "reason" not in sent and current and current.status == status:
             reason = current.reason
-        _set_progress(enrollment, number, status, completed_date, reason, db)
+        set_progress(enrollment, number, status, completed_date, reason, db)
 
     db.commit()
     return _lesson_read(enrollment, number)
@@ -357,7 +367,7 @@ def complete_through(
             break
         if current.get(number) in (*DONE_STATUSES, LessonStatus.excused):
             continue
-        _set_progress(
+        set_progress(
             enrollment, number, LessonStatus.completed, payload.completed_date, None, db
         )
     db.commit()
@@ -376,7 +386,7 @@ def excuse_range(
     for number in lesson_numbers(enrollment):
         if payload.from_number <= number <= payload.to_number:
             if current.get(number) not in DONE_STATUSES:
-                _set_progress(
+                set_progress(
                     enrollment, number, LessonStatus.excused, None, payload.reason, db
                 )
     db.commit()

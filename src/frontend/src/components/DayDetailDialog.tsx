@@ -52,6 +52,7 @@ export function DayDetailDialog({
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [savingStatus, setSavingStatus] = useState(false)
   const [logDialogOpen, setLogDialogOpen] = useState(false)
+  const [editing, setEditing] = useState<InstructionRecord>()
 
   useEffect(() => {
     if (!open || !schoolDay) {
@@ -84,6 +85,13 @@ export function DayDetailDialog({
     if (!open) return
     api.enrollments.list(studentId).then(setEnrollments)
   }, [open, studentId])
+
+  // The curriculum and lesson an activity is linked to.
+  function linkLabel(record: InstructionRecord) {
+    const name = enrollments.find((e) => e.id === record.enrollment_id)?.name
+    if (!name) return ""
+    return record.lesson_number != null ? `${name} · Lesson ${record.lesson_number}` : name
+  }
 
   async function handleStatusChange(status: SchoolDayStatus) {
     setSavingStatus(true)
@@ -143,10 +151,16 @@ export function DayDetailDialog({
                         <span className="min-w-0">
                           {record.completed ? "✓" : "○"} {record.activity_description ?? "Activity"}
                           {record.duration_minutes != null ? ` (${formatMinutes(record.duration_minutes)})` : ""}
+                          {linkLabel(record) && (
+                            <span className="block text-xs text-muted-foreground">
+                              {linkLabel(record)}
+                            </span>
+                          )}
                         </span>
                         <ActionMenu
                           label={`Actions for ${record.activity_description ?? "activity"}`}
                           actions={[
+                            { label: "Edit", onSelect: () => setEditing(record) },
                             { label: "Remove", onSelect: () => handleDeleteRecord(record.id), destructive: true },
                           ]}
                         />
@@ -200,10 +214,16 @@ export function DayDetailDialog({
 
       <LogActivityDialog
         date={date}
-        open={logDialogOpen}
-        onOpenChange={setLogDialogOpen}
+        record={editing}
+        open={logDialogOpen || editing !== undefined}
+        onOpenChange={(next) => {
+          setLogDialogOpen(next)
+          if (!next) setEditing(undefined)
+        }}
         onLogged={() => {
           onChanged()
+          // Completing a lesson moves on the curriculum's next one.
+          api.enrollments.list(studentId).then(setEnrollments)
           if (schoolDay) api.instructionRecords.list(schoolDay.id).then(setRecords)
         }}
       />

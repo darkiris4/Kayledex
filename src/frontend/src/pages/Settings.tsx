@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog"
 import { AddGradeScaleDialog } from "@/components/AddGradeScaleDialog"
 import { ActionMenu } from "@/components/ActionMenu"
+import { PastActivitiesCard } from "@/components/PastActivitiesCard"
 import { BackToSettings } from "@/pages/SettingsHome"
 import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/settingsSections"
 import { HelpTooltip } from "@/components/HelpTooltip"
@@ -498,6 +499,14 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
             </Button>
           </CardContent>
         </Card>
+      )}
+
+      {section === "school-year" && (
+        <PastActivitiesCard
+          key={activeStudent.id}
+          studentId={activeStudent.id}
+          name={activeStudent.name}
+        />
       )}
 
       {section === "grading" && (
