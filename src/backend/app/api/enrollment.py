@@ -8,6 +8,12 @@ from sqlalchemy.orm import Session
 from app.api.school_day import get_or_create_school_day
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
+from app.curriculum.completion import (
+    evidence,
+    lesson_state,
+    outstanding_numbers,
+    review_due,
+)
 from app.curriculum.enrollments import linked_lesson_numbers, minutes_logged, new_enrollment
 from app.curriculum.structure import (
     DONE_STATUSES,
@@ -17,6 +23,7 @@ from app.curriculum.structure import (
 )
 from app.models import (
     Assessment,
+    CourseRecord,
     Curriculum,
     Enrollment,
     EnrollmentLesson,
@@ -61,6 +68,7 @@ def _to_read(
         select(Assessment).where(Assessment.enrollment_id == enrollment.id)
     ).all()
     grade = grade_of(assignments, scale or active_scale(enrollment.student_id, db))
+    minutes = minutes_logged(enrollment.id, db)
     derived = {
         "lessons_total": progress.total,
         "lessons_completed": progress.completed,
@@ -68,7 +76,8 @@ def _to_read(
         "lessons_skipped": progress.skipped,
         "completion_percentage": progress.percentage,
         "next_lesson": progress.next_lesson,
-        "minutes_logged": minutes_logged(enrollment.id, db),
+        "minutes_logged": minutes,
+        "review_due": review_due(enrollment, minutes),
         "grade_percentage": grade.percentage,
         "grade_letter": grade.letter,
         "status_history": [StatusEventRead.model_validate(e) for e in enrollment.status_history],
@@ -231,6 +240,11 @@ def update_enrollment(
         enrollment.started_date = payload.started_date
     if payload.status is not None and payload.status != enrollment.status:
         on = payload.status_date or date_type.today()
+        if enrollment.status == EnrollmentStatus.completed:
+            # Reopened: the summary no longer holds, and the review is not to open
+            # again until the lessons change.
+            enrollment.completion_summary = None
+            enrollment.review_dismissed = lesson_state(enrollment)
         _record_status(enrollment, payload.status, on, payload.end_reason)
         enrollment.completed_date = on if payload.status == EnrollmentStatus.completed else None
         enrollment.end_reason = payload.end_reason if payload.status in ENDED_STATUSES else None
@@ -255,12 +269,13 @@ def delete_enrollment(enrollment_id: uuid.UUID, db: Session = Depends(get_db)):
     noted = any(lesson.notes for lesson in enrollment.lessons)
     linked = any(
         db.scalar(select(model.id).where(model.enrollment_id == enrollment.id).limit(1))
-        for model in (Assessment, InstructionRecord)
+        for model in (Assessment, InstructionRecord, CourseRecord)
     )
     if worked or noted or linked:
         raise HTTPException(
             409,
-            "Progress, notes, assignments or activities are recorded for this curriculum. "
+            "Progress, notes, assignments, activities or a course record are kept for this "
+            "curriculum. "
             "Set it aside to keep them.",
         )
     db.delete(enrollment)
@@ -391,3 +406,28 @@ def excuse_range(
                 )
     db.commit()
     return _to_read(enrollment, db)
+
+
+@router.post("/{enrollment_id}/lessons/excuse-rest", response_model=EnrollmentRead)
+def excuse_rest(enrollment_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Excuses every lesson that is neither done nor excused, for finishing early."""
+    enrollment = _get(enrollment_id, db)
+    for number in outstanding_numbers(enrollment):
+        set_progress(enrollment, number, LessonStatus.excused, None, "Finished early", db)
+    db.commit()
+    return _to_read(enrollment, db)
+
+
+def complete(enrollment: Enrollment, on: date_type | None, db: Session) -> None:
+    """Records the parent's decision that the curriculum is complete, with the evidence
+    it was made on. One already completed keeps its date."""
+    if enrollment.status != EnrollmentStatus.completed:
+        on = on or date_type.today()
+        _record_status(enrollment, EnrollmentStatus.completed, on, None)
+        enrollment.completed_date = on
+        enrollment.end_reason = None
+        if enrollment.started_date is None:
+            enrollment.started_date = on
+    elif on:
+        enrollment.completed_date = on
+    enrollment.completion_summary = evidence(enrollment, db)

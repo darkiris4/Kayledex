@@ -3,9 +3,10 @@ import { NavLink, Outlet } from "react-router-dom"
 const RECORDS_PAGES = [
   { to: "/compliance", label: "State Requirements" },
   { to: "/reports", label: "Reports" },
+  { to: "/courses", label: "Courses" },
 ]
 
-// Records holds two pages, switched between at the top of each.
+// Records holds several pages, switched between at the top of each.
 export function RecordsLayout() {
   return (
     <div className="flex flex-col gap-4">

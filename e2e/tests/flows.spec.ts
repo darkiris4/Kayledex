@@ -211,6 +211,14 @@ test("a row opens its details, with further actions in its menu", async ({ page 
   await rowAction(page, SECOND_LESSON, "Delete")
   await expect(page.getByText(`2. ${SECOND_LESSON}`)).toBeHidden()
 
+  // Its one remaining lesson is done, so the completion review opens and marks nothing.
+  await expect(
+    dialog.getByRole("heading", { name: `Completion review: ${CURRICULUM}` }),
+  ).toBeVisible()
+  await dialog.getByRole("button", { name: "Not now" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole("combobox", { name: `Status of ${CURRICULUM}` })).toHaveText("Active")
+
   page.once("dialog", (confirm) => confirm.dismiss())
   await rowAction(page, ASSESSMENT, "Remove")
   await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
@@ -373,4 +381,54 @@ test("past activities are previewed before they are linked", async ({ page }) =>
   await page.getByRole("button", { name: "Preview" }).click()
   // Two curricula are in use today, so nothing is linked on a guess.
   await expect(page.getByText("There is nothing to link.")).toBeVisible()
+})
+
+test("a curriculum finished early is reviewed and recorded as a course", async ({ page }) => {
+  await page.goto("/")
+  await openSection(page, "Learning")
+  await rowAction(page, "Fact Drills", "Finish early…")
+  const dialog = page.getByRole("dialog")
+
+  await dialog.getByRole("button", { name: "Excuse the rest" }).click()
+  await expect(dialog.getByRole("button", { name: "Excuse the rest" })).toBeHidden()
+  await dialog.getByRole("button", { name: "Mark complete" }).click()
+  await expect(dialog.getByText(`Completed ${daysFromToday(0)}`)).toBeVisible()
+
+  await expect(dialog.getByLabel("Course name")).toHaveValue(SUBJECT)
+  await dialog.getByLabel("Course name").fill("Arithmetic Facts")
+  // Saving something else in the review leaves the typed name alone.
+  await dialog.getByRole("textbox", { name: "Note" }).fill("Knows the tables")
+  await dialog.getByRole("button", { name: "Save note" }).click()
+  await expect(dialog.getByText(/Knows the tables/)).toBeVisible()
+  await expect(dialog.getByLabel("Course name")).toHaveValue("Arithmetic Facts")
+  await dialog.getByRole("button", { name: "Record course" }).click()
+  await expect(dialog.getByText("Recorded as Arithmetic Facts")).toBeVisible()
+  await dialog.getByRole("textbox", { name: "Note" }).fill("Recalls facts quickly")
+  await dialog.getByRole("button", { name: "Save note" }).click()
+  await expect(dialog.getByText(/Recalls facts quickly/)).toBeVisible()
+
+  await dialog.getByRole("button", { name: "Create a new curriculum" }).click()
+  const create = page.getByRole("dialog", { name: "Add Curriculum" })
+  await input(create, "Name").fill("Fact Drills Two")
+  await create.getByLabel("Number of lessons").fill("1")
+  await create.getByRole("button", { name: "Save" }).click()
+  await expect(create).toBeHidden()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole("button", { name: "Actions for Fact Drills Two" })).toBeVisible()
+
+  // Completing from the status control asks first; the record can be made afterwards.
+  await choose(page, page.getByRole("combobox", { name: "Status of Fact Drills Two" }), "Completed")
+  await dialog.getByRole("button", { name: "Mark complete" }).click()
+  await expect(dialog.getByText(`Completed ${daysFromToday(0)}`)).toBeVisible()
+  await dialog.getByRole("button", { name: "Done" }).click()
+
+  await openSection(page, "Records")
+  await page.getByRole("link", { name: "Courses", exact: true }).click()
+  await expect(page.getByText("Arithmetic Facts", { exact: true })).toBeVisible()
+  await expect(page.getByText("Recalls facts quickly")).toBeVisible()
+  await page.getByRole("button", { name: "Create record for Fact Drills Two" }).click()
+  await expect(
+    page.getByRole("button", { name: "Create record for Fact Drills Two" }),
+  ).toBeHidden()
+  await expect(page.getByRole("button", { name: `Actions for ${SUBJECT}` })).toBeVisible()
 })

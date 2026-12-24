@@ -7,7 +7,7 @@ const PLACES = [
   { to: "/", label: "Today", icon: Sun, paths: ["/"] },
   { to: "/calendar", label: "Calendar", icon: CalendarDays, paths: ["/calendar"] },
   { to: "/academics", label: "Learning", icon: BookOpen, paths: ["/academics"] },
-  { to: "/compliance", label: "Records", icon: FolderOpen, paths: ["/compliance", "/reports"] },
+  { to: "/compliance", label: "Records", icon: FolderOpen, paths: ["/compliance", "/reports", "/courses"] },
 ]
 
 // The four places, shown as bottom tabs on phones and in the sidebar on larger screens.

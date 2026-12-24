@@ -176,6 +176,70 @@ export interface Enrollment {
   minutes_logged: number
   grade_percentage: number | null
   grade_letter: string | null
+  review_due: boolean
+}
+
+export interface CompletionSummary {
+  lessons_total: number
+  lessons_completed: number
+  lessons_mastered: number
+  lessons_excused: number
+  lessons_skipped: number
+  lessons_outstanding: number
+  scored_assignments: number
+  grade_percentage: number | null
+  grade_letter: string | null
+  minutes_logged: number
+}
+
+export interface CourseRecord {
+  id: string
+  student_id: string
+  enrollment_id: string
+  subject_id: string
+  title: string
+  grade_level: string | null
+  completion_date: string
+  curriculum_name: string
+  minutes_logged: number
+  grade_percentage: number | null
+  grade_letter: string | null
+}
+
+export interface UnrecordedEnrollment {
+  enrollment_id: string
+  curriculum_name: string
+  subject_id: string
+  completion_date: string | null
+  suggested_title: string
+}
+
+export interface SubjectNote {
+  id: string
+  student_id: string
+  subject_id: string
+  enrollment_id: string | null
+  date: string
+  text: string
+}
+
+export interface NextCurriculum {
+  curriculum_id: string
+  name: string
+  publisher: string | null
+  grade_level: string | null
+}
+
+export interface CompletionReview {
+  enrollment_id: string
+  completed_date: string | null
+  evidence: CompletionSummary
+  outstanding: { number: number; name: string }[]
+  suggested_title: string
+  course_record: CourseRecord | null
+  notes: SubjectNote[]
+  next_from_history: NextCurriculum[]
+  next_from_library: NextCurriculum[]
 }
 
 export type LessonStatus =
@@ -474,6 +538,7 @@ export const api = {
       curriculum_id: string
       status?: EnrollmentStatus
       start_at_lesson?: number
+      predecessor_id?: string
     }) => request<Enrollment>("/enrollments", { method: "POST", body: JSON.stringify(data) }),
     update: (id: string, data: { status?: EnrollmentStatus }) =>
       request<Enrollment>(`/enrollments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
@@ -501,6 +566,50 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ from_number: fromNumber, to_number: toNumber, reason }),
       }),
+  },
+  completionReview: {
+    get: (enrollmentId: string) =>
+      request<CompletionReview>(`/enrollments/${enrollmentId}/review`),
+    complete: (enrollmentId: string, completedDate: string) =>
+      request<CompletionReview>(`/enrollments/${enrollmentId}/review/complete`, {
+        method: "POST",
+        body: JSON.stringify({ completed_date: completedDate }),
+      }),
+    excuseRest: (enrollmentId: string) =>
+      request<Enrollment>(`/enrollments/${enrollmentId}/lessons/excuse-rest`, { method: "POST" }),
+    dismiss: (enrollmentId: string) =>
+      request<void>(`/enrollments/${enrollmentId}/review/dismiss`, { method: "POST" }),
+  },
+  courseRecords: {
+    list: (studentId: string) =>
+      request<CourseRecord[]>(`/course-records?student_id=${studentId}`),
+    unrecorded: (studentId: string) =>
+      request<UnrecordedEnrollment[]>(`/course-records/unrecorded?student_id=${studentId}`),
+    create: (enrollmentId: string, title?: string) =>
+      request<CourseRecord>("/course-records", {
+        method: "POST",
+        body: JSON.stringify({ enrollment_id: enrollmentId, title }),
+      }),
+    update: (id: string, title: string) =>
+      request<CourseRecord>(`/course-records/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title }),
+      }),
+    delete: (id: string) => request<void>(`/course-records/${id}`, { method: "DELETE" }),
+  },
+  subjectNotes: {
+    list: (studentId: string) => request<SubjectNote[]>(`/subject-notes?student_id=${studentId}`),
+    create: (enrollmentId: string, text: string) =>
+      request<SubjectNote>("/subject-notes", {
+        method: "POST",
+        body: JSON.stringify({ enrollment_id: enrollmentId, text }),
+      }),
+    update: (id: string, text: string) =>
+      request<SubjectNote>(`/subject-notes/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ text }),
+      }),
+    delete: (id: string) => request<void>(`/subject-notes/${id}`, { method: "DELETE" }),
   },
   gradeScales: {
     list: (familyId: string) => request<GradeScale[]>(`/grade-scales?family_id=${familyId}`),

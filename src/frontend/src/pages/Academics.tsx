@@ -8,10 +8,12 @@ import {
   type EnrollmentStatus,
   type Subject,
 } from "@/lib/api"
+import { useCompletionReview } from "@/lib/useCompletionReview"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { AssignmentList } from "@/components/AssignmentList"
+import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { CurriculumLibrary } from "@/components/CurriculumLibrary"
 import { EnrollmentCard } from "@/components/EnrollmentCard"
 
@@ -54,6 +56,10 @@ export function Academics() {
     reloadAssessments()
   }, [reloadAssessments])
 
+  const { reviewing, review, close } = useCompletionReview(
+    enrollments.filter((e) => e.student_id === activeStudent?.id),
+  )
+
   if (!activeStudent) return null
 
   const ordered = [...enrollments].sort(
@@ -84,6 +90,7 @@ export function Academics() {
               subjects={subjects}
               onChanged={reloadCurricula}
               onAssignmentAdded={reloadWork}
+              onReview={() => review(enrollment)}
             />
           ))}
         </div>
@@ -118,6 +125,16 @@ export function Academics() {
       </Card>
 
       <CurriculumLibrary library={library} subjects={subjects} onChanged={reloadCurricula} />
+
+      {reviewing && reviewing.student_id === activeStudent.id && (
+        <CompletionReviewDialog
+          key={reviewing.id}
+          enrollment={reviewing}
+          familyId={activeStudent.family_id}
+          onChanged={reloadWork}
+          onClose={() => close(reloadCurricula)}
+        />
+      )}
     </div>
   )
 }

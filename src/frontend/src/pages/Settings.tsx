@@ -685,7 +685,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
-              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, school days, logged activities, assignments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
+              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, course records, subject notes, school days, logged activities, assignments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
                 Full Backup (ZIP)
               </FieldLabel>
               <Button asChild size="sm" className="self-start">
@@ -712,6 +712,8 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                   { entity: "curricula", label: "Curricula" },
                   { entity: "enrollments", label: "Enrollments" },
                   { entity: "lesson_progress", label: "Lesson Progress" },
+                  { entity: "course_records", label: "Course Records" },
+                  { entity: "subject_notes", label: "Notes" },
                   { entity: "assessments", label: "Assignments" },
                   { entity: "instruction_records", label: "Activities" },
                   { entity: "school_days", label: "Attendance" },

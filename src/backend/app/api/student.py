@@ -12,10 +12,12 @@ from app.core.db import get_db
 from app.models import (
     Assessment,
     AttachmentAssociationType,
+    CourseRecord,
     Enrollment,
     InstructionRecord,
     SchoolDay,
     Student,
+    SubjectNote,
 )
 from app.schemas.student import StudentCreate, StudentRead, StudentUpdate
 
@@ -91,6 +93,8 @@ def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
     db.query(InstructionRecord).filter(InstructionRecord.school_day_id.in_(day_ids)).delete()
     db.query(SchoolDay).filter(SchoolDay.student_id == student_id).delete()
 
+    db.query(CourseRecord).filter(CourseRecord.student_id == student_id).delete()
+    db.query(SubjectNote).filter(SubjectNote.student_id == student_id).delete()
     for enrollment in db.scalars(select(Enrollment).where(Enrollment.student_id == student_id)).all():
         enrollment.predecessor_id = None
     db.flush()

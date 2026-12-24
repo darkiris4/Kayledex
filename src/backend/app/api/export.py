@@ -30,6 +30,7 @@ from app.models import (
     Attachment,
     AttachmentAssociationType,
     Base,
+    CourseRecord,
     Curriculum,
     CurriculumLesson,
     Enrollment,
@@ -44,6 +45,7 @@ from app.models import (
     Settings,
     Student,
     Subject,
+    SubjectNote,
 )
 from app.reports.csv_export import rows_to_csv
 from app.schemas.attachment import AttachmentRead
@@ -156,6 +158,14 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "enrollment_lessons": [_row(l) for l in of_enrollments(EnrollmentLesson)],
         "lesson_progress": [_row(p) for p in of_enrollments(LessonProgress)],
         "enrollment_status_events": [_row(e) for e in of_enrollments(EnrollmentStatusEvent)],
+        "course_records": [
+            _row(r)
+            for r in db.query(CourseRecord).filter(CourseRecord.student_id.in_(student_ids)).all()
+        ],
+        "subject_notes": [
+            _row(n)
+            for n in db.query(SubjectNote).filter(SubjectNote.student_id.in_(student_ids)).all()
+        ],
         "school_days": [SchoolDayRead.model_validate(d).model_dump(mode="json") for d in school_days],
         "instruction_records": [
             InstructionRecordRead.model_validate(r).model_dump(mode="json") for r in instruction_records
@@ -187,6 +197,8 @@ CSV_ENTITIES = {
     "curricula",
     "enrollments",
     "lesson_progress",
+    "course_records",
+    "subject_notes",
     "assessments",
     "instruction_records",
     "school_days",

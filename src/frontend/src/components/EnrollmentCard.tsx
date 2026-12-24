@@ -27,6 +27,7 @@ interface EnrollmentCardProps {
   subjects: Subject[]
   onChanged: () => void
   onAssignmentAdded: () => void
+  onReview: () => void
 }
 
 export function EnrollmentCard({
@@ -34,6 +35,7 @@ export function EnrollmentCard({
   subjects,
   onChanged,
   onAssignmentAdded,
+  onReview,
 }: EnrollmentCardProps) {
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [showLessons, setShowLessons] = useState<boolean | null>(null)
@@ -45,6 +47,10 @@ export function EnrollmentCard({
   const [bulk, setBulk] = useState<"complete" | "excuse" | null>(null)
   const subjectName = subjects.find((s) => s.id === enrollment.subject_id)?.name
   const byLessons = enrollment.tracking === "lessons"
+  const underWay = enrollment.status === "active" || enrollment.status === "paused"
+  const fullProgress = byLessons
+    ? enrollment.lessons_total > 0 && enrollment.lessons_completed === enrollment.lessons_total
+    : enrollment.goal_hours != null && enrollment.minutes_logged >= enrollment.goal_hours * 60
   const listOpen = showLessons ?? lessons.length <= OPEN_LIST_LIMIT
 
   const reloadLessons = useCallback(() => {
@@ -95,11 +101,15 @@ export function EnrollmentCard({
         <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-y-4">
           <Select
             value={enrollment.status}
-            onValueChange={(status) =>
-              run(() =>
-                api.enrollments.update(enrollment.id, { status: status as EnrollmentStatus }),
-              )
-            }
+            onValueChange={(status) => {
+              // Completing goes through the review, which marks nothing until confirmed.
+              if (status === "completed") onReview()
+              else {
+                run(() =>
+                  api.enrollments.update(enrollment.id, { status: status as EnrollmentStatus }),
+                )
+              }
+            }}
           >
             <SelectTrigger aria-label={`Status of ${enrollment.name}`}>
               <SelectValue />
@@ -115,6 +125,17 @@ export function EnrollmentCard({
           <ActionMenu
             label={`Actions for ${enrollment.name}`}
             actions={[
+              ...(underWay
+                ? [
+                    {
+                      label: fullProgress ? "Completion review…" : "Finish early…",
+                      onSelect: onReview,
+                    },
+                  ]
+                : []),
+              ...(enrollment.status === "completed"
+                ? [{ label: "Completion review…", onSelect: onReview }]
+                : []),
               ...(byLessons && lessons.length > 0
                 ? [
                     { label: "Complete through…", onSelect: () => setBulk("complete") },

@@ -37,6 +37,21 @@ class StatusEventRead(BaseModel):
     reason: str | None
 
 
+class CompletionSummary(BaseModel):
+    """The evidence about a curriculum, as shown when deciding whether it is complete."""
+
+    lessons_total: int  # required lessons, without the excused ones
+    lessons_completed: int  # completed or mastered
+    lessons_mastered: int
+    lessons_excused: int
+    lessons_skipped: int
+    lessons_outstanding: int
+    scored_assignments: int
+    grade_percentage: float | None
+    grade_letter: str | None
+    minutes_logged: int
+
+
 class EnrollmentRead(BaseModel):
     id: uuid.UUID
     student_id: uuid.UUID
@@ -68,6 +83,10 @@ class EnrollmentRead(BaseModel):
     grade_percentage: float | None
     grade_letter: str | None
     status_history: list[StatusEventRead]
+    # Kept when a completion is confirmed in the completion review.
+    completion_summary: CompletionSummary | None
+    # Full progress has been reached and the review has not been dismissed since.
+    review_due: bool
 
 
 class EnrollmentLessonRead(LessonDefinition):

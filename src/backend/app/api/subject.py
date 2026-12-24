@@ -5,7 +5,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.models import Assessment, Curriculum, Enrollment, InstructionRecord, Subject
+from app.models import (
+    Assessment,
+    CourseRecord,
+    Curriculum,
+    Enrollment,
+    InstructionRecord,
+    Subject,
+    SubjectNote,
+)
 from app.schemas.subject import SubjectCreate, SubjectRead, SubjectUpdate
 
 router = APIRouter(prefix="/api/subjects", tags=["subjects"])
@@ -55,11 +63,18 @@ def delete_subject(subject_id: uuid.UUID, db: Session = Depends(get_db)):
         raise HTTPException(404, "Subject not found")
     if any(
         db.scalar(select(model.id).where(model.subject_id == subject_id).limit(1))
-        for model in (Curriculum, Enrollment, InstructionRecord, Assessment)
+        for model in (
+            Curriculum,
+            Enrollment,
+            InstructionRecord,
+            Assessment,
+            CourseRecord,
+            SubjectNote,
+        )
     ):
         raise HTTPException(
             409,
-            "Curricula, activities or assignments are recorded under this subject, "
+            "Curricula, activities, assignments or notes are recorded under this subject, "
             "so it cannot be removed.",
         )
     db.delete(subject)
