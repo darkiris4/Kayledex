@@ -334,6 +334,11 @@ test("an activity is logged against a curriculum and lesson", async ({ page }) =
   await expect(chip).toHaveAttribute("aria-pressed", "false")
   await chip.click()
   await expect(dialog.getByLabel("Activity")).toHaveValue("Fact Drills Lesson 13")
+
+  await choose(page, picker, CURRICULUM)
+  await expect(dialog.getByLabel("Activity")).toHaveValue("")
+  await choose(page, picker, "Fact Drills")
+  await chip.click()
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 

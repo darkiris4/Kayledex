@@ -54,6 +54,11 @@ export function LogActivityDialog({ date, open, onOpenChange, onLogged, record }
       : (enrollment?.next_lesson ?? null)
 
   function chooseCurriculum(id: string) {
+    // Text filled in for a lesson goes with the lesson.
+    if (lessonNumber != null) {
+      const filled = lessonText(lessonNumber)
+      setActivityDescription((text) => (text === filled ? "" : text))
+    }
     setEnrollmentId(id)
     setLessonNumber(null)
   }
