@@ -11,15 +11,14 @@ import io
 import json
 import uuid
 import zipfile
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
-from app.core.config import settings as app_config
 from app.core.db import get_db
+from app.core.files import entry_filename, stored_file
 from app.core.grading import compute_grade
 from app.models import (
     Assessment,
@@ -206,9 +205,10 @@ def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("data.json", json.dumps(data, indent=2))
         for attachment in attachments:
-            file_path = Path(app_config.attachments_dir) / attachment.storage_path
-            if file_path.is_file():
-                zf.write(file_path, f"attachments/{attachment.id}_{attachment.filename}")
+            file_path = stored_file(attachment.storage_path)
+            if file_path:
+                name = entry_filename(attachment.filename)
+                zf.write(file_path, f"attachments/{attachment.id}_{name}")
 
     return Response(
         content=buffer.getvalue(),

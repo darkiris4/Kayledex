@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings as app_config
 from app.core.db import get_db
+from app.core.files import is_report_logo_name, stored_file
 from app.models import Settings
 from app.schemas.settings import SettingsRead, SettingsUpdate
 
@@ -39,16 +40,33 @@ def get_settings(family_id: uuid.UUID, db: Session = Depends(get_db)):
 @router.patch("", response_model=SettingsRead)
 def update_settings(family_id: uuid.UUID, payload: SettingsUpdate, db: Session = Depends(get_db)):
     settings = _get_or_create(family_id, db)
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    logo = changes.get("report_branding_logo_path")
+    if logo is not None and logo != settings.report_branding_logo_path:
+        _require_own_logo(logo, settings, db)
+    for key, value in changes.items():
         setattr(settings, key, value)
     db.commit()
     db.refresh(settings)
     return settings
 
 
+def _require_own_logo(name: str, settings: Settings, db: Session) -> None:
+    """Reports embed the logo file, so it can only be one uploaded as a logo and not in
+    use by another family."""
+    taken = db.query(Settings.id).filter(
+        Settings.report_branding_logo_path == name, Settings.id != settings.id
+    )
+    if not is_report_logo_name(name) or not stored_file(name) or taken.first():
+        raise HTTPException(422, "The logo must be an uploaded report logo")
+
+
 def _delete_stored_logo(settings: Settings) -> None:
-    if settings.report_branding_logo_path:
-        (Path(app_config.attachments_dir) / settings.report_branding_logo_path).unlink(missing_ok=True)
+    name = settings.report_branding_logo_path
+    if name and is_report_logo_name(name):
+        path = stored_file(name)
+        if path:
+            path.unlink(missing_ok=True)
 
 
 @router.post("/report-logo", response_model=SettingsRead)
