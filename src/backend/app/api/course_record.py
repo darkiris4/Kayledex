@@ -287,7 +287,8 @@ def update_subject_note(
     else:
         # A curriculum of the previous subject does not follow the note to another.
         enrollment_id = note.enrollment_id if subject_id == note.subject_id else None
-    if enrollment_id and enrollment_id != note.enrollment_id:
+    relinked = enrollment_id != note.enrollment_id or subject_id != note.subject_id
+    if enrollment_id and relinked:
         _check_link(_enrollment(enrollment_id, db), note.student_id, subject_id)
     note.subject_id = subject_id
     note.enrollment_id = enrollment_id

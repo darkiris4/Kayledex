@@ -76,6 +76,9 @@ def test_the_subject_and_curriculum_of_a_note_must_agree(client):
         note["text"],
     )
 
+    kept = client.patch(url, json={"subject_id": art["id"], "enrollment_id": mine["id"]})
+    assert kept.status_code == 422
+
     moved = client.patch(url, json={"subject_id": art["id"]}).json()
     assert (moved["subject_id"], moved["enrollment_id"]) == (art["id"], None)
     assert client.patch(url, json={"text": " "}).status_code == 422
