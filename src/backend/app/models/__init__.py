@@ -6,6 +6,7 @@ from app.models.compliance import (
     ComplianceRequirement,
     ComplianceRequirementType,
 )
+from app.models.course_record import CourseRecord, SubjectNote
 from app.models.curriculum import Curriculum, CurriculumLesson, TrackingMethod
 from app.models.enrollment import (
     Enrollment,
@@ -40,6 +41,8 @@ __all__ = [
     "EnrollmentStatusEvent",
     "LessonProgress",
     "LessonStatus",
+    "CourseRecord",
+    "SubjectNote",
     "SchoolDay",
     "SchoolDayStatus",
     "InstructionRecord",

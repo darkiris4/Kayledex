@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { api, type Curriculum, type Subject, type TrackingMethod } from "@/lib/api"
+import { api, type Curriculum, type Enrollment, type Subject, type TrackingMethod } from "@/lib/api"
 import { GRADE_LEVELS } from "@/lib/gradeLevels"
 import { TRACKING_LABELS } from "@/lib/enrollments"
 import { Button } from "@/components/ui/button"
@@ -24,6 +24,10 @@ interface AddCurriculumDialogProps {
   subjects: Subject[]
   library: Curriculum[]
   onAdded: () => void
+  // Given, the dialog is open from the start and the new curriculum follows this one.
+  follows?: Enrollment
+  onStarted?: () => void
+  onClose?: () => void
 }
 
 // Starts a student on a curriculum, one from the family's library or a new one.
@@ -33,8 +37,16 @@ export function AddCurriculumDialog({
   subjects,
   library,
   onAdded,
+  follows,
+  onStarted,
+  onClose,
 }: AddCurriculumDialogProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(follows != null)
+
+  function setOpen(next: boolean) {
+    setOpenState(next)
+    if (!next) onClose?.()
+  }
   const [source, setSource] = useState(NEW)
   const [subjectId, setSubjectId] = useState("")
   const [name, setName] = useState("")
@@ -52,7 +64,7 @@ export function AddCurriculumDialog({
   useEffect(() => {
     if (!open) return
     setSource(NEW)
-    setSubjectId("")
+    setSubjectId(follows?.subject_id ?? "")
     setName("")
     setPublisher("")
     setGradeLevel("")
@@ -63,7 +75,7 @@ export function AddCurriculumDialog({
     setGoalHours("")
     setStartAt("")
     setError(null)
-  }, [open])
+  }, [open, follows])
 
   const available = library.filter((c) => !c.archived)
   const chosen = available.find((c) => c.id === source)
@@ -99,9 +111,11 @@ export function AddCurriculumDialog({
         student_id: studentId,
         curriculum_id: curriculumId,
         start_at_lesson: byLessons && startAt ? Number(startAt) : undefined,
+        predecessor_id: follows?.id,
       })
       setOpen(false)
       onAdded()
+      onStarted?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save")
     } finally {
@@ -111,9 +125,11 @@ export function AddCurriculumDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm">+ Add Curriculum</Button>
-      </DialogTrigger>
+      {!follows && (
+        <DialogTrigger asChild>
+          <Button size="sm">+ Add Curriculum</Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add Curriculum</DialogTitle>

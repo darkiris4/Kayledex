@@ -10,6 +10,7 @@ import { Calendar } from "@/pages/Calendar"
 import { Academics } from "@/pages/Academics"
 import { Compliance } from "@/pages/Compliance"
 import { Reports } from "@/pages/Reports"
+import { Courses } from "@/pages/Courses"
 import { Students } from "@/pages/Students"
 import { Settings } from "@/pages/Settings"
 import { SettingsHome } from "@/pages/SettingsHome"
@@ -40,6 +41,7 @@ function AppContent() {
         <Route element={<RecordsLayout />}>
           <Route path="/compliance" element={<Compliance />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/courses" element={<Courses />} />
         </Route>
         <Route path="/students" element={<Navigate to="/settings/students" replace />} />
         <Route path="/settings" element={<SettingsHome />} />

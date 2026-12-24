@@ -10,6 +10,7 @@ from app.api import (
     assessment,
     attachment,
     compliance,
+    course_record,
     curriculum,
     dashboard,
     enrollment,
@@ -51,6 +52,7 @@ app.include_router(quick_log.router)
 app.include_router(dashboard.router)
 app.include_router(curriculum.router)
 app.include_router(enrollment.router)
+app.include_router(course_record.router)
 app.include_router(grade_scale.router)
 app.include_router(settings.router)
 app.include_router(assessment.router)

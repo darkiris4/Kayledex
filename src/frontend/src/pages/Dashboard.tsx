@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react"
 import { useStudents } from "@/context/StudentContext"
-import { api, type DashboardSummary } from "@/lib/api"
+import { api, type DashboardSummary, type Enrollment } from "@/lib/api"
+import { useCompletionReview } from "@/lib/useCompletionReview"
+import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -13,6 +15,20 @@ export function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [logDialogOpen, setLogDialogOpen] = useState(false)
+
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
+  const { reviewing, close } = useCompletionReview(
+    enrollments.filter((e) => e.student_id === activeStudent?.id),
+  )
+
+  // Logging an activity can finish a curriculum, so they are read after each one.
+  const loadEnrollments = useCallback(() => {
+    if (activeStudent) api.enrollments.list(activeStudent.id).then(setEnrollments)
+  }, [activeStudent])
+
+  useEffect(() => {
+    loadEnrollments()
+  }, [loadEnrollments])
 
   const loadSummary = useCallback(() => {
     if (!activeStudent) {
@@ -46,7 +62,7 @@ export function Dashboard() {
     )
   }
 
-  if (loading || !summary) {
+  if (!summary || (loading && summary.student.id !== activeStudent?.id)) {
     return <p className="text-muted-foreground">Loading…</p>
   }
 
@@ -129,8 +145,21 @@ export function Dashboard() {
         date={summary.today.date}
         open={logDialogOpen}
         onOpenChange={setLogDialogOpen}
-        onLogged={() => loadSummary()}
+        onLogged={() => {
+          loadSummary()
+          loadEnrollments()
+        }}
       />
+
+      {reviewing && activeStudent && reviewing.student_id === activeStudent.id && (
+        <CompletionReviewDialog
+          key={reviewing.id}
+          enrollment={reviewing}
+          familyId={activeStudent.family_id}
+          onChanged={loadEnrollments}
+          onClose={() => close(loadEnrollments)}
+        />
+      )}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, Enum, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
@@ -54,6 +54,11 @@ class Enrollment(Base, UUIDPKMixin, TimestampMixin, StructureMixin):
     )
     # The name the work is reported under, when it differs from the curriculum's name.
     course_title: Mapped[str | None] = mapped_column(String(200), default=None)
+
+    # The evidence a completion was confirmed on, as it stood at that moment.
+    completion_summary: Mapped[dict | None] = mapped_column(JSON, default=None)
+    # The state of the lessons at which the completion review was last dismissed.
+    review_dismissed: Mapped[str | None] = mapped_column(String(64), default=None)
 
     curriculum: Mapped["Curriculum"] = relationship()
     subject: Mapped["Subject"] = relationship()
