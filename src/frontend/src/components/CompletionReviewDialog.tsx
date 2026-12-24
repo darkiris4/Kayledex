@@ -253,7 +253,7 @@ export function CompletionReviewDialog({
                 disabled={saving || !note.trim()}
                 onClick={() =>
                   run(async () => {
-                    await api.subjectNotes.create(enrollment.id, note)
+                    await api.subjectNotes.create({ enrollment_id: enrollment.id, text: note })
                     setNote("")
                   })
                 }

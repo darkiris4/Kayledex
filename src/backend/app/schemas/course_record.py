@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date as date_type
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.enrollment import CompletionSummary
 
@@ -61,7 +61,12 @@ class UnrecordedEnrollment(BaseModel):
 
 
 class SubjectNoteCreate(BaseModel):
-    enrollment_id: uuid.UUID
+    """A note under a curriculum, or under a subject of a student with none."""
+
+    enrollment_id: uuid.UUID | None = None
+    # Taken from the curriculum when it is given.
+    student_id: uuid.UUID | None = None
+    subject_id: uuid.UUID | None = None
     text: str = Field(max_length=2000)
     date: date_type | None = None  # today if not given
 
@@ -70,14 +75,25 @@ class SubjectNoteCreate(BaseModel):
     def _text(cls, value: str) -> str:
         return _trimmed(value)
 
+    @model_validator(mode="after")
+    def _owner(self) -> SubjectNoteCreate:
+        if self.enrollment_id is None and (self.student_id is None or self.subject_id is None):
+            raise ValueError("give a curriculum, or a student and a subject")
+        return self
+
 
 class SubjectNoteUpdate(BaseModel):
-    text: str = Field(max_length=2000)
+    """Only the fields sent are changed. A null enrollment_id removes the link."""
+
+    text: str | None = Field(default=None, max_length=2000)
+    date: date_type | None = None
+    subject_id: uuid.UUID | None = None
+    enrollment_id: uuid.UUID | None = None
 
     @field_validator("text")
     @classmethod
-    def _text(cls, value: str) -> str:
-        return _trimmed(value)
+    def _text(cls, value: str | None) -> str | None:
+        return None if value is None else _trimmed(value)
 
 
 class SubjectNoteRead(BaseModel):

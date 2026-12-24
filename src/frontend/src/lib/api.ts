@@ -357,7 +357,7 @@ export interface ComplianceReport {
   disclaimer: string | null
 }
 
-export type AttachmentAssociationType = "instruction_record" | "assessment"
+export type AttachmentAssociationType = "instruction_record" | "assessment" | "subject_note"
 
 export interface Attachment {
   id: string
@@ -599,15 +599,12 @@ export const api = {
   },
   subjectNotes: {
     list: (studentId: string) => request<SubjectNote[]>(`/subject-notes?student_id=${studentId}`),
-    create: (enrollmentId: string, text: string) =>
-      request<SubjectNote>("/subject-notes", {
-        method: "POST",
-        body: JSON.stringify({ enrollment_id: enrollmentId, text }),
-      }),
-    update: (id: string, text: string) =>
+    create: (data: Partial<SubjectNote>) =>
+      request<SubjectNote>("/subject-notes", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<SubjectNote>) =>
       request<SubjectNote>(`/subject-notes/${id}`, {
         method: "PATCH",
-        body: JSON.stringify({ text }),
+        body: JSON.stringify(data),
       }),
     delete: (id: string) => request<void>(`/subject-notes/${id}`, { method: "DELETE" }),
   },

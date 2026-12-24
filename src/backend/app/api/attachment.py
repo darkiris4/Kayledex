@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.db import get_db
-from app.models import Assessment, Attachment, AttachmentAssociationType, InstructionRecord
+from app.models import (
+    Assessment,
+    Attachment,
+    AttachmentAssociationType,
+    InstructionRecord,
+    SubjectNote,
+)
 from app.schemas.attachment import AttachmentRead
 
 router = APIRouter(prefix="/api/attachments", tags=["attachments"])
@@ -24,13 +30,17 @@ CONTENT_TYPE_EXTENSIONS = {
     "application/pdf": ".pdf",
 }
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+OWNER_MODELS = {
+    AttachmentAssociationType.instruction_record: InstructionRecord,
+    AttachmentAssociationType.assessment: Assessment,
+    AttachmentAssociationType.subject_note: SubjectNote,
+}
 
 
 def _validate_associated_record(
     associated_type: AttachmentAssociationType, associated_id: uuid.UUID, db: Session
 ) -> None:
-    model = InstructionRecord if associated_type == AttachmentAssociationType.instruction_record else Assessment
-    if not db.get(model, associated_id):
+    if not db.get(OWNER_MODELS[associated_type], associated_id):
         raise HTTPException(404, f"{associated_type.value.replace('_', ' ').title()} not found")
 
 
@@ -122,8 +132,8 @@ def delete_attachment(attachment_id: uuid.UUID, db: Session = Depends(get_db)):
 def delete_attachments_for(
     associated_type: AttachmentAssociationType, associated_id: uuid.UUID, db: Session
 ) -> None:
-    """Call this from any endpoint that deletes an InstructionRecord or Assessment —
-    Attachment has no FK to either (it's a polymorphic association), so nothing
+    """Call this from any endpoint that deletes an InstructionRecord, Assessment or
+    SubjectNote. Attachment has no FK to any of them (it's a polymorphic association), so nothing
     cascades automatically and orphaned files would otherwise sit on disk forever.
     """
     attachments = (
