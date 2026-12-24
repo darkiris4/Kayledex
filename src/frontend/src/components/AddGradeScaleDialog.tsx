@@ -129,6 +129,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
             {rows.map((row, i) => (
               <div key={i} className="flex items-center gap-2 pointer-coarse:gap-3">
                 <Input
+                  maxLength={5}
                   placeholder="A"
                   className="w-16 pointer-coarse:shrink-0"
                   value={row.letter}
