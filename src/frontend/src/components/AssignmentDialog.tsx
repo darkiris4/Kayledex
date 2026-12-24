@@ -36,6 +36,8 @@ interface AssignmentDialogProps {
   onSaved: () => void
   // Edited when given; otherwise a new assignment is created.
   assignment?: Assessment
+  // Preselected for a new assignment.
+  defaultEnrollmentId?: string
   // Starts a new assignment as done on this day.
   doneOn?: string
   trigger?: React.ReactNode
@@ -51,6 +53,7 @@ export function AssignmentDialog({
   enrollments,
   onSaved,
   assignment,
+  defaultEnrollmentId,
   doneOn,
   trigger,
   template,
@@ -75,7 +78,9 @@ export function AssignmentDialog({
   useEffect(() => {
     if (!open) return
     const lesson = assignment?.lesson_number ?? template?.lessonNumber
-    setEnrollmentId(assignment?.enrollment_id ?? (template ? enrollments[0].id : ""))
+    setEnrollmentId(
+      assignment?.enrollment_id ?? (template ? enrollments[0].id : (defaultEnrollmentId ?? "")),
+    )
     setLessonNumber(lesson?.toString() ?? NO_LESSON)
     setName(assignment?.name ?? template?.name ?? "")
     setStatus(assignment?.status ?? (doneOn ? "done" : "todo"))

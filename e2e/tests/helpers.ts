@@ -27,6 +27,16 @@ export async function openSection(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click()
 }
 
+// Opens a curriculum's page from its row in Learning.
+export async function openCurriculum(page: Page, name: string) {
+  await openSection(page, "Learning")
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: new RegExp(`^${name} (?!Two)`) })
+    .click()
+  await expect(page.getByRole("heading", { name, exact: true, level: 2 })).toBeVisible()
+}
+
 // Settings is at the foot of the sidebar, and behind the avatar on narrow screens.
 export async function openSettings(page: Page) {
   const account = page.getByRole("button", { name: /^Account and student/ })

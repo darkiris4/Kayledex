@@ -1,4 +1,5 @@
-import type { EnrollmentStatus, LessonStatus, TrackingMethod } from "@/lib/api"
+import type { Enrollment, EnrollmentStatus, LessonStatus, TrackingMethod } from "@/lib/api"
+import { formatMinutes } from "@/lib/format"
 
 export const ENROLLMENT_STATUS_LABELS: Record<EnrollmentStatus, string> = {
   active: "Active",
@@ -21,4 +22,33 @@ export const TRACKING_LABELS: Record<TrackingMethod, string> = {
   lessons: "By lessons",
   goal: "Toward a goal of hours",
   open: "No fixed end",
+}
+
+// The menu entry that opens the completion review, where the enrollment has one.
+export function reviewAction(enrollment: Enrollment, onReview: () => void) {
+  if (enrollment.status === "planned" || enrollment.status === "set_aside") return []
+  const full =
+    enrollment.tracking === "lessons"
+      ? enrollment.lessons_total > 0 && enrollment.lessons_completed === enrollment.lessons_total
+      : enrollment.goal_hours != null && enrollment.minutes_logged >= enrollment.goal_hours * 60
+  const early = !full && enrollment.status !== "completed"
+  return [{ label: early ? "Finish early…" : "Completion review…", onSelect: onReview }]
+}
+
+export function timeLogged(enrollment: Enrollment): string {
+  return enrollment.tracking === "goal" && enrollment.goal_hours != null
+    ? `${formatMinutes(enrollment.minutes_logged)} of ${enrollment.goal_hours} hours`
+    : `${formatMinutes(enrollment.minutes_logged)} logged`
+}
+
+// Nothing is next once a curriculum has been completed or set aside.
+export function nextLessonText(enrollment: Enrollment): string | null {
+  if (enrollment.status === "completed" || enrollment.status === "set_aside") return null
+  return enrollment.next_lesson != null ? `Next: lesson ${enrollment.next_lesson}` : null
+}
+
+export function gradeText(enrollment: Enrollment): string | null {
+  if (enrollment.grade_percentage == null) return null
+  const letter = enrollment.grade_letter ? ` · ${enrollment.grade_letter}` : ""
+  return `Grade ${enrollment.grade_percentage}%${letter}`
 }
