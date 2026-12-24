@@ -7,19 +7,22 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
-from app.curriculum.enrollments import ATTENDANCE_STATUSES
+from app.curriculum.enrollments import ATTENDANCE_STATUSES, minutes_logged
+from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
-    AssignmentStatus,
+    Enrollment,
+    EnrollmentStatus,
     InstructionRecord,
     SchoolDay,
     SchoolYear,
     Student,
     Subject,
+    TrackingMethod,
 )
 from app.schemas.dashboard import (
-    DashboardGrades,
-    DashboardSubjectGrade,
+    DashboardCurriculum,
+    DashboardLearning,
     DashboardSummary,
     DashboardToday,
     DashboardTodayRecord,
@@ -123,9 +126,42 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
     )
 
 
-def _current_school_year(db: Session, student_id: uuid.UUID) -> SchoolYear | None:
+def _number(value: float) -> str:
+    """To one decimal, without a trailing zero."""
+    return f"{round(value, 1):g}"
+
+
+def _hours(minutes: int) -> str:
+    text = _number(minutes / 60)
+    return f"{text} {'hour' if text == '1' else 'hours'}"
+
+
+def _progress_line(enrollment: Enrollment, week_minutes: int, db: Session) -> str:
+    if enrollment.tracking == TrackingMethod.lessons:
+        progress = progress_of(enrollment)
+        noun = "lesson" if progress.total == 1 else "lessons"
+        return f"{progress.completed} of {progress.total} {noun}"
+    if enrollment.tracking == TrackingMethod.goal:
+        logged = minutes_logged(enrollment.id, db)
+        if not enrollment.goal_hours:
+            return _hours(logged)
+        goal = float(enrollment.goal_hours)
+        unit = "hour" if goal == 1 else "hours"
+        return f"{_number(logged / 60)} of {_number(goal)} {unit}"
+    return f"{_hours(week_minutes)} this week"
+
+
+@router.get("/learning", response_model=DashboardLearning)
+def get_dashboard_learning(student_id: uuid.UUID, db: Session = Depends(get_db)):
+    """What the student is working on, one entry for each active curriculum. Grades
+    belong to a curriculum; none is combined across curricula."""
+    student = db.get(Student, student_id)
+    if not student:
+        raise HTTPException(404, "Student not found")
+
     today = date.today()
-    return db.scalar(
+    week_start = today - timedelta(days=today.weekday())
+    school_year = db.scalar(
         select(SchoolYear).where(
             SchoolYear.student_id == student_id,
             SchoolYear.start_date <= today,
@@ -133,56 +169,58 @@ def _current_school_year(db: Session, student_id: uuid.UUID) -> SchoolYear | Non
         )
     )
 
-
-@router.get("/grades", response_model=DashboardGrades)
-def get_dashboard_grades(student_id: uuid.UUID, db: Session = Depends(get_db)):
-    """Current-year grades: overall, and one entry per active subject (`-` when ungraded)."""
-    student = db.get(Student, student_id)
-    if not student:
-        raise HTTPException(404, "Student not found")
-
-    school_year = _current_school_year(db, student_id)
-    assignments: list[Assessment] = []
-    if school_year is not None:
-        assignments = list(
-            db.scalars(
-                select(Assessment).where(
-                    Assessment.student_id == student_id,
-                    Assessment.status == AssignmentStatus.done,
-                    Assessment.date >= school_year.start_date,
-                    Assessment.date <= school_year.end_date,
-                )
-            )
+    logged = db.execute(
+        select(
+            SchoolDay.date,
+            InstructionRecord.enrollment_id,
+            InstructionRecord.duration_minutes,
         )
+        .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
+        .where(
+            SchoolDay.student_id == student_id,
+            SchoolDay.date >= week_start,
+            SchoolDay.date <= week_start + timedelta(days=6),
+            SchoolDay.status.in_(ATTENDANCE_STATUSES),
+        )
+    ).all()
+    week_minutes = sum(row.duration_minutes or 0 for row in logged)
 
     scale = active_scale(student_id, db)
-    by_subject: dict[uuid.UUID, list[Assessment]] = {}
-    for assignment in assignments:
-        if grade_of([assignment], None).percentage is not None:
-            by_subject.setdefault(assignment.subject_id, []).append(assignment)
-    scored = [a for group in by_subject.values() for a in group]
-    overall = grade_of(scored, scale)
-
-    active_subjects = db.scalars(
-        select(Subject).where(Subject.family_id == student.family_id, Subject.active.is_(True))
+    enrollments = db.scalars(
+        select(Enrollment).where(
+            Enrollment.student_id == student_id,
+            Enrollment.status == EnrollmentStatus.active,
+        )
     ).all()
-    subject_ids = {subject.id for subject in active_subjects} | set(by_subject)
-    subjects = []
-    for subject_id in subject_ids:
-        subject = db.get(Subject, subject_id)
-        result = grade_of(by_subject.get(subject_id, []), scale)
-        grade = "-"
+    curricula = []
+    for enrollment in enrollments:
+        this_week = sum(
+            row.duration_minutes or 0 for row in logged if row.enrollment_id == enrollment.id
+        )
+        progress = _progress_line(enrollment, this_week, db)
+        result = grade_of(
+            db.scalars(select(Assessment).where(Assessment.enrollment_id == enrollment.id)),
+            scale,
+        )
+        grade = None
         if result.percentage is not None:
             grade = result.letter or f"{result.percentage:g}%"
-        subjects.append(DashboardSubjectGrade(name=subject.name.strip(), grade=grade))
-    subjects.sort(key=lambda entry: entry.name)
+        curricula.append(
+            DashboardCurriculum(
+                subject=enrollment.subject.name.strip(),
+                name=enrollment.name,
+                progress=progress,
+                grade=grade,
+                grade_percentage=result.percentage,
+                summary=f"{progress} · {grade}" if grade else progress,
+            )
+        )
+    curricula.sort(key=lambda entry: (entry.subject, entry.name))
 
-    return DashboardGrades(
+    return DashboardLearning(
         student=student.name,
-        grade_level=student.grade_level,
-        school_year=school_year.name if school_year else None,
-        assessments=len(scored),
-        overall_percentage=overall.percentage,
-        overall_letter=overall.letter,
-        subjects=subjects,
+        expected_grade=school_year.grade if school_year else None,
+        week_hours=round(week_minutes / 60, 1),
+        week_days=len({row.date for row in logged}),
+        curricula=curricula,
     )

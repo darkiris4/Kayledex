@@ -42,16 +42,18 @@ class DashboardSummary(BaseModel):
     this_year: DashboardYear
 
 
-class DashboardSubjectGrade(BaseModel):
+class DashboardCurriculum(BaseModel):
+    subject: str
     name: str
-    grade: str
+    progress: str  # lessons done, hours toward the goal, or hours this week
+    grade: str | None  # the letter, or the percentage without a scale
+    grade_percentage: float | None
+    summary: str  # the progress, followed by the grade when there is one
 
 
-class DashboardGrades(BaseModel):
+class DashboardLearning(BaseModel):
     student: str
-    grade_level: str | None
-    school_year: str | None
-    assessments: int
-    overall_percentage: float | None
-    overall_letter: str | None
-    subjects: list[DashboardSubjectGrade]
+    expected_grade: str | None  # of the current school year
+    week_hours: float
+    week_days: int  # days of this week with logged activity
+    curricula: list[DashboardCurriculum]
