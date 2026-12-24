@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useDialogState } from "@/lib/useDialogState"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface AddSchoolYearDialogProps {
@@ -20,10 +21,12 @@ interface AddSchoolYearDialogProps {
   schoolYear?: SchoolYear
   onAdded: () => void
   trigger?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function AddSchoolYearDialog({ studentId, schoolYear, onAdded, trigger }: AddSchoolYearDialogProps) {
-  const [open, setOpen] = useState(false)
+export function AddSchoolYearDialog({ studentId, schoolYear, onAdded, trigger, open: controlledOpen, onOpenChange }: AddSchoolYearDialogProps) {
+  const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [startDate, setStartDate] = useState(schoolYear?.start_date ?? "")
   const [endDate, setEndDate] = useState(schoolYear?.end_date ?? "")
   const [grade, setGrade] = useState(schoolYear?.grade ?? "")
@@ -66,13 +69,15 @@ export function AddSchoolYearDialog({ studentId, schoolYear, onAdded, trigger }:
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button size="sm" variant="outline">
-            + Add School Year
-          </Button>
-        )}
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button size="sm" variant="outline">
+              + Add School Year
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{schoolYear ? "Edit School Year" : "Add School Year"}</DialogTitle>

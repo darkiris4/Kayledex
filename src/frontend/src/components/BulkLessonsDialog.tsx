@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { api } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,17 +9,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 
 interface BulkLessonsDialogProps {
   enrollmentId: string
   action: "complete" | "excuse"
   onSaved: () => void
+  onClose: () => void
 }
 
-export function BulkLessonsDialog({ enrollmentId, action, onSaved }: BulkLessonsDialogProps) {
-  const [open, setOpen] = useState(false)
+// Mounted while open, from the curriculum's menu.
+export function BulkLessonsDialog({ enrollmentId, action, onSaved, onClose }: BulkLessonsDialogProps) {
   const [from, setFrom] = useState("")
   const [to, setTo] = useState("")
   const [reason, setReason] = useState("")
@@ -27,14 +27,6 @@ export function BulkLessonsDialog({ enrollmentId, action, onSaved }: BulkLessons
   const [error, setError] = useState<string | null>(null)
   const excusing = action === "excuse"
   const title = excusing ? "Excuse lessons" : "Complete through"
-
-  useEffect(() => {
-    if (!open) return
-    setFrom("")
-    setTo("")
-    setReason("")
-    setError(null)
-  }, [open])
 
   const ready = Number(to) >= 1 && (!excusing || (Number(from) >= 1 && Number(from) <= Number(to)))
 
@@ -47,7 +39,7 @@ export function BulkLessonsDialog({ enrollmentId, action, onSaved }: BulkLessons
       } else {
         await api.enrollments.completeThrough(enrollmentId, Number(to))
       }
-      setOpen(false)
+      onClose()
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save")
@@ -57,12 +49,7 @@ export function BulkLessonsDialog({ enrollmentId, action, onSaved }: BulkLessons
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="ghost">
-          {title}…
-        </Button>
-      </DialogTrigger>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -92,7 +79,7 @@ export function BulkLessonsDialog({ enrollmentId, action, onSaved }: BulkLessons
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!ready || saving}>

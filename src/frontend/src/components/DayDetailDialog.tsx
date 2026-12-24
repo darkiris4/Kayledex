@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { LogActivityDialog } from "@/components/LogActivityDialog"
 import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
 import { AttachmentManager } from "@/components/AttachmentManager"
+import { ActionMenu } from "@/components/ActionMenu"
 
 interface DayDetailDialogProps {
   date: string
@@ -143,18 +144,17 @@ export function DayDetailDialog({
                 <ul className="flex flex-col gap-3">
                   {records.map((record) => (
                     <li key={record.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0">
                           {record.completed ? "✓" : "○"} {record.activity_description ?? "Activity"}
                           {record.duration_minutes != null ? ` (${formatMinutes(record.duration_minutes)})` : ""}
                         </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteRecord(record.id)}
-                        >
-                          Remove
-                        </Button>
+                        <ActionMenu
+                          label={`Actions for ${record.activity_description ?? "activity"}`}
+                          actions={[
+                            { label: "Remove", onSelect: () => handleDeleteRecord(record.id), destructive: true },
+                          ]}
+                        />
                       </div>
                       <AttachmentManager associatedType="instruction_record" associatedId={record.id} />
                     </li>
@@ -191,8 +191,8 @@ export function DayDetailDialog({
                     const subjectName = subjects.find((s) => s.id === assessment.subject_id)?.name
                     return (
                       <li key={assessment.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0">
                             {subjectName ? `${subjectName}: ` : ""}
                             {assessment.name}
                             {assessment.points_earned != null && assessment.points_possible != null
@@ -206,13 +206,12 @@ export function DayDetailDialog({
                                 {assessment.letter_grade ? ` · ${assessment.letter_grade}` : ""}
                               </Badge>
                             )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteAssessment(assessment.id)}
-                            >
-                              Remove
-                            </Button>
+                            <ActionMenu
+                              label={`Actions for ${assessment.name}`}
+                              actions={[
+                                { label: "Remove", onSelect: () => handleDeleteAssessment(assessment.id), destructive: true },
+                              ]}
+                            />
                           </div>
                         </div>
                         <AttachmentManager associatedType="assessment" associatedId={assessment.id} />

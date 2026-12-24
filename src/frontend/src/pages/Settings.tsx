@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { Link, Navigate, useParams } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
 import { useTheme, type Accent, type Background } from "@/context/ThemeContext"
 import {
@@ -26,6 +27,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { AddGradeScaleDialog } from "@/components/AddGradeScaleDialog"
+import { ActionMenu } from "@/components/ActionMenu"
+import { BackToSettings } from "@/pages/SettingsHome"
+import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/settingsSections"
 import { HelpTooltip } from "@/components/HelpTooltip"
 import { SCHOOL_DAY_STATUSES, STATUS_LABELS, DEFAULT_STATUS_COLORS } from "@/lib/schoolDayStatus"
 import { compressImage } from "@/lib/imageCompression"
@@ -85,8 +89,17 @@ const BACKGROUND_OPTIONS: { value: Background; label: string; swatch: string }[]
 ]
 
 export function Settings() {
+  const { section } = useParams()
+  const match = SETTINGS_SECTIONS.find((s) => s.id === section)
+  if (!match) return <Navigate to="/settings" replace />
+  // Keyed so that each screen starts from the saved values.
+  return <SettingsSection key={match.id} section={match.id} title={match.label} />
+}
+
+function SettingsSection({ section, title }: { section: SettingsSectionId; title: string }) {
+  const { theme, toggleTheme, accent, setAccent, background, setBackground } = useTheme()
+  const [editingScale, setEditingScale] = useState<GradeScale | null>(null)
   const { activeStudent, students, loading: studentsLoading } = useStudents()
-  const { accent, setAccent, background, setBackground } = useTheme()
   const [family, setFamily] = useState<Family | null>(null)
   const [settings, setSettings] = useState<SettingsType | null>(null)
   const [schoolYear, setSchoolYear] = useState<SchoolYear | null>(null)
@@ -121,8 +134,6 @@ export function Settings() {
 
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
   const [resetting, setResetting] = useState(false)
-
-  const [version, setVersion] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!activeStudent) return
@@ -165,13 +176,6 @@ export function Settings() {
   useEffect(() => {
     load()
   }, [load])
-
-  useEffect(() => {
-    api.version
-      .get()
-      .then((res) => setVersion(res.version))
-      .catch(() => setVersion(null))
-  }, [])
 
   async function saveFamily() {
     if (!family) return
@@ -286,20 +290,7 @@ export function Settings() {
     }
   }
 
-  if (studentsLoading) return null
-
-  if (students.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>No students yet</CardTitle>
-        </CardHeader>
-        <CardContent className="text-muted-foreground">
-          Add a family and a student to get started.
-        </CardContent>
-      </Card>
-    )
-  }
+  if (studentsLoading || students.length === 0) return null
 
   if (!activeStudent || !family || !settings) return null
 
@@ -309,504 +300,520 @@ export function Settings() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Settings</h2>
+      <BackToSettings />
+      <h2 className="text-xl font-semibold">{title}</h2>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Appearance</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="Changes the color of buttons, links, focus rings, and badges throughout the app. Purely cosmetic, stored on this device/browser only — dark mode itself is toggled from the header.">
-              Accent Color
-            </FieldLabel>
-            <div className="flex gap-2 pointer-coarse:gap-3">
-              {ACCENT_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  title={opt.label}
-                  onClick={() => setAccent(opt.value)}
-                  className={`h-8 w-8 rounded-full ${opt.swatch} ${
-                    accent === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
-                  }`}
-                />
-              ))}
+      {section === "appearance" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Appearance</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+              <Checkbox id="dark-mode" checked={theme === "dark"} onCheckedChange={toggleTheme} />
+              <Label htmlFor="dark-mode">Dark mode</Label>
             </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="A subtle background tint behind the app content. Cards stay opaque, so this never affects readability.">
-              Background
-            </FieldLabel>
-            <div className="flex flex-wrap gap-2 pointer-coarse:gap-3">
-              {BACKGROUND_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  title={opt.label}
-                  onClick={() => setBackground(opt.value)}
-                  className={`h-8 w-14 rounded-md border ${opt.swatch} ${
-                    background === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Family</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <Label>Family Name</Label>
-            <Input
-              value={familyForm.name}
-              onChange={(e) => setFamilyForm((f) => ({ ...f, name: e.target.value }))}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Address</Label>
-            <Input
-              value={familyForm.address}
-              onChange={(e) => setFamilyForm((f) => ({ ...f, address: e.target.value }))}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Contact Info</Label>
-            <Input
-              value={familyForm.contact_info}
-              onChange={(e) => setFamilyForm((f) => ({ ...f, contact_info: e.target.value }))}
-            />
-          </div>
-          <Button size="sm" className="self-start" onClick={saveFamily} disabled={savingFamily}>
-            {savingFamily ? "Saving…" : "Save"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Attendance ({schoolYear?.name ?? "no active school year"})</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {!schoolYear ? (
-            <p className="text-sm text-muted-foreground">No school year covers today's date yet.</p>
-          ) : (
-            <>
-              <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-                <Checkbox
-                  checked={attendanceForm.track_instructional_days}
-                  onCheckedChange={(c) =>
-                    setAttendanceForm((f) => ({ ...f, track_instructional_days: c === true }))
-                  }
-                />
-                <FieldLabel help="Counts this school year's days toward a school-day total, shown on the Dashboard and checked against your state's minimum (if any) on the State Requirements page.">
-                  Track school days
-                </FieldLabel>
-              </div>
-              <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-                <Checkbox
-                  checked={attendanceForm.track_instructional_hours}
-                  onCheckedChange={(c) =>
-                    setAttendanceForm((f) => ({ ...f, track_instructional_hours: c === true }))
-                  }
-                />
-                <FieldLabel help="Sums logged activity durations into an hours-logged total, used the same way as school days.">
-                  Track hours logged
-                </FieldLabel>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <FieldLabel help="Only set this if your state requires a minimum number of school days — leave blank otherwise (Illinois sets no minimum).">
-                    Minimum school days
-                  </FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder="No minimum"
-                    value={attendanceForm.min_instructional_days}
-                    onChange={(e) =>
-                      setAttendanceForm((f) => ({ ...f, min_instructional_days: e.target.value }))
-                    }
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="Changes the color of buttons, links, focus rings, and badges throughout the app. Purely cosmetic, stored on this device/browser only.">
+                Accent Color
+              </FieldLabel>
+              <div className="flex gap-2 pointer-coarse:gap-3">
+                {ACCENT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.label}
+                    onClick={() => setAccent(opt.value)}
+                    className={`h-8 w-8 rounded-full ${opt.swatch} ${
+                      accent === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
+                    }`}
                   />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <FieldLabel help="Only set this if your state requires a minimum number of hours per day — leave blank otherwise.">
-                    Minimum hours/day
-                  </FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder="No minimum"
-                    value={attendanceForm.min_hours_per_day}
-                    onChange={(e) =>
-                      setAttendanceForm((f) => ({ ...f, min_hours_per_day: e.target.value }))
-                    }
-                  />
-                </div>
-              </div>
-              <Button size="sm" className="self-start" onClick={saveAttendance} disabled={savingAttendance}>
-                {savingAttendance ? "Saving…" : "Save"}
-              </Button>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Preferences</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="How activities record time: exact duration in minutes, a start/end time range, or no time tracking at all.">
-              Time Tracking
-            </FieldLabel>
-            <Select
-              value={preferencesForm.time_tracking_mode}
-              onValueChange={(v) =>
-                setPreferencesForm((f) => ({ ...f, time_tracking_mode: v as TimeTrackingMode }))
-              }
-            >
-              <SelectTrigger className="w-[200px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="duration">Duration</SelectItem>
-                <SelectItem value="start_end">Start/End Time</SelectItem>
-                <SelectItem value="disabled">Disabled</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-            <Checkbox
-              checked={preferencesForm.curriculum_tracking_enabled}
-              onCheckedChange={(c) =>
-                setPreferencesForm((f) => ({ ...f, curriculum_tracking_enabled: c === true }))
-              }
-            />
-            <FieldLabel help="Turn off if you don't want to track curricula and lessons — activities can still be logged either way.">
-              Curriculum tracking enabled
-            </FieldLabel>
-          </div>
-          <Button size="sm" className="self-start" onClick={savePreferences} disabled={savingPreferences}>
-            {savingPreferences ? "Saving…" : "Save"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">Grading</CardTitle>
-          <AddGradeScaleDialog familyId={activeStudent.family_id} onAdded={load} />
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {gradeScales.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No grade scales yet.</p>
-          ) : (
-            <>
-              <div className="flex flex-col gap-2">
-                <FieldLabel help="Which letter-grade scale is used to grade assessments and report cards. Change it any time — every past assessment's displayed grade updates immediately, since grades are computed on the fly rather than stored.">
-                  Active Grade Scale
-                </FieldLabel>
-                <Select value={settings.active_grade_scale_id ?? ""} onValueChange={setActiveGradeScale}>
-                  <SelectTrigger className="w-[240px]">
-                    <SelectValue placeholder="None selected" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {gradeScales.map((gs) => (
-                      <SelectItem key={gs.id} value={gs.id}>
-                        {gs.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                {gradeScales.map((gs) => (
-                  <div
-                    key={gs.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
-                  >
-                    <div className="flex flex-col gap-0.5 text-sm">
-                      <span className="font-medium">
-                        {gs.name}
-                        {gs.id === settings.active_grade_scale_id && (
-                          <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            (active)
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {gs.bands
-                          .slice()
-                          .sort((a, b) => b.min_percentage - a.min_percentage)
-                          .map((band) => `${band.letter}: ${band.min_percentage}–${band.max_percentage}%`)
-                          .join(", ")}
-                      </span>
-                    </div>
-                    <div className="flex gap-2">
-                      <AddGradeScaleDialog
-                        familyId={activeStudent.family_id}
-                        scale={gs}
-                        onAdded={load}
-                        trigger={
-                          <Button size="sm" variant="outline">
-                            Edit
-                          </Button>
-                        }
-                      />
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => deleteGradeScale(gs)}
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  </div>
                 ))}
               </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">State Requirements</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {activeProfileName
-              ? `Active requirements for ${schoolYear?.name}: ${activeProfileName}`
-              : "No state requirements set for the active school year yet."}{" "}
-            Set per school year on the{" "}
-            <a href="/compliance" className="underline">
-              State Requirements
-            </a>{" "}
-            page.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Report Branding</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-            <Checkbox
-              checked={settings.report_branding_enabled}
-              onCheckedChange={(c) => toggleReportBranding(c === true)}
-            />
-            <FieldLabel help="Shows a small logo mark in the corner of every generated PDF report — the Kayledex mark by default, or your own logo if you upload one below.">
-              Show logo on reports
-            </FieldLabel>
-          </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="Replaces the default Kayledex mark on reports with your own family or co-op logo. Remove it to go back to the Kayledex default.">
-              Report Logo
-            </FieldLabel>
-            <div className="flex flex-wrap items-center gap-3">
-              {settings.report_branding_logo_path ? (
-                <>
-                  <span className="text-sm text-muted-foreground">Custom logo uploaded</span>
-                  <Button size="sm" variant="outline" onClick={removeReportLogo}>
-                    Remove
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <span className="text-sm text-muted-foreground">Using the Kayledex default</span>
-                  <Input
-                    type="file"
-                    accept="image/png,image/jpeg,image/gif,image/webp"
-                    capture="environment"
-                    className="max-w-64"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) uploadReportLogo(file)
-                      e.target.value = ""
-                    }}
-                  />
-                </>
-              )}
             </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="Shown on every generated PDF report.">Parent/Educator Name</FieldLabel>
-            <Input
-              value={brandingForm.parent_educator_name}
-              onChange={(e) =>
-                setBrandingForm((f) => ({ ...f, parent_educator_name: e.target.value }))
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="Printed at the bottom of every generated PDF report.">
-              Report Footer Text
-            </FieldLabel>
-            <Input
-              value={brandingForm.report_footer_text}
-              onChange={(e) => setBrandingForm((f) => ({ ...f, report_footer_text: e.target.value }))}
-            />
-          </div>
-          <Button size="sm" className="self-start" onClick={saveBranding} disabled={savingBranding}>
-            {savingBranding ? "Saving…" : "Save"}
-          </Button>
-        </CardContent>
-      </Card>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="A subtle background tint behind the app content. Cards stay opaque, so this never affects readability.">
+                Background
+              </FieldLabel>
+              <div className="flex flex-wrap gap-2 pointer-coarse:gap-3">
+                {BACKGROUND_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.label}
+                    onClick={() => setBackground(opt.value)}
+                    className={`h-8 w-14 rounded-md border ${opt.swatch} ${
+                      background === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Data</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, school days, logged activities, assessments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
-              Full Backup (ZIP)
-            </FieldLabel>
-            <Button asChild size="sm" className="self-start">
-              <a href={`/api/export/backup?family_id=${activeStudent.family_id}`}>Download Backup</a>
+      {section === "family" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Family</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <Label>Family Name</Label>
+              <Input
+                value={familyForm.name}
+                onChange={(e) => setFamilyForm((f) => ({ ...f, name: e.target.value }))}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>Address</Label>
+              <Input
+                value={familyForm.address}
+                onChange={(e) => setFamilyForm((f) => ({ ...f, address: e.target.value }))}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>Contact Info</Label>
+              <Input
+                value={familyForm.contact_info}
+                onChange={(e) => setFamilyForm((f) => ({ ...f, contact_info: e.target.value }))}
+              />
+            </div>
+            <Button size="sm" className="self-start" onClick={saveFamily} disabled={savingFamily}>
+              {savingFamily ? "Saving…" : "Save"}
             </Button>
-          </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="The same structured data as the Full Backup, but data only — attachment files (worksheet photos, scanned tests) are listed by name, not included. Useful for inspecting or re-importing the data itself; use the ZIP above if you need the attachments too.">
-              Data Only (JSON)
-            </FieldLabel>
-            <Button asChild size="sm" variant="outline" className="self-start">
-              <a href={`/api/export/json?family_id=${activeStudent.family_id}`}>Download JSON</a>
-            </Button>
-          </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel help="One CSV file per entity type, for opening in a spreadsheet or importing elsewhere. Same data-only caveat as JSON — no attachment files.">
-              Export by Entity (CSV)
-            </FieldLabel>
-            <div className="flex flex-wrap gap-2 pointer-coarse:gap-x-3 pointer-coarse:gap-y-4">
-              {[
-                { entity: "subjects", label: "Subjects" },
-                { entity: "students", label: "Students" },
-                { entity: "school_years", label: "School Years" },
-                { entity: "curricula", label: "Curricula" },
-                { entity: "enrollments", label: "Enrollments" },
-                { entity: "lesson_progress", label: "Lesson Progress" },
-                { entity: "assessments", label: "Assessments" },
-                { entity: "instruction_records", label: "Activities" },
-                { entity: "school_days", label: "Attendance" },
-              ].map(({ entity, label }) => (
-                <Button key={entity} asChild size="sm" variant="outline">
-                  <a href={`/api/export/csv/${entity}?family_id=${activeStudent.family_id}`}>
-                    {label}
-                  </a>
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "school-year" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Attendance ({schoolYear?.name ?? "no active school year"})</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {!schoolYear ? (
+              <p className="text-sm text-muted-foreground">No school year covers today's date yet.</p>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+                  <Checkbox
+                    checked={attendanceForm.track_instructional_days}
+                    onCheckedChange={(c) =>
+                      setAttendanceForm((f) => ({ ...f, track_instructional_days: c === true }))
+                    }
+                  />
+                  <FieldLabel help="Counts this school year's days toward a school-day total, shown on the Today page and checked against your state's minimum (if any) on the State Requirements page.">
+                    Track school days
+                  </FieldLabel>
+                </div>
+                <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+                  <Checkbox
+                    checked={attendanceForm.track_instructional_hours}
+                    onCheckedChange={(c) =>
+                      setAttendanceForm((f) => ({ ...f, track_instructional_hours: c === true }))
+                    }
+                  />
+                  <FieldLabel help="Sums logged activity durations into an hours-logged total, used the same way as school days.">
+                    Track hours logged
+                  </FieldLabel>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <FieldLabel help="Only set this if your state requires a minimum number of school days — leave blank otherwise (Illinois sets no minimum).">
+                      Minimum school days
+                    </FieldLabel>
+                    <Input
+                      type="number"
+                      placeholder="No minimum"
+                      value={attendanceForm.min_instructional_days}
+                      onChange={(e) =>
+                        setAttendanceForm((f) => ({ ...f, min_instructional_days: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <FieldLabel help="Only set this if your state requires a minimum number of hours per day — leave blank otherwise.">
+                      Minimum hours/day
+                    </FieldLabel>
+                    <Input
+                      type="number"
+                      placeholder="No minimum"
+                      value={attendanceForm.min_hours_per_day}
+                      onChange={(e) =>
+                        setAttendanceForm((f) => ({ ...f, min_hours_per_day: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <Button size="sm" className="self-start" onClick={saveAttendance} disabled={savingAttendance}>
+                  {savingAttendance ? "Saving…" : "Save"}
                 </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "school-year" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Preferences</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="How activities record time: exact duration in minutes, a start/end time range, or no time tracking at all.">
+                Time Tracking
+              </FieldLabel>
+              <Select
+                value={preferencesForm.time_tracking_mode}
+                onValueChange={(v) =>
+                  setPreferencesForm((f) => ({ ...f, time_tracking_mode: v as TimeTrackingMode }))
+                }
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="duration">Duration</SelectItem>
+                  <SelectItem value="start_end">Start/End Time</SelectItem>
+                  <SelectItem value="disabled">Disabled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+              <Checkbox
+                checked={preferencesForm.curriculum_tracking_enabled}
+                onCheckedChange={(c) =>
+                  setPreferencesForm((f) => ({ ...f, curriculum_tracking_enabled: c === true }))
+                }
+              />
+              <FieldLabel help="Turn off if you don't want to track curricula and lessons — activities can still be logged either way.">
+                Curriculum tracking enabled
+              </FieldLabel>
+            </div>
+            <Button size="sm" className="self-start" onClick={savePreferences} disabled={savingPreferences}>
+              {savingPreferences ? "Saving…" : "Save"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "grading" && (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base">Grading</CardTitle>
+            <AddGradeScaleDialog familyId={activeStudent.family_id} onAdded={load} />
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {gradeScales.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No grade scales yet.</p>
+            ) : (
+              <>
+                <div className="flex flex-col gap-2">
+                  <FieldLabel help="Which letter-grade scale is used to grade assessments and report cards. Change it any time — every past assessment's displayed grade updates immediately, since grades are computed on the fly rather than stored.">
+                    Active Grade Scale
+                  </FieldLabel>
+                  <Select value={settings.active_grade_scale_id ?? ""} onValueChange={setActiveGradeScale}>
+                    <SelectTrigger className="w-[240px]">
+                      <SelectValue placeholder="None selected" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {gradeScales.map((gs) => (
+                        <SelectItem key={gs.id} value={gs.id}>
+                          {gs.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {gradeScales.map((gs) => (
+                    <div key={gs.id} className="flex items-center gap-2 rounded-md border p-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingScale(gs)}
+                        className="flex min-h-11 min-w-0 flex-1 flex-col gap-0.5 rounded-md px-1 text-left text-sm hover:bg-muted"
+                      >
+                        <span className="font-medium">
+                          {gs.name}
+                          {gs.id === settings.active_grade_scale_id && (
+                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                              (active)
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {gs.bands
+                            .slice()
+                            .sort((a, b) => b.min_percentage - a.min_percentage)
+                            .map((band) => `${band.letter}: ${band.min_percentage}–${band.max_percentage}%`)
+                            .join(", ")}
+                        </span>
+                      </button>
+                      <ActionMenu
+                        label={`Actions for ${gs.name}`}
+                        actions={[
+                          { label: "Edit", onSelect: () => setEditingScale(gs) },
+                          { label: "Delete", onSelect: () => deleteGradeScale(gs), destructive: true },
+                        ]}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {editingScale && (
+                  <AddGradeScaleDialog
+                    familyId={activeStudent.family_id}
+                    scale={editingScale}
+                    onAdded={load}
+                    open
+                    onOpenChange={(open) => !open && setEditingScale(null)}
+                  />
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "school-year" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">State Requirements</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {activeProfileName
+                ? `Active requirements for ${schoolYear?.name}: ${activeProfileName}`
+                : "No state requirements set for the active school year yet."}{" "}
+              Set per school year on the{" "}
+              <Link to="/compliance" className="underline">
+                State Requirements
+              </Link>{" "}
+              page.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "report-branding" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Report Branding</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+              <Checkbox
+                checked={settings.report_branding_enabled}
+                onCheckedChange={(c) => toggleReportBranding(c === true)}
+              />
+              <FieldLabel help="Shows a small logo mark in the corner of every generated PDF report — the Kayledex mark by default, or your own logo if you upload one below.">
+                Show logo on reports
+              </FieldLabel>
+            </div>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="Replaces the default Kayledex mark on reports with your own family or co-op logo. Remove it to go back to the Kayledex default.">
+                Report Logo
+              </FieldLabel>
+              <div className="flex flex-wrap items-center gap-3">
+                {settings.report_branding_logo_path ? (
+                  <>
+                    <span className="text-sm text-muted-foreground">Custom logo uploaded</span>
+                    <Button size="sm" variant="outline" onClick={removeReportLogo}>
+                      Remove
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-sm text-muted-foreground">Using the Kayledex default</span>
+                    <Input
+                      type="file"
+                      accept="image/png,image/jpeg,image/gif,image/webp"
+                      capture="environment"
+                      className="max-w-64"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) uploadReportLogo(file)
+                        e.target.value = ""
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="Shown on every generated PDF report.">Parent/Educator Name</FieldLabel>
+              <Input
+                value={brandingForm.parent_educator_name}
+                onChange={(e) =>
+                  setBrandingForm((f) => ({ ...f, parent_educator_name: e.target.value }))
+                }
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="Printed at the bottom of every generated PDF report.">
+                Report Footer Text
+              </FieldLabel>
+              <Input
+                value={brandingForm.report_footer_text}
+                onChange={(e) => setBrandingForm((f) => ({ ...f, report_footer_text: e.target.value }))}
+              />
+            </div>
+            <Button size="sm" className="self-start" onClick={saveBranding} disabled={savingBranding}>
+              {savingBranding ? "Saving…" : "Save"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "data" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Data</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, school days, logged activities, assessments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
+                Full Backup (ZIP)
+              </FieldLabel>
+              <Button asChild size="sm" className="self-start">
+                <a href={`/api/export/backup?family_id=${activeStudent.family_id}`}>Download Backup</a>
+              </Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="The same structured data as the Full Backup, but data only — attachment files (worksheet photos, scanned tests) are listed by name, not included. Useful for inspecting or re-importing the data itself; use the ZIP above if you need the attachments too.">
+                Data Only (JSON)
+              </FieldLabel>
+              <Button asChild size="sm" variant="outline" className="self-start">
+                <a href={`/api/export/json?family_id=${activeStudent.family_id}`}>Download JSON</a>
+              </Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="One CSV file per entity type, for opening in a spreadsheet or importing elsewhere. Same data-only caveat as JSON — no attachment files.">
+                Export by Entity (CSV)
+              </FieldLabel>
+              <div className="flex flex-wrap gap-2 pointer-coarse:gap-x-3 pointer-coarse:gap-y-4">
+                {[
+                  { entity: "subjects", label: "Subjects" },
+                  { entity: "students", label: "Students" },
+                  { entity: "school_years", label: "School Years" },
+                  { entity: "curricula", label: "Curricula" },
+                  { entity: "enrollments", label: "Enrollments" },
+                  { entity: "lesson_progress", label: "Lesson Progress" },
+                  { entity: "assessments", label: "Assessments" },
+                  { entity: "instruction_records", label: "Activities" },
+                  { entity: "school_days", label: "Attendance" },
+                ].map(({ entity, label }) => (
+                  <Button key={entity} asChild size="sm" variant="outline">
+                    <a href={`/api/export/csv/${entity}?family_id=${activeStudent.family_id}`}>
+                      {label}
+                    </a>
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              For a whole-server backup (every family, via <code>pg_dump</code>) rather than
+              just this family, run <code>scripts/backup.sh</code> on the server. See the README
+              for restore steps.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {section === "calendar-colors" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Calendar Colors</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Customize the color shown on the Calendar for each day status.
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {SCHOOL_DAY_STATUSES.map((status) => (
+                <label key={status} className="flex items-center gap-2 pointer-coarse:min-h-11">
+                  <input
+                    type="color"
+                    aria-label={`${STATUS_LABELS[status]} color`}
+                    value={colorForm[status] ?? DEFAULT_STATUS_COLORS[status]}
+                    onChange={(e) =>
+                      setColorForm((f) => ({ ...f, [status]: e.target.value }))
+                    }
+                    className="h-8 w-8 cursor-pointer rounded border"
+                  />
+                  <span className="text-sm">{STATUS_LABELS[status]}</span>
+                </label>
               ))}
             </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            For a whole-server backup (every family, via <code>pg_dump</code>) rather than
-            just this family, run <code>scripts/backup.sh</code> on the server. See the README
-            for restore steps.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Calendar Colors</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            Customize the color shown on the Calendar for each day status.
-          </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {SCHOOL_DAY_STATUSES.map((status) => (
-              <label key={status} className="flex items-center gap-2 pointer-coarse:min-h-11">
-                <input
-                  type="color"
-                  aria-label={`${STATUS_LABELS[status]} color`}
-                  value={colorForm[status] ?? DEFAULT_STATUS_COLORS[status]}
-                  onChange={(e) =>
-                    setColorForm((f) => ({ ...f, [status]: e.target.value }))
-                  }
-                  className="h-8 w-8 cursor-pointer rounded border"
-                />
-                <span className="text-sm">{STATUS_LABELS[status]}</span>
-              </label>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={saveColors} disabled={savingColors}>
-              {savingColors ? "Saving…" : "Save"}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setColorForm(DEFAULT_STATUS_COLORS)}
-            >
-              Reset to Defaults
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-destructive/50">
-        <CardHeader>
-          <CardTitle className="text-base text-destructive">Danger Zone</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <FieldLabel help="Permanently deletes every family, student, school year, subject, and logged record in this installation. There is no undo — this is meant for wiping test data or truly starting over.">
-              Delete Everything
-            </FieldLabel>
-            <p className="text-sm text-muted-foreground">
-              Erases all data in this installation and returns it to a fresh-install
-              state. This cannot be undone.
-            </p>
-          </div>
-          <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="destructive" size="sm" className="self-start">
-                Delete Everything
+            <div className="flex gap-2">
+              <Button size="sm" onClick={saveColors} disabled={savingColors}>
+                {savingColors ? "Saving…" : "Save"}
               </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Are you sure?</DialogTitle>
-              </DialogHeader>
-              <p className="text-sm text-muted-foreground">
-                This will permanently delete every family, student, school year,
-                subject, activity, assessment, and setting stored in this
-                installation — <strong>there is no undo</strong>. You'll be asked to
-                confirm one more time before it actually runs.
-              </p>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setResetDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={resetting}
-                  onClick={() => {
-                    setResetDialogOpen(false)
-                    handleFactoryReset()
-                  }}
-                >
-                  {resetting ? "Deleting…" : "Yes, I understand — Continue"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </CardContent>
-      </Card>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setColorForm(DEFAULT_STATUS_COLORS)}
+              >
+                Reset to Defaults
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {version && (
-        <p className="text-center text-xs text-muted-foreground">
-          Kayledex {version === "dev" ? "development build" : `v${version}`}
-        </p>
+      {section === "delete-everything" && (
+        <Card className="border-destructive/50">
+          <CardHeader>
+            <CardTitle className="text-base text-destructive">Danger Zone</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <FieldLabel help="Permanently deletes every family, student, school year, subject, and logged record in this installation. There is no undo — this is meant for wiping test data or truly starting over.">
+                Delete Everything
+              </FieldLabel>
+              <p className="text-sm text-muted-foreground">
+                Erases all data in this installation and returns it to a fresh-install
+                state. This cannot be undone.
+              </p>
+            </div>
+            <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="destructive" size="sm" className="self-start">
+                  Delete Everything
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Are you sure?</DialogTitle>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  This will permanently delete every family, student, school year,
+                  subject, activity, assessment, and setting stored in this
+                  installation — <strong>there is no undo</strong>. You'll be asked to
+                  confirm one more time before it actually runs.
+                </p>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setResetDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    disabled={resetting}
+                    onClick={() => {
+                      setResetDialogOpen(false)
+                      handleFactoryReset()
+                    }}
+                  >
+                    {resetting ? "Deleting…" : "Yes, I understand — Continue"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </CardContent>
+        </Card>
       )}
     </div>
   )

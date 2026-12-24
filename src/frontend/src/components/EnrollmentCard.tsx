@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react"
-import { api, type Enrollment, type EnrollmentStatus, type Lesson, type Subject } from "@/lib/api"
+import {
+  api,
+  type Enrollment,
+  type EnrollmentStatus,
+  type AssignmentTemplate,
+  type Lesson,
+  type Subject,
+} from "@/lib/api"
 import { ENROLLMENT_STATUS_LABELS, LESSON_STATUS_LABELS } from "@/lib/enrollments"
 import { formatMinutes } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,6 +14,7 @@ import { Progress } from "@/components/ui/progress"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ActionMenu } from "@/components/ActionMenu"
 import { AddAssessmentDialog } from "@/components/AddAssessmentDialog"
 import { BulkLessonsDialog } from "@/components/BulkLessonsDialog"
 import { LessonDialog } from "@/components/LessonDialog"
@@ -29,6 +37,12 @@ export function EnrollmentCard({
 }: EnrollmentCardProps) {
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [showLessons, setShowLessons] = useState<boolean | null>(null)
+  const [editing, setEditing] = useState<Lesson | null>(null)
+  const [assessing, setAssessing] = useState<{
+    lessonNumber: number
+    template: AssignmentTemplate
+  } | null>(null)
+  const [bulk, setBulk] = useState<"complete" | "excuse" | null>(null)
   const subjectName = subjects.find((s) => s.id === enrollment.subject_id)?.name
   const byLessons = enrollment.tracking === "lessons"
   const listOpen = showLessons ?? lessons.length <= OPEN_LIST_LIMIT
@@ -98,14 +112,18 @@ export function EnrollmentCard({
               ))}
             </SelectContent>
           </Select>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground hover:text-destructive"
-            onClick={removeEnrollment}
-          >
-            Remove
-          </Button>
+          <ActionMenu
+            label={`Actions for ${enrollment.name}`}
+            actions={[
+              ...(byLessons && lessons.length > 0
+                ? [
+                    { label: "Complete through…", onSelect: () => setBulk("complete") },
+                    { label: "Excuse lessons…", onSelect: () => setBulk("excuse") },
+                  ]
+                : []),
+              { label: "Remove", onSelect: removeEnrollment, destructive: true },
+            ]}
+          />
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -140,82 +158,86 @@ export function EnrollmentCard({
                 </Button>
               )}
               <LessonDialog enrollmentId={enrollment.id} onSaved={onChanged} />
-              {lessons.length > 0 && (
-                <>
-                  <BulkLessonsDialog
-                    enrollmentId={enrollment.id}
-                    action="complete"
-                    onSaved={onChanged}
-                  />
-                  <BulkLessonsDialog
-                    enrollmentId={enrollment.id}
-                    action="excuse"
-                    onSaved={onChanged}
-                  />
-                </>
-              )}
             </div>
             {listOpen && lessons.length > 0 && (
-              <ul className="flex flex-col gap-1 pointer-coarse:gap-5 pointer-coarse:pt-2">
+              <ul className="flex flex-col divide-y">
                 {lessons.map((lesson) => {
                   const done = lesson.status === "completed" || lesson.status === "mastered"
                   return (
-                    <li key={lesson.number} className="flex flex-wrap items-center gap-2 text-sm">
+                    <li
+                      key={lesson.number}
+                      className="flex items-center gap-2 pointer-coarse:gap-4 text-sm"
+                    >
                       <Checkbox
                         aria-label={`Lesson ${lesson.number} completed`}
                         checked={done}
                         onCheckedChange={() => toggleLesson(lesson)}
                       />
-                      <span className={done ? "text-muted-foreground line-through" : ""}>
-                        {lesson.number}. {lesson.name}
-                      </span>
-                      {lesson.status !== "not_started" && (
-                        <span className="text-xs text-muted-foreground">
-                          ({LESSON_STATUS_LABELS[lesson.status].toLowerCase()}
-                          {lesson.completed_date ? ` ${lesson.completed_date}` : ""})
+                      <button
+                        type="button"
+                        onClick={() => setEditing(lesson)}
+                        className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded-md px-1 text-left hover:bg-muted"
+                      >
+                        <span className={done ? "text-muted-foreground line-through" : ""}>
+                          {lesson.number}. {lesson.name}
                         </span>
-                      )}
-                      <div className="ml-auto flex flex-wrap gap-1">
-                        {lesson.assignment_templates?.map((template, index) => (
-                          <AddAssessmentDialog
-                            key={index}
-                            studentId={enrollment.student_id}
-                            subjects={subjects}
-                            enrollments={[enrollment]}
-                            onAdded={onAssessmentAdded}
-                            template={{ ...template, lessonNumber: lesson.number }}
-                            trigger={
-                              <Button size="sm" variant="ghost" className="h-6 px-2 text-xs">
-                                + {template.name}
-                              </Button>
-                            }
-                          />
-                        ))}
-                        <LessonDialog
-                          enrollmentId={enrollment.id}
-                          lesson={lesson}
-                          onSaved={onChanged}
-                          trigger={
-                            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs">
-                              Edit
-                            </Button>
-                          }
-                        />
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
-                          onClick={() => deleteLesson(lesson)}
-                        >
-                          Delete
-                        </Button>
-                      </div>
+                        {lesson.status !== "not_started" && (
+                          <span className="text-xs text-muted-foreground">
+                            ({LESSON_STATUS_LABELS[lesson.status].toLowerCase()}
+                            {lesson.completed_date ? ` ${lesson.completed_date}` : ""})
+                          </span>
+                        )}
+                      </button>
+                      <ActionMenu
+                        label={`Actions for ${lesson.name}`}
+                        actions={[
+                          { label: "Edit", onSelect: () => setEditing(lesson) },
+                          ...(lesson.assignment_templates ?? []).map((template) => ({
+                            label: `Add assessment: ${template.name}`,
+                            onSelect: () =>
+                              setAssessing({ lessonNumber: lesson.number, template }),
+                          })),
+                          {
+                            label: "Delete",
+                            onSelect: () => deleteLesson(lesson),
+                            destructive: true,
+                          },
+                        ]}
+                      />
                     </li>
                   )
                 })}
               </ul>
             )}
           </>
+        )}
+        {editing && (
+          <LessonDialog
+            enrollmentId={enrollment.id}
+            lesson={editing}
+            onSaved={onChanged}
+            open
+            onOpenChange={(open) => !open && setEditing(null)}
+          />
+        )}
+        {assessing && (
+          <AddAssessmentDialog
+            studentId={enrollment.student_id}
+            subjects={subjects}
+            enrollments={[enrollment]}
+            onAdded={onAssessmentAdded}
+            template={{ ...assessing.template, lessonNumber: assessing.lessonNumber }}
+            open
+            onOpenChange={(open) => !open && setAssessing(null)}
+          />
+        )}
+        {bulk && (
+          <BulkLessonsDialog
+            enrollmentId={enrollment.id}
+            action={bulk}
+            onSaved={onChanged}
+            onClose={() => setBulk(null)}
+          />
         )}
       </CardContent>
     </Card>

@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom"
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { StudentProvider, useStudents } from "@/context/StudentContext"
 import { ThemeProvider } from "@/context/ThemeContext"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppShell } from "@/components/AppShell"
+import { RecordsLayout } from "@/components/RecordsLayout"
 import { Onboarding } from "@/pages/Onboarding"
 import { Dashboard } from "@/pages/Dashboard"
 import { Calendar } from "@/pages/Calendar"
@@ -11,6 +12,7 @@ import { Compliance } from "@/pages/Compliance"
 import { Reports } from "@/pages/Reports"
 import { Students } from "@/pages/Students"
 import { Settings } from "@/pages/Settings"
+import { SettingsHome } from "@/pages/SettingsHome"
 
 function AppContent() {
   const { students, loading, reload } = useStudents()
@@ -35,10 +37,14 @@ function AppContent() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/academics" element={<Academics />} />
-        <Route path="/compliance" element={<Compliance />} />
-        <Route path="/reports" element={<Reports />} />
-        <Route path="/students" element={<Students />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route element={<RecordsLayout />}>
+          <Route path="/compliance" element={<Compliance />} />
+          <Route path="/reports" element={<Reports />} />
+        </Route>
+        <Route path="/students" element={<Navigate to="/settings/students" replace />} />
+        <Route path="/settings" element={<SettingsHome />} />
+        <Route path="/settings/students" element={<Students />} />
+        <Route path="/settings/:section" element={<Settings />} />
       </Routes>
     </AppShell>
   )

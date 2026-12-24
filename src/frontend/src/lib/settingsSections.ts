@@ -1,0 +1,55 @@
+import {
+  CalendarDays,
+  Database,
+  GraduationCap,
+  Image,
+  Palette,
+  Paintbrush,
+  Percent,
+  Trash2,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+
+export type SettingsSectionId =
+  | "family"
+  | "school-year"
+  | "grading"
+  | "report-branding"
+  | "appearance"
+  | "calendar-colors"
+  | "data"
+  | "delete-everything"
+
+interface SettingsSectionInfo {
+  id: SettingsSectionId
+  label: string
+  icon: LucideIcon
+}
+
+export const SETTINGS_SECTIONS: SettingsSectionInfo[] = [
+  { id: "family", label: "Family details", icon: Users },
+  { id: "school-year", label: "School year and tracking", icon: CalendarDays },
+  { id: "grading", label: "Grading", icon: Percent },
+  { id: "report-branding", label: "Report branding", icon: Image },
+  { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "calendar-colors", label: "Calendar colors", icon: Paintbrush },
+  { id: "data", label: "Backup and export", icon: Database },
+  { id: "delete-everything", label: "Delete everything", icon: Trash2 },
+]
+
+export const STUDENTS_ROW = { to: "/settings/students", label: "Students and subjects", icon: GraduationCap }
+
+function row(id: SettingsSectionId) {
+  const section = SETTINGS_SECTIONS.find((s) => s.id === id)!
+  return { to: `/settings/${section.id}`, label: section.label, icon: section.icon }
+}
+
+// The Settings list, group by group. The destructive action comes last, on its own.
+export const SETTINGS_GROUPS = [
+  { title: "Family", rows: [STUDENTS_ROW, row("family")] },
+  { title: "Schooling", rows: [row("school-year"), row("grading"), row("report-branding")] },
+  { title: "App", rows: [row("appearance"), row("calendar-colors")] },
+  { title: "Data", rows: [row("data")] },
+  { title: null, rows: [row("delete-everything")] },
+]

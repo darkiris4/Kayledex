@@ -20,6 +20,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toDateString } from "@/lib/dates"
 import { ENROLLMENT_STATUS_LABELS } from "@/lib/enrollments"
+import { useDialogState } from "@/lib/useDialogState"
 
 const ASSESSMENT_TYPES: AssessmentType[] = ["assignment", "quiz", "test", "project", "oral", "other"]
 
@@ -32,6 +33,8 @@ interface AddAssessmentDialogProps {
   trigger?: React.ReactNode
   // Fills the dialog from a lesson's assignment template; needs a single enrollment.
   template?: AssignmentTemplate & { lessonNumber: number }
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 export function AddAssessmentDialog({
@@ -42,8 +45,10 @@ export function AddAssessmentDialog({
   defaultDate,
   trigger,
   template,
+  open: controlledOpen,
+  onOpenChange,
 }: AddAssessmentDialogProps) {
-  const [open, setOpen] = useState(false)
+  const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [subjectId, setSubjectId] = useState("")
   const [enrollmentId, setEnrollmentId] = useState("")
   const [name, setName] = useState("")
@@ -106,9 +111,11 @@ export function AddAssessmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? <Button size="sm">+ Add Assessment</Button>}
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          {trigger ?? <Button size="sm">+ Add Assessment</Button>}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add Assessment</DialogTitle>
@@ -162,7 +169,7 @@ export function AddAssessmentDialog({
                 </Select>
                 {subjectId && enrollmentsForSubject.length === 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Add a curriculum for this subject on the Academics page before logging an
+                    Add a curriculum for this subject on the Learning page before logging an
                     assessment.
                   </p>
                 )}

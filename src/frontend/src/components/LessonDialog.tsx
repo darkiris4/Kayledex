@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { api, type Lesson, type LessonStatus } from "@/lib/api"
 import { LESSON_STATUS_LABELS } from "@/lib/enrollments"
+import { useDialogState } from "@/lib/useDialogState"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,11 +20,18 @@ interface LessonDialogProps {
   enrollmentId: string
   onSaved: () => void
   lesson?: Lesson
-  trigger?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function LessonDialog({ enrollmentId, onSaved, lesson, trigger }: LessonDialogProps) {
-  const [open, setOpen] = useState(false)
+export function LessonDialog({
+  enrollmentId,
+  onSaved,
+  lesson,
+  open: controlledOpen,
+  onOpenChange,
+}: LessonDialogProps) {
+  const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [minutes, setMinutes] = useState("")
@@ -75,13 +83,13 @@ export function LessonDialog({ enrollmentId, onSaved, lesson, trigger }: LessonD
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
+      {!controlled && (
+        <DialogTrigger asChild>
           <Button size="sm" variant="ghost">
             + Add Lesson
           </Button>
-        )}
-      </DialogTrigger>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{lesson ? `Lesson ${lesson.number}` : "Add Lesson"}</DialogTitle>

@@ -7,6 +7,8 @@ import {
   expect,
   input,
   openSection,
+  openSettings,
+  rowAction,
   test,
 } from "./helpers"
 
@@ -41,13 +43,13 @@ test("first run sets up a household, a student and subjects", async ({ page }) =
   await page.getByRole("button", { name: "Continue" }).click()
 
   await page.getByRole("button", { name: "No, I'll start from today" }).click()
-  await page.getByRole("button", { name: "Go to Dashboard" }).click()
+  await page.getByRole("button", { name: "Go to Today" }).click()
 
   await expect(page.getByRole("heading", { name: /School Year$/ })).toBeVisible()
   await expect(page.getByText("Nothing logged yet today.")).toBeVisible()
 })
 
-test("an activity logged for today shows on the dashboard", async ({ page }) => {
+test("an activity logged for today shows on the Today page", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "+ Add Subject" }).click()
 
@@ -65,14 +67,14 @@ test("an activity logged for today shows on the dashboard", async ({ page }) => 
 
 test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await page.goto("/")
-  await openSection(page, "Academics")
+  await openSection(page, "Learning")
 
   await page.getByRole("button", { name: "+ Add Curriculum" }).click()
   let dialog = page.getByRole("dialog")
   await chooseField(page, dialog, "Subject", SUBJECT)
   await input(dialog, "Name").fill(CURRICULUM)
   await dialog.getByRole("button", { name: "Lesson list" }).click()
-  await dialog.getByLabel("Lesson list").fill(`${LESSON}\n${SECOND_LESSON}`)
+  await dialog.getByLabel("Lesson list").fill(`number,name,assignments\n1,${LESSON},\n2,${SECOND_LESSON},Number line:quiz:5`)
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 
@@ -81,6 +83,13 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await page.getByRole("checkbox", { name: "Lesson 1 completed" }).click()
   await expect(page.getByText("1/2 · 50%")).toBeVisible()
   await expect(page.getByText("Next: lesson 2")).toBeVisible()
+
+  await rowAction(page, SECOND_LESSON, "Add assessment: Number line")
+  dialog = page.getByRole("dialog")
+  await expect(input(dialog, "Name")).toHaveValue("Number line")
+  await expect(input(dialog, "Points Possible")).toHaveValue("5")
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
 
   await page.getByRole("button", { name: "+ Add Assessment" }).click()
   dialog = page.getByRole("dialog")
@@ -99,7 +108,7 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
 
 test("a counted curriculum is shared, edited in the library and applied", async ({ page }) => {
   await page.goto("/")
-  await openSection(page, "Academics")
+  await openSection(page, "Learning")
 
   await page.getByRole("button", { name: "+ Add Curriculum" }).click()
   let dialog = page.getByRole("dialog")
@@ -112,22 +121,25 @@ test("a counted curriculum is shared, edited in the library and applied", async 
   await expect(page.getByText("0/20 · 0%")).toBeVisible()
   await expect(page.getByText("Next: lesson 11")).toBeVisible()
 
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: "Fact Drills" })
-    .getByRole("button", { name: "Edit" })
-    .click()
+  await rowAction(page, "library entry Fact Drills", "Edit")
   dialog = page.getByRole("dialog")
   await input(dialog, "Number of lessons").fill("40")
   page.once("dialog", (prompt) => prompt.accept())
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText("0/30 · 0%")).toBeVisible()
+
+  await rowAction(page, "Fact Drills", "Complete through…")
+  dialog = page.getByRole("dialog")
+  await input(dialog, "Lesson number").fill("12")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText("2/30 · 6.7%")).toBeVisible()
 })
 
 test("state requirements show what is documented", async ({ page }) => {
   await page.goto("/")
-  await openSection(page, "State Requirements")
+  await openSection(page, "Records")
   await expect(page.getByRole("heading", { name: "Illinois Homeschool" })).toBeVisible()
 
   const requirement = page.getByRole("listitem").filter({ hasText: SUBJECT })
@@ -150,7 +162,8 @@ async function download(page: Page, link: string, row?: string) {
 
 test("reports download as PDF, CSV and a bundle", async ({ page }) => {
   await page.goto("/")
-  await openSection(page, "Reports")
+  await openSection(page, "Records")
+  await page.getByRole("link", { name: "Reports", exact: true }).click()
 
   const pdf = await download(page, "Download PDF", "Attendance Report")
   expect(pdf.name).toBe("attendance-report.pdf")
@@ -164,4 +177,119 @@ test("reports download as PDF, CSV and a bundle", async ({ page }) => {
   const bundle = await download(page, "Download All (PDF)")
   expect(bundle.name).toMatch(/-reports-pdf\.zip$/)
   expect(bundle.content.subarray(0, 2).toString()).toBe("PK")
+})
+
+test("a row opens its details, with further actions in its menu", async ({ page }) => {
+  await page.goto("/")
+  await openSection(page, "Learning")
+  const dialog = page.getByRole("dialog")
+
+  await page.getByRole("button", { name: `1. ${LESSON}` }).click()
+  await input(dialog, "Name").fill(`${LESSON} again`)
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText(`1. ${LESSON} again`)).toBeVisible()
+
+  await rowAction(page, `library entry ${CURRICULUM}`, "Edit")
+  await expect(dialog.getByRole("heading", { name: "Edit Curriculum" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+
+  page.once("dialog", (confirm) => confirm.accept())
+  await rowAction(page, SECOND_LESSON, "Delete")
+  await expect(page.getByText(`2. ${SECOND_LESSON}`)).toBeHidden()
+
+  page.once("dialog", (confirm) => confirm.dismiss())
+  await rowAction(page, ASSESSMENT, "Remove")
+  await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
+})
+
+test("every settings screen opens from the grouped list", async ({ page }) => {
+  await page.goto("/")
+  await openSettings(page)
+
+  for (const screen of [
+    "Family details",
+    "School year and tracking",
+    "Grading",
+    "Report branding",
+    "Appearance",
+    "Calendar colors",
+    "Backup and export",
+    "Delete everything",
+  ]) {
+    await page.getByRole("main").getByRole("link", { name: screen }).click()
+    await expect(page.getByRole("heading", { name: screen, level: 2 })).toBeVisible()
+    await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click()
+  }
+
+  await page.getByRole("main").getByRole("link", { name: "Backup and export" }).click()
+  const backup = await download(page, "Download Backup")
+  expect(backup.content.subarray(0, 2).toString()).toBe("PK")
+})
+
+test("students are managed from settings and switched from the avatar", async ({ page }) => {
+  await page.goto("/")
+  await openSettings(page)
+  await page.getByRole("main").getByRole("link", { name: "Students and subjects" }).click()
+  const dialog = page.getByRole("dialog")
+
+  await page.getByRole("button", { name: "+ Add Student" }).click()
+  await input(dialog, "Name").fill("Robin")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  await rowAction(page, "Robin", "Edit")
+  await expect(input(dialog, "Name")).toHaveValue("Robin")
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByRole("button", { name: `Account and student: ${STUDENT}` }).click()
+  await page.getByRole("menuitemradio", { name: /^Robin/ }).click()
+  await expect(page.getByRole("button", { name: "Account and student: Robin" })).toBeVisible()
+
+  await page.getByRole("button", { name: /^Account and student/ }).click()
+  await page.getByRole("menuitem", { name: "Dark mode" }).click()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+
+  page.once("dialog", (confirm) => confirm.accept())
+  await rowAction(page, "Robin", "Delete")
+  await expect(page.getByRole("button", { name: `Account and student: ${STUDENT}` })).toBeVisible()
+})
+
+test("navigation and row menus are large enough to touch", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch targets apply to touch screens")
+  await page.goto("/")
+  await openSection(page, "Learning")
+
+  const targets = [
+    ...(await page.getByRole("navigation", { name: "Main" }).getByRole("link").all()),
+    page.getByRole("button", { name: /^Account and student/ }),
+    page.getByRole("button", { name: `Actions for ${CURRICULUM}` }),
+  ]
+  for (const target of targets) {
+    const box = await target.boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+})
+
+test("a day on the calendar opens its details", async ({ page }) => {
+  await page.goto("/")
+  await openSection(page, "Calendar")
+
+  const today = Number(daysFromToday(0).slice(8))
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: new RegExp(`(^|\\D)${today}(\\D|$)`) })
+    .click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByText(ACTIVITY)).toBeVisible()
+
+  page.once("dialog", (confirm) => confirm.dismiss())
+  await rowAction(page, ACTIVITY, "Remove")
+  await expect(dialog.getByText(ACTIVITY)).toBeVisible()
+
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(dialog).toBeHidden()
 })

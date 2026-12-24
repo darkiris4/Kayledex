@@ -1,85 +1,94 @@
-import { useState, type ReactNode } from "react"
-import { Link, NavLink } from "react-router-dom"
-import { Menu, X } from "lucide-react"
-import { StudentSwitcher } from "@/components/StudentSwitcher"
-import { ThemeToggle } from "@/components/ThemeToggle"
+import { type ReactNode } from "react"
+import { Link, NavLink, useLocation } from "react-router-dom"
+import { BookOpen, CalendarDays, FolderOpen, Settings, Sun } from "lucide-react"
+import { AccountMenu } from "@/components/AccountMenu"
 
-const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", end: true },
-  { to: "/calendar", label: "Calendar", end: false },
-  { to: "/academics", label: "Academics", end: false },
-  { to: "/compliance", label: "State Requirements", end: false },
-  { to: "/reports", label: "Reports", end: false },
-  { to: "/students", label: "Students", end: false },
-  { to: "/settings", label: "Settings", end: false },
+const PLACES = [
+  { to: "/", label: "Today", icon: Sun, paths: ["/"] },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays, paths: ["/calendar"] },
+  { to: "/academics", label: "Learning", icon: BookOpen, paths: ["/academics"] },
+  { to: "/compliance", label: "Records", icon: FolderOpen, paths: ["/compliance", "/reports"] },
 ]
 
-export function AppShell({ children }: { children: ReactNode }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-
+// The four places, shown as bottom tabs on phones and in the sidebar on larger screens.
+function Places({ layout }: { layout: "tabs" | "sidebar" }) {
+  const { pathname } = useLocation()
   return (
-    <div className="min-h-screen">
-      <header className="relative border-b">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-6">
-            <button
-              type="button"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setMenuOpen((open) => !open)}
-              className="shrink-0 text-foreground md:hidden"
-            >
-              {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-            <Link to="/" className="flex min-w-0 items-center gap-2">
-              <img src="/logo.png" alt="" className="h-9 w-9 shrink-0" />
-              <h1 className="truncate text-lg font-bold text-primary">KAYLEDEX</h1>
-            </Link>
-            <nav className="hidden gap-4 md:flex">
-              {NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    isActive
-                      ? "text-sm font-medium text-foreground"
-                      : "text-sm font-medium text-muted-foreground hover:text-foreground"
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <StudentSwitcher />
-            <ThemeToggle />
-          </div>
-        </div>
-
-        {menuOpen && (
-          <nav className="absolute left-0 top-full z-40 flex w-56 flex-col gap-1 border-b border-r bg-background p-2 shadow-lg md:hidden">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 pointer-coarse:py-3 text-sm font-medium ${
-                    isActive
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+    <>
+      {PLACES.map(({ to, label, icon: Icon, paths }) => {
+        const current = paths.includes(pathname)
+        return (
+          <Link
+            key={to}
+            to={to}
+            aria-current={current ? "page" : undefined}
+            className={
+              layout === "tabs"
+                ? `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
+                    current ? "text-primary" : "text-muted-foreground"
                   }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+                : `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ${
+                    current ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`
+            }
+          >
+            <Icon className={layout === "tabs" ? "size-5" : "size-4"} />
+            {label}
+          </Link>
+        )
+      })}
+    </>
+  )
+}
+
+function Logo() {
+  return (
+    <Link to="/" className="flex min-h-11 min-w-0 items-center gap-2">
+      <img src="/logo.png" alt="" className="h-9 w-9 shrink-0" />
+      <h1 className="truncate text-lg font-bold text-primary">KAYLEDEX</h1>
+    </Link>
+  )
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar p-3 md:flex">
+        <Logo />
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          <Places layout="sidebar" />
+        </nav>
+        <div className="mt-auto flex flex-col gap-1 border-t pt-3">
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ${
+                isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`
+            }
+          >
+            <Settings className="size-4" />
+            Settings
+          </NavLink>
+          <AccountMenu variant="sidebar" />
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center justify-between gap-2 border-b px-4 py-2 md:hidden">
+          <Logo />
+          <AccountMenu variant="header" />
+        </header>
+        {/* The bottom padding keeps the last of a page clear of the tabs. */}
+        <main className="mx-auto max-w-5xl px-4 py-6 pb-24 md:pb-6">{children}</main>
+      </div>
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-background md:hidden"
+      >
+        <Places layout="tabs" />
+      </nav>
     </div>
   )
 }

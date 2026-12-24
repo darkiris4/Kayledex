@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ActionMenu } from "@/components/ActionMenu"
 import { LessonListInput } from "@/components/LessonListInput"
 import {
   Dialog,
@@ -12,17 +13,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 
 function EditCurriculumDialog({
   curriculum,
   onSaved,
+  onClose,
 }: {
   curriculum: Curriculum
   onSaved: () => void
+  onClose: () => void
 }) {
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [publisher, setPublisher] = useState("")
   const [lessonCount, setLessonCount] = useState("")
@@ -35,7 +36,6 @@ function EditCurriculumDialog({
   const counted = curriculum.lessons.length === 0
 
   useEffect(() => {
-    if (!open) return
     setName(curriculum.name)
     setPublisher(curriculum.publisher ?? "")
     setLessonCount(curriculum.lesson_count?.toString() ?? "")
@@ -50,7 +50,7 @@ function EditCurriculumDialog({
         setOriginalList(list)
       })
     }
-  }, [open, curriculum])
+  }, [curriculum])
 
   async function handleSave() {
     if (!name) return
@@ -87,7 +87,7 @@ function EditCurriculumDialog({
           copies.map((c) => c.id),
         )
       }
-      setOpen(false)
+      onClose()
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save")
@@ -97,12 +97,7 @@ function EditCurriculumDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          Edit
-        </Button>
-      </DialogTrigger>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Curriculum</DialogTitle>
@@ -143,7 +138,7 @@ function EditCurriculumDialog({
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!name || saving}>
@@ -162,6 +157,8 @@ interface CurriculumLibraryProps {
 }
 
 export function CurriculumLibrary({ library, subjects, onChanged }: CurriculumLibraryProps) {
+  const [editing, setEditing] = useState<Curriculum | null>(null)
+
   async function remove(curriculum: Curriculum) {
     const question = curriculum.in_use
       ? `Archive "${curriculum.name}"? Students using it keep their copies.`
@@ -185,15 +182,16 @@ export function CurriculumLibrary({ library, subjects, onChanged }: CurriculumLi
         {library.length === 0 ? (
           <p className="text-sm text-muted-foreground">No curricula in the library yet.</p>
         ) : (
-          <ul className="flex flex-col gap-3 pointer-coarse:gap-5">
+          <ul className="flex flex-col divide-y">
             {library.map((curriculum) => (
-              <li
-                key={curriculum.id}
-                className="flex flex-wrap items-center justify-between gap-2 text-sm"
-              >
-                <span>
-                  {curriculum.name}
-                  <span className="ml-2 text-xs text-muted-foreground">
+              <li key={curriculum.id} className="flex items-center gap-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => setEditing(curriculum)}
+                  className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded-md px-1 text-left hover:bg-muted"
+                >
+                  <span>{curriculum.name}</span>
+                  <span className="text-xs text-muted-foreground">
                     {[
                       subjects.find((s) => s.id === curriculum.subject_id)?.name,
                       curriculum.publisher,
@@ -205,32 +203,39 @@ export function CurriculumLibrary({ library, subjects, onChanged }: CurriculumLi
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                </span>
-                <span className="flex flex-wrap gap-2 pointer-coarse:gap-3">
-                  <EditCurriculumDialog curriculum={curriculum} onSaved={onChanged} />
-                  {curriculum.tracking === "lessons" && (
-                    <Button asChild size="sm" variant="outline">
-                      <a href={api.curricula.csvUrl(curriculum.id)}>Export CSV</a>
-                    </Button>
-                  )}
-                  {curriculum.archived ? (
-                    <Button size="sm" variant="ghost" onClick={() => restore(curriculum)}>
-                      Restore
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() => remove(curriculum)}
-                    >
-                      {curriculum.in_use ? "Archive" : "Delete"}
-                    </Button>
-                  )}
-                </span>
+                </button>
+                <ActionMenu
+                  label={`Actions for library entry ${curriculum.name}`}
+                  actions={[
+                    { label: "Edit", onSelect: () => setEditing(curriculum) },
+                    ...(curriculum.tracking === "lessons"
+                      ? [
+                          {
+                            label: "Export CSV",
+                            onSelect: () =>
+                              window.location.assign(api.curricula.csvUrl(curriculum.id)),
+                          },
+                        ]
+                      : []),
+                    curriculum.archived
+                      ? { label: "Restore", onSelect: () => restore(curriculum) }
+                      : {
+                          label: curriculum.in_use ? "Archive" : "Delete",
+                          onSelect: () => remove(curriculum),
+                          destructive: true,
+                        },
+                  ]}
+                />
               </li>
             ))}
           </ul>
+        )}
+        {editing && (
+          <EditCurriculumDialog
+            curriculum={editing}
+            onSaved={onChanged}
+            onClose={() => setEditing(null)}
+          />
         )}
       </CardContent>
     </Card>
