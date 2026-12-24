@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { api, type GradeScale } from "@/lib/api"
+import { api, type AssessmentType, type GradeScale } from "@/lib/api"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,18 +17,23 @@ import { useDialogState } from "@/lib/useDialogState"
 interface BandRow {
   letter: string
   min_percentage: string
-  max_percentage: string
 }
 
-const DEFAULT_ROW: BandRow = { letter: "", min_percentage: "", max_percentage: "" }
+const DEFAULT_ROW: BandRow = { letter: "", min_percentage: "" }
+
+const CATEGORIES: AssessmentType[] = ["assignment", "quiz", "test", "project", "oral", "other"]
+
+function weightsOf(scale?: GradeScale): Record<string, string> {
+  return Object.fromEntries(
+    (scale?.category_weights ?? []).map((w) => [w.category, String(w.weight_percent)]),
+  )
+}
 
 function bandsToRows(scale?: GradeScale): BandRow[] {
   if (!scale || scale.bands.length === 0) return [{ ...DEFAULT_ROW }]
-  return scale.bands.map((b) => ({
-    letter: b.letter,
-    min_percentage: String(b.min_percentage),
-    max_percentage: String(b.max_percentage),
-  }))
+  return [...scale.bands]
+    .sort((a, b) => b.min_percentage - a.min_percentage)
+    .map((b) => ({ letter: b.letter, min_percentage: String(b.min_percentage) }))
 }
 
 interface AddGradeScaleDialogProps {
@@ -43,12 +49,20 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
   const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange)
   const [name, setName] = useState(scale?.name ?? "")
   const [rows, setRows] = useState<BandRow[]>(() => bandsToRows(scale))
+  const [weighted, setWeighted] = useState(scale?.weighted ?? false)
+  const [weights, setWeights] = useState(() => weightsOf(scale))
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const weightTotal = CATEGORIES.reduce((sum, c) => sum + Number(weights[c] || 0), 0)
 
   useEffect(() => {
     if (open) {
       setName(scale?.name ?? "")
       setRows(bandsToRows(scale))
+      setWeighted(scale?.weighted ?? false)
+      setWeights(weightsOf(scale))
+      setError(null)
     }
   }, [open, scale])
 
@@ -58,24 +72,29 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
 
   async function handleSave() {
     const bands = rows
-      .filter((r) => r.letter && r.min_percentage && r.max_percentage)
-      .map((r) => ({
-        letter: r.letter,
-        min_percentage: Number(r.min_percentage),
-        max_percentage: Number(r.max_percentage),
-      }))
+      .filter((r) => r.letter && r.min_percentage)
+      .map((r) => ({ letter: r.letter, min_percentage: Number(r.min_percentage) }))
     if (!name || bands.length === 0) return
+    // Weights entered while weighting is on are kept when it is turned off.
+    const category_weights = CATEGORIES.filter((c) => weights[c]).map((c) => ({
+      category: c,
+      weight_percent: Number(weights[c]),
+    }))
+    const data = { name, bands, weighted, ...(weighted ? { category_weights } : {}) }
     setSaving(true)
+    setError(null)
     try {
       if (scale) {
-        await api.gradeScales.update(scale.id, { name, bands })
+        await api.gradeScales.update(scale.id, data)
       } else {
-        await api.gradeScales.create({ family_id: familyId, name, bands })
+        await api.gradeScales.create({ family_id: familyId, ...data })
         setName("")
         setRows([{ ...DEFAULT_ROW }])
       }
       setOpen(false)
       onAdded()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save")
     } finally {
       setSaving(false)
     }
@@ -92,7 +111,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
           )}
         </DialogTrigger>
       )}
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{scale ? "Edit Grade Scale" : "New Grade Scale"}</DialogTitle>
         </DialogHeader>
@@ -110,6 +129,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
             {rows.map((row, i) => (
               <div key={i} className="flex items-center gap-2 pointer-coarse:gap-3">
                 <Input
+                  maxLength={5}
                   placeholder="A"
                   className="w-16 pointer-coarse:shrink-0"
                   value={row.letter}
@@ -117,15 +137,12 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
                 />
                 <Input
                   type="number"
-                  placeholder="Min %"
+                  min="0"
+                  max="100"
+                  aria-label={`Cutoff for ${row.letter || "this letter"}`}
+                  placeholder="From %"
                   value={row.min_percentage}
                   onChange={(e) => updateRow(i, "min_percentage", e.target.value)}
-                />
-                <Input
-                  type="number"
-                  placeholder="Max %"
-                  value={row.max_percentage}
-                  onChange={(e) => updateRow(i, "max_percentage", e.target.value)}
                 />
                 <Button
                   type="button"
@@ -146,7 +163,43 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
             >
               + Add Band
             </Button>
+            <p className="text-xs text-muted-foreground">
+              Each letter starts at its percentage. The lowest must start at 0.
+            </p>
           </div>
+          <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+            <Checkbox
+              id="weighted"
+              checked={weighted}
+              onCheckedChange={(checked) => setWeighted(checked === true)}
+            />
+            <Label htmlFor="weighted">Weight by assignment type</Label>
+          </div>
+          {weighted && (
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-3">
+                {CATEGORIES.map((category) => (
+                  <label key={category} className="flex flex-col gap-1 text-sm">
+                    {category[0].toUpperCase() + category.slice(1)} %
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={weights[category] ?? ""}
+                      onChange={(e) =>
+                        setWeights((prev) => ({ ...prev, [category]: e.target.value }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Total {Math.round(weightTotal * 100) / 100}% of 100%. Work of a type left at 0
+                does not count toward a grade.
+              </p>
+            </div>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>

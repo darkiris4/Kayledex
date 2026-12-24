@@ -2,17 +2,19 @@ from __future__ import annotations
 
 import uuid
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.assessment import AssessmentType
 
 
 class GradeScaleBandBase(BaseModel):
     letter: str
-    min_percentage: float
-    max_percentage: float
+    min_percentage: float  # the lowest percentage that earns the letter
 
 
 class GradeScaleBandCreate(GradeScaleBandBase):
-    pass
+    letter: str = Field(min_length=1, max_length=5)
+    min_percentage: float = Field(ge=0, le=100)
 
 
 class GradeScaleBandRead(GradeScaleBandBase):
@@ -27,7 +29,8 @@ class GradeCategoryWeightBase(BaseModel):
 
 
 class GradeCategoryWeightCreate(GradeCategoryWeightBase):
-    pass
+    category: AssessmentType
+    weight_percent: float = Field(ge=0, le=100)
 
 
 class GradeCategoryWeightRead(GradeCategoryWeightBase):

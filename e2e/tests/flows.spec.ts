@@ -103,6 +103,7 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
 
   await expect(page.getByText(`${SUBJECT}: ${ASSESSMENT} (18/20)`)).toBeVisible()
   await expect(page.getByText(/^90% .*A/)).toBeVisible()
+  await expect(page.getByText(/^Grade 90% .*A/)).toBeVisible()
 
   await page.getByRole("button", { name: "+ Add Assignment" }).click()
   await chooseField(page, dialog, "Curriculum", `${SUBJECT}: ${CURRICULUM}`)
@@ -233,6 +234,19 @@ test("every settings screen opens from the grouped list", async ({ page }) => {
     await expect(page.getByRole("heading", { name: screen, level: 2 })).toBeVisible()
     await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click()
   }
+
+  await page.getByRole("main").getByRole("link", { name: "Grading" }).click()
+  await rowAction(page, "Standard", "Edit")
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Weight by assignment type").click()
+  await dialog.getByLabel("Test %").fill("60")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog.getByText("Category weights must add up to 100")).toBeVisible()
+  await dialog.getByLabel("Assignment %").fill("40")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole("main").getByText(/weighted by type/)).toBeVisible()
+  await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click()
 
   await page.getByRole("main").getByRole("link", { name: "Backup and export" }).click()
   const backup = await download(page, "Download Backup")

@@ -7,26 +7,30 @@ from sqlalchemy.orm import Session
 from app.api.attachment import delete_attachments_for
 from app.api.school_day import get_or_create_school_day
 from app.core.db import get_db
-from app.core.grading import compute_grade
+from app.core.grading import active_scale, score_of
 from app.curriculum.links import check_link
-from app.models import Assessment, AssignmentStatus, AttachmentAssociationType
+from app.models import Assessment, AssignmentStatus, AttachmentAssociationType, GradeScale
 from app.schemas.assessment import AssessmentCreate, AssessmentRead, AssessmentUpdate
 
 router = APIRouter(prefix="/api/assessments", tags=["assessments"])
 
 
 # Fields that may be cleared by sending null; a null for any other is ignored.
-NULLABLE_FIELDS = {"lesson_number", "date", "points_earned", "points_possible", "weight", "notes"}
+NULLABLE_FIELDS = {"lesson_number", "date", "points_earned", "points_possible", "notes"}
 
 
-def to_read(assessment: Assessment, db: Session) -> AssessmentRead:
-    percentage, letter_grade = compute_grade(assessment, db)
+def to_read(assessment: Assessment, scale: GradeScale | None) -> AssessmentRead:
+    score = score_of(assessment, scale)
     stored = {
         field: getattr(assessment, field)
         for field in AssessmentRead.model_fields
         if field not in ("percentage", "letter_grade")
     }
-    return AssessmentRead(**stored, percentage=percentage, letter_grade=letter_grade)
+    return AssessmentRead(**stored, percentage=score.percentage, letter_grade=score.letter)
+
+
+def _read(assessment: Assessment, db: Session) -> AssessmentRead:
+    return to_read(assessment, active_scale(assessment.student_id, db))
 
 
 def _check_status(
@@ -62,7 +66,11 @@ def list_assessments(
         query = query.filter(Assessment.date == date)
     # Work to do has no date and comes first, oldest first; then done work, newest first.
     ordered = query.order_by(Assessment.date.desc().nulls_first(), Assessment.created_at)
-    return [to_read(a, db) for a in ordered.all()]
+    assignments = ordered.all()
+    scales = {
+        student: active_scale(student, db) for student in {a.student_id for a in assignments}
+    }
+    return [to_read(a, scales[a.student_id]) for a in assignments]
 
 
 @router.post("", response_model=AssessmentRead, status_code=201)
@@ -90,7 +98,7 @@ def create_assessment(payload: AssessmentCreate, db: Session = Depends(get_db)):
     db.add(assessment)
     db.commit()
     db.refresh(assessment)
-    return to_read(assessment, db)
+    return _read(assessment, db)
 
 
 @router.get("/{assessment_id}", response_model=AssessmentRead)
@@ -98,7 +106,7 @@ def get_assessment(assessment_id: uuid.UUID, db: Session = Depends(get_db)):
     assessment = db.get(Assessment, assessment_id)
     if not assessment:
         raise HTTPException(404, "Assignment not found")
-    return to_read(assessment, db)
+    return _read(assessment, db)
 
 
 @router.patch("/{assessment_id}", response_model=AssessmentRead)
@@ -145,7 +153,7 @@ def update_assessment(
         setattr(assessment, key, value)
     db.commit()
     db.refresh(assessment)
-    return to_read(assessment, db)
+    return _read(assessment, db)
 
 
 @router.delete("/{assessment_id}", status_code=204)

@@ -549,8 +549,9 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                           {gs.bands
                             .slice()
                             .sort((a, b) => b.min_percentage - a.min_percentage)
-                            .map((band) => `${band.letter}: ${band.min_percentage}–${band.max_percentage}%`)
+                            .map((band) => `${band.letter}: ${band.min_percentage}% and up`)
                             .join(", ")}
+                          {gs.weighted ? " · weighted by type" : ""}
                         </span>
                       </button>
                       <ActionMenu

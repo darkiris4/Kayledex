@@ -25,14 +25,13 @@ class GradeScale(Base, UUIDPKMixin, TimestampMixin):
 
 
 class GradeScaleBand(Base, UUIDPKMixin, TimestampMixin):
-    """One letter-grade cutoff, e.g. A+ = 97-100 (spec section 21)."""
+    """The lower cutoff of one letter grade, e.g. A+ from 97 (spec section 21)."""
 
     __tablename__ = "grade_scale_bands"
 
     grade_scale_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("grade_scales.id"), index=True)
     letter: Mapped[str] = mapped_column(String(5))
     min_percentage: Mapped[float] = mapped_column(Numeric(5, 2))
-    max_percentage: Mapped[float] = mapped_column(Numeric(5, 2))
 
     grade_scale: Mapped["GradeScale"] = relationship(back_populates="bands")
 

@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings as app_config
-from app.core.grading import compute_grade
+from app.core.grading import active_scale, grade_of, score_of
 from app.curriculum.enrollments import enrollments_in_year
 from app.curriculum.structure import progress_of
 from app.models import (
@@ -123,7 +123,7 @@ def subject_activity_report(school_year: SchoolYear, db: Session) -> list[dict]:
             .where(SchoolDay.school_year_id == school_year.id, InstructionRecord.subject_id == subject.id)
         ).one()
 
-        assessments = (
+        assignment_count = (
             db.query(Assessment)
             .filter(
                 Assessment.student_id == school_year.student_id,
@@ -132,18 +132,15 @@ def subject_activity_report(school_year: SchoolYear, db: Session) -> list[dict]:
                 Assessment.date >= school_year.start_date,
                 Assessment.date <= school_year.end_date,
             )
-            .all()
+            .count()
         )
-        percentages = [p for a in assessments if (p := compute_grade(a, db)[0]) is not None]
-        avg_percentage = round(sum(percentages) / len(percentages), 1) if percentages else None
 
         results.append(
             {
                 "subject_name": subject.name,
                 "activity_count": activity_count,
                 "total_minutes": total_minutes,
-                "assignment_count": len(assessments),
-                "average_percentage": avg_percentage,
+                "assignment_count": assignment_count,
             }
         )
     return results
@@ -175,15 +172,12 @@ def _assessments_for_year(enrollment: Enrollment, school_year: SchoolYear, db: S
 def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
     enrollments = enrollments_in_year(school_year, db)
     titles = Counter(e.course_title for e in enrollments if e.course_title)
+    scale = active_scale(school_year.student_id, db)
     results = []
     for enrollment in enrollments:
         subject = db.get(Subject, enrollment.subject_id)
         assessments = _assessments_for_year(enrollment, school_year, db)
-        grades = [compute_grade(a, db) for a in assessments]
-        percentages = [p for p, _ in grades if p is not None]
-        letters = [letter for _, letter in grades if letter is not None]
-        avg_percentage = round(sum(percentages) / len(percentages), 1) if percentages else None
-        overall_letter = max(set(letters), key=letters.count) if letters else None
+        grade = grade_of(assessments, scale)
 
         course_name = enrollment.course_title or enrollment.name
         # Several curricula reported under one title are told apart by name.
@@ -194,8 +188,8 @@ def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
             {
                 "course_name": course_name,
                 "subject_name": subject.name if subject else "",
-                "average_percentage": avg_percentage,
-                "overall_letter": overall_letter,
+                "percentage": grade.percentage,
+                "letter_grade": grade.letter,
                 "assignment_count": len(assessments),
             }
         )
@@ -265,11 +259,14 @@ def daily_activity_log(school_year: SchoolYear, db: Session, start: date | None,
     if end is not None:
         assessment_query = assessment_query.filter(Assessment.date <= end)
 
+    scale = active_scale(school_year.student_id, db)
     for assessment, subject in assessment_query.all():
-        percentage, letter = compute_grade(assessment, db)
+        graded = score_of(assessment, scale)
         score = None
-        if percentage is not None:
-            score = f"{percentage}% ({letter})" if letter else f"{percentage}%"
+        if graded.percentage is not None:
+            score = f"{graded.percentage}%"
+            if graded.letter:
+                score = f"{score} ({graded.letter})"
         rows.append(
             {
                 "date": assessment.date.isoformat(),

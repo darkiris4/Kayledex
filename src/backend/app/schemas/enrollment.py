@@ -64,6 +64,9 @@ class EnrollmentRead(BaseModel):
     completion_percentage: float
     next_lesson: int | None
     minutes_logged: int
+    # Over all of the enrollment's done, scored assignments; empty without any.
+    grade_percentage: float | None
+    grade_letter: str | None
     status_history: list[StatusEventRead]
 
 

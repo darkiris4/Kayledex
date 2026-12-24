@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.school_day import get_or_create_school_day
 from app.core.db import get_db
+from app.core.grading import active_scale, grade_of
 from app.curriculum.enrollments import linked_lesson_numbers, minutes_logged, new_enrollment
 from app.curriculum.structure import (
     DONE_STATUSES,
@@ -21,6 +22,7 @@ from app.models import (
     EnrollmentLesson,
     EnrollmentStatus,
     EnrollmentStatusEvent,
+    GradeScale,
     InstructionRecord,
     LessonProgress,
     LessonStatus,
@@ -51,8 +53,14 @@ def _get(enrollment_id: uuid.UUID, db: Session) -> Enrollment:
     return enrollment
 
 
-def _to_read(enrollment: Enrollment, db: Session) -> EnrollmentRead:
+def _to_read(
+    enrollment: Enrollment, db: Session, scale: GradeScale | None = None
+) -> EnrollmentRead:
     progress = progress_of(enrollment)
+    assignments = db.scalars(
+        select(Assessment).where(Assessment.enrollment_id == enrollment.id)
+    ).all()
+    grade = grade_of(assignments, scale or active_scale(enrollment.student_id, db))
     derived = {
         "lessons_total": progress.total,
         "lessons_completed": progress.completed,
@@ -61,6 +69,8 @@ def _to_read(enrollment: Enrollment, db: Session) -> EnrollmentRead:
         "completion_percentage": progress.percentage,
         "next_lesson": progress.next_lesson,
         "minutes_logged": minutes_logged(enrollment.id, db),
+        "grade_percentage": grade.percentage,
+        "grade_letter": grade.letter,
         "status_history": [StatusEventRead.model_validate(e) for e in enrollment.status_history],
     }
     stored = {
@@ -152,7 +162,11 @@ def list_enrollments(
         query = query.filter(Enrollment.curriculum_id == curriculum_id)
     if status is not None:
         query = query.filter(Enrollment.status == status)
-    return [_to_read(e, db) for e in query.order_by(Enrollment.name, Enrollment.id).all()]
+    enrollments = query.order_by(Enrollment.name, Enrollment.id).all()
+    scales = {
+        student: active_scale(student, db) for student in {e.student_id for e in enrollments}
+    }
+    return [_to_read(e, db, scales[e.student_id]) for e in enrollments]
 
 
 @router.post("", response_model=EnrollmentRead, status_code=201)

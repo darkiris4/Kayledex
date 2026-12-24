@@ -21,7 +21,6 @@ class AssessmentCreate(BaseModel):
     type: AssessmentType = AssessmentType.assignment
     points_earned: float | None = Field(default=None, ge=0, lt=1_000_000)
     points_possible: float | None = Field(default=None, ge=0, lt=1_000_000)
-    weight: float | None = None
     notes: str | None = Field(default=None, max_length=2000)
 
 
@@ -34,7 +33,6 @@ class AssessmentUpdate(BaseModel):
     type: AssessmentType | None = None
     points_earned: float | None = Field(default=None, ge=0, lt=1_000_000)
     points_possible: float | None = Field(default=None, ge=0, lt=1_000_000)
-    weight: float | None = None
     notes: str | None = Field(default=None, max_length=2000)
 
 
@@ -57,7 +55,6 @@ class AssessmentRead(BaseModel):
     type: AssessmentType
     points_earned: float | None
     points_possible: float | None
-    weight: float | None
     notes: str | None
     percentage: float | None
     letter_grade: str | None

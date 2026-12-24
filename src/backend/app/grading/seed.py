@@ -12,13 +12,8 @@ from sqlalchemy.orm import Session
 from app.core.db import SessionLocal
 from app.models import Family, GradeScale, GradeScaleBand, Settings
 
-STANDARD_BANDS = [
-    ("A", 90, 100),
-    ("B", 80, 89.99),
-    ("C", 70, 79.99),
-    ("D", 60, 69.99),
-    ("F", 0, 59.99),
-]
+# Letters and the lowest percentage that earns each.
+STANDARD_BANDS = [("A", 90), ("B", 80), ("C", 70), ("D", 60), ("F", 0)]
 
 
 def ensure_default_scale(family: Family, db: Session) -> GradeScale | None:
@@ -32,8 +27,8 @@ def ensure_default_scale(family: Family, db: Session) -> GradeScale | None:
         family_id=family.id,
         name="Standard",
         bands=[
-            GradeScaleBand(letter=letter, min_percentage=lo, max_percentage=hi)
-            for letter, lo, hi in STANDARD_BANDS
+            GradeScaleBand(letter=letter, min_percentage=cutoff)
+            for letter, cutoff in STANDARD_BANDS
         ],
     )
     db.add(scale)

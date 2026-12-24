@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.core.grading import compute_grade, letter_for_percentage
+from app.core.grading import active_scale, grade_of
 from app.models import (
     Assessment,
     AssignmentStatus,
@@ -139,32 +139,32 @@ def _current_school_year(db: Session, student_id: uuid.UUID) -> SchoolYear | Non
 
 @router.get("/grades", response_model=DashboardGrades)
 def get_dashboard_grades(student_id: uuid.UUID, db: Session = Depends(get_db)):
-    """Current-year grade averages: overall, and one entry per active subject (`-` when ungraded)."""
+    """Current-year grades: overall, and one entry per active subject (`-` when ungraded)."""
     student = db.get(Student, student_id)
     if not student:
         raise HTTPException(404, "Student not found")
 
     school_year = _current_school_year(db, student_id)
-    by_subject: dict[uuid.UUID, list[float]] = {}
+    assignments: list[Assessment] = []
     if school_year is not None:
-        assessments = db.scalars(
-            select(Assessment).where(
-                Assessment.student_id == student_id,
-                Assessment.status == AssignmentStatus.done,
-                Assessment.date >= school_year.start_date,
-                Assessment.date <= school_year.end_date,
+        assignments = list(
+            db.scalars(
+                select(Assessment).where(
+                    Assessment.student_id == student_id,
+                    Assessment.status == AssignmentStatus.done,
+                    Assessment.date >= school_year.start_date,
+                    Assessment.date <= school_year.end_date,
+                )
             )
-        ).all()
-        for assessment in assessments:
-            percentage, _ = compute_grade(assessment, db)
-            if percentage is not None:
-                by_subject.setdefault(assessment.subject_id, []).append(percentage)
+        )
 
-    percentages = [p for values in by_subject.values() for p in values]
-    overall_percentage = round(sum(percentages) / len(percentages), 1) if percentages else None
-    overall_letter = (
-        letter_for_percentage(overall_percentage, student, db) if overall_percentage is not None else None
-    )
+    scale = active_scale(student_id, db)
+    by_subject: dict[uuid.UUID, list[Assessment]] = {}
+    for assignment in assignments:
+        if grade_of([assignment], None).percentage is not None:
+            by_subject.setdefault(assignment.subject_id, []).append(assignment)
+    scored = [a for group in by_subject.values() for a in group]
+    overall = grade_of(scored, scale)
 
     active_subjects = db.scalars(
         select(Subject).where(Subject.family_id == student.family_id, Subject.active.is_(True))
@@ -173,12 +173,10 @@ def get_dashboard_grades(student_id: uuid.UUID, db: Session = Depends(get_db)):
     subjects = []
     for subject_id in subject_ids:
         subject = db.get(Subject, subject_id)
-        values = by_subject.get(subject_id)
-        if values:
-            average = round(sum(values) / len(values), 1)
-            grade = letter_for_percentage(average, student, db) or f"{average:g}%"
-        else:
-            grade = "-"
+        result = grade_of(by_subject.get(subject_id, []), scale)
+        grade = "-"
+        if result.percentage is not None:
+            grade = result.letter or f"{result.percentage:g}%"
         subjects.append(DashboardSubjectGrade(name=subject.name.strip(), grade=grade))
     subjects.sort(key=lambda entry: entry.name)
 
@@ -186,8 +184,8 @@ def get_dashboard_grades(student_id: uuid.UUID, db: Session = Depends(get_db)):
         student=student.name,
         grade_level=student.grade_level,
         school_year=school_year.name if school_year else None,
-        assessments=len(percentages),
-        overall_percentage=overall_percentage,
-        overall_letter=overall_letter,
+        assessments=len(scored),
+        overall_percentage=overall.percentage,
+        overall_letter=overall.letter,
         subjects=subjects,
     )
