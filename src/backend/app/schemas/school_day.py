@@ -28,6 +28,8 @@ class SchoolDayRead(SchoolDayBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    student_id: uuid.UUID
+    school_year_id: uuid.UUID | None  # empty once the school year has been deleted
 
 
 class SchoolDaySummaryRead(SchoolDayRead):

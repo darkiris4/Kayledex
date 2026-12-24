@@ -5,9 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.attachment import delete_attachments_for
 from app.core.db import get_db
-from app.models import AttachmentAssociationType, InstructionRecord, SchoolDay, SchoolYear
+from app.models import SchoolDay, SchoolYear
 from app.schemas.school_year import SchoolYearCreate, SchoolYearRead, SchoolYearUpdate
 
 router = APIRouter(prefix="/api/school-years", tags=["school-years"])
@@ -52,6 +51,27 @@ def _validate_no_overlap(
         )
 
 
+def _adopt_days(school_year: SchoolYear, db: Session) -> None:
+    """Takes over days left by a deleted school year that fall within this one."""
+    taken = set(
+        db.scalars(select(SchoolDay.date).where(SchoolDay.school_year_id == school_year.id)).all()
+    )
+    days = db.scalars(
+        select(SchoolDay)
+        .where(
+            SchoolDay.student_id == school_year.student_id,
+            SchoolDay.school_year_id.is_(None),
+            SchoolDay.date >= school_year.start_date,
+            SchoolDay.date <= school_year.end_date,
+        )
+        .order_by(SchoolDay.date, SchoolDay.created_at)
+    ).all()
+    for day in days:
+        if day.date not in taken:
+            day.school_year_id = school_year.id
+            taken.add(day.date)
+
+
 @router.get("", response_model=list[SchoolYearRead])
 def list_school_years(student_id: uuid.UUID | None = None, db: Session = Depends(get_db)):
     query = db.query(SchoolYear)
@@ -66,6 +86,8 @@ def create_school_year(payload: SchoolYearCreate, db: Session = Depends(get_db))
     _validate_no_overlap(db, payload.student_id, payload.start_date, payload.end_date, exclude_id=None)
     school_year = SchoolYear(**payload.model_dump())
     db.add(school_year)
+    db.flush()
+    _adopt_days(school_year, db)
     db.commit()
     db.refresh(school_year)
     return school_year
@@ -96,6 +118,9 @@ def update_school_year(
 
     for key, value in updates.items():
         setattr(school_year, key, value)
+    if "start_date" in updates or "end_date" in updates:
+        db.flush()
+        _adopt_days(school_year, db)
     db.commit()
     db.refresh(school_year)
     return school_year
@@ -113,16 +138,10 @@ def delete_school_year(school_year_id: uuid.UUID, db: Session = Depends(get_db))
     if remaining <= 1:
         raise HTTPException(422, "A student must have at least one school year — add another first.")
 
-    # Cascading the delete removes the SchoolDay/InstructionRecord rows themselves,
-    # but attachments are a polymorphic association with no FK to cascade from, so
-    # their files would otherwise be orphaned on disk.
-    instruction_record_ids = db.scalars(
-        select(InstructionRecord.id)
-        .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
-        .where(SchoolDay.school_year_id == school_year_id)
-    ).all()
-    for record_id in instruction_record_ids:
-        delete_attachments_for(AttachmentAssociationType.instruction_record, record_id, db)
-
+    # The year's days and what was logged on them are instruction history, so they
+    # stay, detached from the year.
+    db.query(SchoolDay).filter(SchoolDay.school_year_id == school_year_id).update(
+        {SchoolDay.school_year_id: None}
+    )
     db.delete(school_year)
     db.commit()

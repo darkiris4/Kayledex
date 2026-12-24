@@ -13,7 +13,7 @@ class InstructionRecord(Base, UUIDPKMixin, TimestampMixin):
     """The fact record of something that actually occurred (spec section 18).
 
     Covers both curriculum-driven Quick Log entries and freeform General
-    Activities (section 17) — course/curriculum/lesson stay optional so an
+    Activities (section 17) — the enrollment and lesson stay optional so an
     activity never requires curriculum to be logged.
     """
 
@@ -21,9 +21,10 @@ class InstructionRecord(Base, UUIDPKMixin, TimestampMixin):
 
     school_day_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("school_days.id"), index=True)
     subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"), index=True)
-    course_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("courses.id"), default=None)
-    curriculum_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("curricula.id"), default=None)
-    lesson_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("lessons.id"), default=None)
+    enrollment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("enrollments.id"), index=True, default=None
+    )
+    lesson_number: Mapped[int | None] = mapped_column(Integer, default=None)
 
     activity_description: Mapped[str | None] = mapped_column(String(1000), default=None)
     duration_minutes: Mapped[int | None] = mapped_column(Integer, default=None)
@@ -34,6 +35,4 @@ class InstructionRecord(Base, UUIDPKMixin, TimestampMixin):
 
     school_day: Mapped["SchoolDay"] = relationship(back_populates="instruction_records")
     subject: Mapped["Subject"] = relationship(back_populates="instruction_records")
-    course: Mapped["Course | None"] = relationship()
-    curriculum: Mapped["Curriculum | None"] = relationship()
-    lesson: Mapped["Lesson | None"] = relationship()
+    enrollment: Mapped["Enrollment | None"] = relationship()

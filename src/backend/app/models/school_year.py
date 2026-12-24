@@ -33,9 +33,4 @@ class SchoolYear(Base, UUIDPKMixin, TimestampMixin):
 
     student: Mapped["Student"] = relationship(back_populates="school_years")
     compliance_profile: Mapped["ComplianceProfile | None"] = relationship()
-    courses: Mapped[list["Course"]] = relationship(
-        back_populates="school_year", cascade="all, delete-orphan"
-    )
-    school_days: Mapped[list["SchoolDay"]] = relationship(
-        back_populates="school_year", cascade="all, delete-orphan"
-    )
+    school_days: Mapped[list["SchoolDay"]] = relationship(back_populates="school_year")

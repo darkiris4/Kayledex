@@ -6,13 +6,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.curriculum.structure import DONE_STATUSES
 from app.models import (
     Assessment,
-    Course,
-    Curriculum,
+    Enrollment,
     InstructionRecord,
-    Lesson,
-    LessonStatus,
+    LessonProgress,
     SchoolDay,
     SchoolDayStatus,
     SchoolYear,
@@ -48,10 +47,25 @@ def get_or_create_school_day(student_id: uuid.UUID, date: date, db: Session) -> 
         select(SchoolDay).where(SchoolDay.school_year_id == school_year.id, SchoolDay.date == date)
     )
     if not school_day:
-        school_day = SchoolDay(
-            school_year_id=school_year.id, date=date, status=SchoolDayStatus.instructional
+        school_day = db.scalar(
+            select(SchoolDay)
+            .where(
+                SchoolDay.student_id == student_id,
+                SchoolDay.school_year_id.is_(None),
+                SchoolDay.date == date,
+            )
+            .limit(1)
         )
-        db.add(school_day)
+        if school_day:
+            school_day.school_year_id = school_year.id
+        else:
+            school_day = SchoolDay(
+                student_id=student_id,
+                school_year_id=school_year.id,
+                date=date,
+                status=SchoolDayStatus.instructional,
+            )
+            db.add(school_day)
         db.flush()
     return school_day
 
@@ -108,23 +122,27 @@ def list_school_days_summary(
         else set()
     )
 
-    lesson_completed_dates = set(
-        db.scalars(
-            select(Lesson.completed_date)
-            .join(Curriculum, Lesson.curriculum_id == Curriculum.id)
-            .join(Course, Curriculum.course_id == Course.id)
-            .where(
-                Course.school_year_id == school_year_id,
-                Lesson.completion_status == LessonStatus.complete,
-                Lesson.completed_date >= start,
-                Lesson.completed_date <= end,
-            )
-        ).all()
+    lesson_completed_dates = (
+        set(
+            db.scalars(
+                select(LessonProgress.completed_date)
+                .join(Enrollment, LessonProgress.enrollment_id == Enrollment.id)
+                .where(
+                    Enrollment.student_id == school_year.student_id,
+                    LessonProgress.status.in_(DONE_STATUSES),
+                    LessonProgress.completed_date >= start,
+                    LessonProgress.completed_date <= end,
+                )
+            ).all()
+        )
+        if school_year
+        else set()
     )
 
     return [
         SchoolDaySummaryRead(
             id=school_day.id,
+            student_id=school_day.student_id,
             school_year_id=school_day.school_year_id,
             date=school_day.date,
             status=school_day.status,
@@ -139,7 +157,10 @@ def list_school_days_summary(
 
 @router.post("", response_model=SchoolDayRead, status_code=201)
 def create_school_day(payload: SchoolDayCreate, db: Session = Depends(get_db)):
-    school_day = SchoolDay(**payload.model_dump())
+    school_year = db.get(SchoolYear, payload.school_year_id)
+    if not school_year:
+        raise HTTPException(404, "School year not found")
+    school_day = SchoolDay(student_id=school_year.student_id, **payload.model_dump())
     db.add(school_day)
     db.commit()
     db.refresh(school_day)

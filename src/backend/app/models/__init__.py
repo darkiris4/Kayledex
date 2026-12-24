@@ -6,8 +6,15 @@ from app.models.compliance import (
     ComplianceRequirement,
     ComplianceRequirementType,
 )
-from app.models.course import Course
-from app.models.curriculum import Curriculum, Lesson, LessonStatus
+from app.models.curriculum import Curriculum, CurriculumLesson, TrackingMethod
+from app.models.enrollment import (
+    Enrollment,
+    EnrollmentLesson,
+    EnrollmentStatus,
+    EnrollmentStatusEvent,
+    LessonProgress,
+    LessonStatus,
+)
 from app.models.family import Family
 from app.models.grade_scale import GradeCategoryWeight, GradeScale, GradeScaleBand
 from app.models.instruction_record import InstructionRecord
@@ -24,9 +31,14 @@ __all__ = [
     "SchoolYear",
     "Subject",
     "subject_compliance_mappings",
-    "Course",
     "Curriculum",
-    "Lesson",
+    "CurriculumLesson",
+    "TrackingMethod",
+    "Enrollment",
+    "EnrollmentLesson",
+    "EnrollmentStatus",
+    "EnrollmentStatusEvent",
+    "LessonProgress",
     "LessonStatus",
     "SchoolDay",
     "SchoolDayStatus",

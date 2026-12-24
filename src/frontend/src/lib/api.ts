@@ -54,7 +54,8 @@ export type SchoolDayStatus =
 
 export interface SchoolDay {
   id: string
-  school_year_id: string
+  student_id: string
+  school_year_id: string | null
   date: string
   status: SchoolDayStatus
   notes: string | null
@@ -70,9 +71,8 @@ export interface InstructionRecord {
   id: string
   school_day_id: string
   subject_id: string
-  course_id: string | null
-  curriculum_id: string | null
-  lesson_id: string | null
+  enrollment_id: string | null
+  lesson_number: number | null
   activity_description: string | null
   duration_minutes: number | null
   start_time: string | null
@@ -108,38 +108,80 @@ export interface DashboardSummary {
   }
 }
 
-export interface Course {
-  id: string
-  school_year_id: string
-  subject_id: string
+export type TrackingMethod = "lessons" | "goal" | "open"
+
+export interface AssignmentTemplate {
   name: string
+  type: AssessmentType
+  points_possible: number | null
+}
+
+export interface LessonDefinition {
+  number: number | null
+  name: string | null
+  unit: string | null
+  description: string | null
+  estimated_minutes: number | null
+  assignment_templates: AssignmentTemplate[] | null
 }
 
 export interface Curriculum {
   id: string
-  course_id: string
+  family_id: string
+  subject_id: string
   name: string
   publisher: string | null
-  start_date: string | null
-  end_date: string | null
+  grade_level: string | null
   description: string | null
+  tracking: TrackingMethod
+  lesson_count: number | null
+  goal_hours: number | null
+  archived: boolean
+  lessons_total: number
+  in_use: boolean
+  lessons: LessonDefinition[]
+}
+
+export interface CurriculumUpdateResult extends Curriculum {
+  out_of_date_enrollments: { id: string; student_id: string; student_name: string }[]
+}
+
+export type EnrollmentStatus = "planned" | "active" | "paused" | "completed" | "set_aside"
+
+export interface Enrollment {
+  id: string
+  student_id: string
+  curriculum_id: string
+  subject_id: string
+  name: string
+  publisher: string | null
+  tracking: TrackingMethod
+  goal_hours: number | null
+  status: EnrollmentStatus
+  started_date: string | null
+  completed_date: string | null
   lessons_total: number
   lessons_completed: number
   completion_percentage: number
+  next_lesson: number | null
+  minutes_logged: number
 }
 
-export type LessonStatus = "not_started" | "in_progress" | "complete"
+export type LessonStatus =
+  | "not_started"
+  | "in_progress"
+  | "completed"
+  | "mastered"
+  | "skipped"
+  | "excused"
 
-export interface Lesson {
-  id: string
-  curriculum_id: string
-  number: number | null
+export interface Lesson extends LessonDefinition {
+  number: number
   name: string
-  description: string | null
-  expected_duration_minutes: number | null
-  completion_status: LessonStatus
-  completed_date: string | null
   notes: string | null
+  status: LessonStatus
+  completed_date: string | null
+  reason: string | null
 }
 
 export interface GradeScaleBand {
@@ -170,9 +212,8 @@ export interface Assessment {
   id: string
   student_id: string
   subject_id: string
-  course_id: string | null
-  curriculum_id: string | null
-  lesson_id: string | null
+  enrollment_id: string | null
+  lesson_number: number | null
   name: string
   date: string
   type: AssessmentType
@@ -370,26 +411,69 @@ export const api = {
   dashboard: {
     get: (studentId: string) => request<DashboardSummary>(`/dashboard?student_id=${studentId}`),
   },
-  courses: {
-    list: (schoolYearId: string) => request<Course[]>(`/courses?school_year_id=${schoolYearId}`),
-    create: (data: Partial<Course>) =>
-      request<Course>("/courses", { method: "POST", body: JSON.stringify(data) }),
-    update: (id: string, data: Partial<Course>) =>
-      request<Course>(`/courses/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
-    delete: (id: string) => request<void>(`/courses/${id}`, { method: "DELETE" }),
-  },
   curricula: {
-    list: (courseId: string) => request<Curriculum[]>(`/curricula?course_id=${courseId}`),
+    list: (familyId: string) =>
+      request<Curriculum[]>(`/curricula?family_id=${familyId}&include_archived=true`),
     create: (data: Partial<Curriculum>) =>
       request<Curriculum>("/curricula", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<Curriculum>) =>
+      request<CurriculumUpdateResult>(`/curricula/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) =>
+      request<{ archived: boolean }>(`/curricula/${id}`, { method: "DELETE" }),
+    apply: (id: string, enrollmentIds: string[]) =>
+      request<void>(`/curricula/${id}/apply`, {
+        method: "POST",
+        body: JSON.stringify({ enrollment_ids: enrollmentIds }),
+      }),
+    parseLessons: (text: string) =>
+      request<LessonDefinition[]>("/curricula/parse-lessons", {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      }),
+    csvUrl: (id: string) => `/api/curricula/${id}/csv`,
+    csv: async (id: string) => {
+      const res = await fetch(`/api/curricula/${id}/csv`)
+      if (!res.ok) throw new ApiError(res.status, res.statusText)
+      return res.text()
+    },
   },
-  lessons: {
-    list: (curriculumId: string) => request<Lesson[]>(`/lessons?curriculum_id=${curriculumId}`),
-    create: (data: Partial<Lesson>) =>
-      request<Lesson>("/lessons", { method: "POST", body: JSON.stringify(data) }),
-    update: (id: string, data: Partial<Lesson>) =>
-      request<Lesson>(`/lessons/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
-    delete: (id: string) => request<void>(`/lessons/${id}`, { method: "DELETE" }),
+  enrollments: {
+    list: (studentId: string) => request<Enrollment[]>(`/enrollments?student_id=${studentId}`),
+    create: (data: {
+      student_id: string
+      curriculum_id: string
+      status?: EnrollmentStatus
+      start_at_lesson?: number
+    }) => request<Enrollment>("/enrollments", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: string, data: { status?: EnrollmentStatus }) =>
+      request<Enrollment>(`/enrollments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    delete: (id: string) => request<void>(`/enrollments/${id}`, { method: "DELETE" }),
+    lessons: (id: string) => request<Lesson[]>(`/enrollments/${id}/lessons`),
+    addLesson: (id: string, data: Partial<Lesson>) =>
+      request<Lesson>(`/enrollments/${id}/lessons`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    updateLesson: (id: string, number: number, data: Partial<Lesson>) =>
+      request<Lesson>(`/enrollments/${id}/lessons/${number}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    deleteLesson: (id: string, number: number) =>
+      request<void>(`/enrollments/${id}/lessons/${number}`, { method: "DELETE" }),
+    completeThrough: (id: string, number: number) =>
+      request<Enrollment>(`/enrollments/${id}/lessons/complete-through`, {
+        method: "POST",
+        body: JSON.stringify({ number }),
+      }),
+    excuse: (id: string, fromNumber: number, toNumber: number, reason?: string) =>
+      request<Enrollment>(`/enrollments/${id}/lessons/excuse`, {
+        method: "POST",
+        body: JSON.stringify({ from_number: fromNumber, to_number: toNumber, reason }),
+      }),
   },
   gradeScales: {
     list: (familyId: string) => request<GradeScale[]>(`/grade-scales?family_id=${familyId}`),

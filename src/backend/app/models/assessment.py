@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, Enum, ForeignKey, Index, Numeric, String
+from sqlalchemy import Date, Enum, ForeignKey, Index, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
@@ -31,11 +31,10 @@ class Assessment(Base, UUIDPKMixin, TimestampMixin):
 
     student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id"))
     subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id"), index=True)
-    course_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("courses.id"), index=True, default=None
+    enrollment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("enrollments.id"), index=True, default=None
     )
-    curriculum_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("curricula.id"), default=None)
-    lesson_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("lessons.id"), default=None)
+    lesson_number: Mapped[int | None] = mapped_column(Integer, default=None)
 
     name: Mapped[str] = mapped_column(String(200))
     date: Mapped[date] = mapped_column(Date)
@@ -47,6 +46,4 @@ class Assessment(Base, UUIDPKMixin, TimestampMixin):
 
     student: Mapped["Student"] = relationship()
     subject: Mapped["Subject"] = relationship()
-    course: Mapped["Course | None"] = relationship()
-    curriculum: Mapped["Curriculum | None"] = relationship()
-    lesson: Mapped["Lesson | None"] = relationship()
+    enrollment: Mapped["Enrollment | None"] = relationship()

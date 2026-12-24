@@ -667,7 +667,7 @@ export function Settings() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
-            <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, courses, curricula, lessons, school days, logged activities, assessments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
+            <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, school days, logged activities, assessments, grade scales, settings) plus the real files behind every attachment — a photo of a worksheet, a scanned test. Use this one to actually back up or move installations.">
               Full Backup (ZIP)
             </FieldLabel>
             <Button asChild size="sm" className="self-start">
@@ -691,6 +691,9 @@ export function Settings() {
                 { entity: "subjects", label: "Subjects" },
                 { entity: "students", label: "Students" },
                 { entity: "school_years", label: "School Years" },
+                { entity: "curricula", label: "Curricula" },
+                { entity: "enrollments", label: "Enrollments" },
+                { entity: "lesson_progress", label: "Lesson Progress" },
                 { entity: "assessments", label: "Assessments" },
                 { entity: "instruction_records", label: "Activities" },
                 { entity: "school_days", label: "Attendance" },
