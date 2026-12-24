@@ -23,6 +23,12 @@ A curriculum library with enrollments and lesson progress in place of courses, a
 - API: the report card gives `percentage`, `letter_grade` and `assignment_count`; the daily activity log labels graded work `Assignment`; enrollments carry `grade_percentage` and `grade_letter`.
 - API: `GET /api/quick-log/default` and `/api/instruction-records/past-links` are added, and `/api/quick-log` accepts `enrollment_id` and `lesson_number`.
 - Deploy: further database migrations, also forward only, convert assessments to assignments and grade bands to cutoffs. Category weighting starts turned off.
+- Feature: a completion review opens when a curriculum reaches full progress, or on finishing early. It marks the curriculum complete, records the course it fulfils, keeps a subject note and offers what to start next, each only when asked. Records has a Courses page for course records, finished curricula without one, and notes.
+- API: `/api/course-records`, `/api/subject-notes`, `/api/enrollments/{id}/review` and `/api/enrollments/{id}/lessons/excuse-rest` are added, enrollments carry `review_due` and `completion_summary`, and the exports carry `course_records` and `subject_notes`.
+- API: `GET /api/dashboard/grades` is removed. `GET /api/dashboard/learning` replaces it, with progress and any grade for each active curriculum and no overall or subject grade. Dashboards that use `/api/dashboard/grades`, such as a Homepage tile, need updating.
+- Fix: the full backup includes student photos, the report logo and the mappings of subjects to state requirements.
+- Fix: the report logo can only be set to an uploaded logo, stored file names cannot reach outside the attachments directory, and attachment names in the backup carry no directories.
+- Deploy: one more forward-only database migration adds course records and subject notes.
 
 ## v0.1.1
 
