@@ -14,16 +14,14 @@ import uuid
 import zipfile
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.assessment import to_read
-from app.core.config import settings as app_config
 from app.core.db import get_db
+from app.core.files import entry_filename, stored_file
 from app.core.grading import active_scale
 from app.models import (
     Assessment,
@@ -247,16 +245,6 @@ def export_csv(entity: str, family_id: uuid.UUID, db: Session = Depends(get_db))
     )
 
 
-def _stored_file(name: str | None) -> Path | None:
-    """The file of that name, if there is one inside the attachments directory. The
-    logo's name can be set through the API, so it is not trusted to stay inside."""
-    if not name:
-        return None
-    root = Path(app_config.attachments_dir).resolve()
-    path = (root / name).resolve()
-    return path if path.is_relative_to(root) and path.is_file() else None
-
-
 @router.get("/backup")
 def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
     """The genuinely complete export: the same structured data as /json, plus the real
@@ -277,11 +265,12 @@ def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("data.json", json.dumps(data, indent=2))
         for attachment in attachments:
-            file_path = Path(app_config.attachments_dir) / attachment.storage_path
-            if file_path.is_file():
-                zf.write(file_path, f"attachments/{attachment.id}_{attachment.filename}")
+            file_path = stored_file(attachment.storage_path)
+            if file_path:
+                name = entry_filename(attachment.filename)
+                zf.write(file_path, f"attachments/{attachment.id}_{name}")
         for folder, stored_name in images:
-            file_path = _stored_file(stored_name)
+            file_path = stored_file(stored_name)
             if file_path:
                 zf.write(file_path, f"{folder}/{stored_name}")
 

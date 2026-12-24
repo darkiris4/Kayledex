@@ -14,7 +14,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings as app_config
+from app.core.files import stored_file
 from app.core.grading import active_scale, grade_of, score_of
 from app.curriculum.enrollments import ATTENDANCE_STATUSES, enrollments_in_year
 from app.curriculum.structure import progress_of
@@ -48,8 +48,8 @@ def _resolve_logo_data_uri(family_id: uuid.UUID, db: Session) -> str | None:
     if settings_row and not settings_row.report_branding_enabled:
         return None
     if settings_row and settings_row.report_branding_logo_path:
-        custom_path = Path(app_config.attachments_dir) / settings_row.report_branding_logo_path
-        if custom_path.is_file():
+        custom_path = stored_file(settings_row.report_branding_logo_path)
+        if custom_path:
             return _file_to_data_uri(custom_path)
     if DEFAULT_LOGO_PATH.is_file():
         return _file_to_data_uri(DEFAULT_LOGO_PATH)

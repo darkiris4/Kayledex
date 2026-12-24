@@ -1,0 +1,41 @@
+"""Where stored files live and which names may reach them. Uploads sit directly in the
+attachments directory under names the app makes, and nothing outside it is read,
+removed or packed into an archive on the strength of a stored or submitted name."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from app.core.config import settings as app_config
+
+_REPORT_LOGO_NAME = re.compile(r"report-logo-[0-9a-f-]{36}\.(jpg|png|gif|webp)")
+# Room for the prefix an archive entry adds within the 255 bytes most filesystems allow.
+_MAX_ENTRY_NAME_BYTES = 200
+
+
+def stored_file(name: str | None) -> Path | None:
+    """The file of that name in the attachments directory, if there is one. A name that
+    carries a path, or a link leading out of the directory, is refused."""
+    if not name or "\0" in name or len(name) > 255 or Path(name).name != name:
+        return None
+    root = Path(app_config.attachments_dir).resolve()
+    path = (root / name).resolve()
+    return path if path.is_relative_to(root) and path.is_file() else None
+
+
+def is_report_logo_name(name: str) -> bool:
+    """Whether the name has the form given to an uploaded report logo."""
+    return _REPORT_LOGO_NAME.fullmatch(name) is not None
+
+
+def entry_filename(filename: str) -> str:
+    """An uploaded file's name made safe to use in an archive entry: no directories or
+    control characters, and short enough to extract."""
+    name = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    name = "".join(c for c in name if c.isprintable()) or "file"
+    if len(name.encode()) <= _MAX_ENTRY_NAME_BYTES:
+        return name
+    suffix = Path(name).suffix[:16]
+    room = _MAX_ENTRY_NAME_BYTES - len(suffix.encode())
+    return name.encode()[:room].decode(errors="ignore") + suffix
