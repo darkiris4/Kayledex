@@ -21,7 +21,7 @@ from app.models.grade_scale import GradeCategoryWeight, GradeScale, GradeScaleBa
 from app.models.instruction_record import InstructionRecord
 from app.models.school_day import SchoolDay, SchoolDayStatus
 from app.models.school_year import SchoolYear
-from app.models.settings import Settings, TimeTrackingMode
+from app.models.settings import PartialDayCount, Settings, TimeTrackingMode
 from app.models.student import Student
 from app.models.subject import Subject, subject_compliance_mappings
 
@@ -59,4 +59,5 @@ __all__ = [
     "AttachmentAssociationType",
     "Settings",
     "TimeTrackingMode",
+    "PartialDayCount",
 ]

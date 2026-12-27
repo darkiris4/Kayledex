@@ -9,7 +9,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.curriculum.enrollments import ATTENDANCE_STATUSES
+from app.core.attendance import ATTENDANCE_STATUSES, partial_day_count, school_days
 from app.models import (
     Assessment,
     AssessmentType,
@@ -43,13 +43,9 @@ def _evaluate_required_subject(req: ComplianceRequirement, school_year: SchoolYe
 
 
 def _evaluate_attendance_days(req: ComplianceRequirement, school_year: SchoolYear, db: Session) -> tuple[bool, str]:
-    count = (
-        db.scalar(
-            select(func.count())
-            .select_from(SchoolDay)
-            .where(SchoolDay.school_year_id == school_year.id, SchoolDay.status.in_(ATTENDANCE_STATUSES))
-        )
-        or 0
+    count = school_days(
+        db.scalars(select(SchoolDay.status).where(SchoolDay.school_year_id == school_year.id)),
+        partial_day_count(school_year.student_id, db),
     )
     if req.numeric_value:
         required = int(req.numeric_value)

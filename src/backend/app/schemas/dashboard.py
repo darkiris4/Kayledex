@@ -26,12 +26,12 @@ class DashboardToday(BaseModel):
 class DashboardWeek(BaseModel):
     start: date
     end: date
-    school_days: int
+    school_days: int | float  # halves where a partial day counts as half
     total_minutes: int
 
 
 class DashboardYear(BaseModel):
-    instructional_days: int
+    instructional_days: int | float
 
 
 class DashboardSummary(BaseModel):
@@ -55,5 +55,5 @@ class DashboardLearning(BaseModel):
     student: str
     expected_grade: str | None  # of the current school year
     week_hours: float
-    week_days: int  # days of this week with logged activity
+    week_days: int | float  # school days of this week with logged activity
     curricula: list[DashboardCurriculum]

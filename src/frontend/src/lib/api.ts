@@ -302,6 +302,8 @@ export interface Assessment {
   letter_grade: string | null
 }
 
+export type PartialDayCount = "full" | "half" | "none"
+
 export type TimeTrackingMode = "duration" | "start_end" | "disabled"
 
 export interface Settings {
@@ -309,6 +311,7 @@ export interface Settings {
   family_id: string
   time_tracking_mode: TimeTrackingMode
   curriculum_tracking_enabled: boolean
+  partial_day_count: PartialDayCount
   active_grade_scale_id: string | null
   report_branding_logo_path: string | null
   report_branding_enabled: boolean
