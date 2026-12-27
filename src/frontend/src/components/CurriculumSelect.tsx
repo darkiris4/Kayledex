@@ -9,10 +9,17 @@ interface CurriculumSelectProps {
   choices: Enrollment[]
   value: string
   onChange: (enrollmentId: string) => void
+  // What choosing none means.
+  noneLabel?: string
 }
 
 // Optional: left out where the subject has no curriculum.
-export function CurriculumSelect({ choices, value, onChange }: CurriculumSelectProps) {
+export function CurriculumSelect({
+  choices,
+  value,
+  onChange,
+  noneLabel = "No curriculum",
+}: CurriculumSelectProps) {
   if (choices.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
@@ -22,7 +29,7 @@ export function CurriculumSelect({ choices, value, onChange }: CurriculumSelectP
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE}>No curriculum</SelectItem>
+          <SelectItem value={NONE}>{noneLabel}</SelectItem>
           {choices.map((e) => (
             <SelectItem key={e.id} value={e.id}>
               {e.name}

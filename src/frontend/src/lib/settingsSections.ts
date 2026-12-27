@@ -3,6 +3,7 @@ import {
   Database,
   GraduationCap,
   Image,
+  ListChecks,
   Palette,
   Paintbrush,
   Percent,
@@ -40,6 +41,8 @@ export const SETTINGS_SECTIONS: SettingsSectionInfo[] = [
 
 export const STUDENTS_ROW = { to: "/settings/students", label: "Students and subjects", icon: GraduationCap }
 
+const ROUTINE_ROW = { to: "/settings/routine", label: "Daily routine", icon: ListChecks }
+
 function row(id: SettingsSectionId) {
   const section = SETTINGS_SECTIONS.find((s) => s.id === id)!
   return { to: `/settings/${section.id}`, label: section.label, icon: section.icon }
@@ -48,7 +51,7 @@ function row(id: SettingsSectionId) {
 // The Settings list, group by group. The destructive action comes last, on its own.
 export const SETTINGS_GROUPS = [
   { title: "Family", rows: [STUDENTS_ROW, row("family")] },
-  { title: "Schooling", rows: [row("school-year"), row("grading"), row("report-branding")] },
+  { title: "Schooling", rows: [ROUTINE_ROW, row("school-year"), row("grading"), row("report-branding")] },
   { title: "App", rows: [row("appearance"), row("calendar-colors")] },
   { title: "Data", rows: [row("data")] },
   { title: null, rows: [row("delete-everything")] },

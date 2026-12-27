@@ -7,7 +7,7 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 
@@ -103,6 +103,18 @@ def family_data(client, db):
         data={"associated_type": "instruction_record", "associated_id": record["id"]},
         files={"file": ("sheet.png", PNG + b"sheet", "image/png")},
     )
+    routine = post(
+        client,
+        "/api/routine/items",
+        student_id=student["id"],
+        subject_id=subject["id"],
+        enrollment_id=enrollment["id"],
+        activity_description="Daily",
+        duration_minutes=20,
+        start_time="09:00",
+        weekdays=[0, 2],
+    )
+    client.put(f"/api/routine/items/{routine['id']}/skips/2026-09-02")
     photo = client.post(
         f"/api/students/{student['id']}/photo",
         files={"file": ("me.png", PNG + b"photo", "image/png")},
@@ -120,7 +132,7 @@ def _plain(value):
         return value.value
     if isinstance(value, datetime):
         return value
-    if isinstance(value, date):
+    if isinstance(value, (date, time)):
         return value.isoformat()
     if isinstance(value, uuid.UUID):
         return str(value)

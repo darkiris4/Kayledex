@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DurationInput } from "@/components/DurationInput"
+import { SCHOOL_WEEK, WEEKDAYS } from "@/lib/weekdays"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Dialog,
@@ -18,16 +19,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-
-const WEEKDAYS = [
-  { value: 0, label: "Mon" },
-  { value: 1, label: "Tue" },
-  { value: 2, label: "Wed" },
-  { value: 3, label: "Thu" },
-  { value: 4, label: "Fri" },
-  { value: 5, label: "Sat" },
-  { value: 6, label: "Sun" },
-]
 
 interface CatchUpDialogProps {
   onLogged: () => void
@@ -42,7 +33,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
   const [durationMinutes, setDurationMinutes] = useState("")
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
-  const [weekdays, setWeekdays] = useState<number[]>([0, 1, 2, 3, 4])
+  const [weekdays, setWeekdays] = useState<number[]>(SCHOOL_WEEK)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{ created_count: number; skipped_dates: string[] } | null>(null)

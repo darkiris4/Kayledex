@@ -12,7 +12,7 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -39,6 +39,8 @@ from app.models import (
     GradeScale,
     InstructionRecord,
     LessonProgress,
+    RoutineItem,
+    RoutineSkip,
     SchoolDay,
     SchoolYear,
     Settings,
@@ -68,7 +70,7 @@ def _row(row: Base) -> dict:
         value = getattr(row, column.name)
         if isinstance(value, enum.Enum):
             value = value.value
-        elif isinstance(value, date):
+        elif isinstance(value, (date, time)):
             value = value.isoformat()
         elif isinstance(value, uuid.UUID):
             value = str(value)
@@ -164,6 +166,13 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
 
     subject_notes = db.query(SubjectNote).filter(SubjectNote.student_id.in_(student_ids)).all()
 
+    routine_items = db.query(RoutineItem).filter(RoutineItem.student_id.in_(student_ids)).all()
+    routine_skips = (
+        db.query(RoutineSkip)
+        .filter(RoutineSkip.routine_item_id.in_([i.id for i in routine_items]))
+        .all()
+    )
+
     attachments = _family_attachments(
         [r.id for r in instruction_records], assessment_ids, [n.id for n in subject_notes], db
     )
@@ -187,6 +196,8 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
             for r in db.query(CourseRecord).filter(CourseRecord.student_id.in_(student_ids)).all()
         ],
         "subject_notes": [_row(n) for n in subject_notes],
+        "routine_items": [_row(i) for i in routine_items],
+        "routine_skips": [_row(s) for s in routine_skips],
         "school_days": [SchoolDayRead.model_validate(d).model_dump(mode="json") for d in school_days],
         "instruction_records": [
             InstructionRecordRead.model_validate(r).model_dump(mode="json") for r in instruction_records

@@ -20,6 +20,7 @@ from app.api import (
     instruction_record,
     quick_log,
     reports,
+    routine,
     school_day,
     school_year,
     settings,
@@ -49,6 +50,7 @@ app.include_router(subject.router)
 app.include_router(school_day.router)
 app.include_router(instruction_record.router)
 app.include_router(quick_log.router)
+app.include_router(routine.router)
 app.include_router(dashboard.router)
 app.include_router(curriculum.router)
 app.include_router(enrollment.router)
