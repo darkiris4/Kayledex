@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
 import { api, type Settings as SettingsType, type SchoolDaySummary, type SchoolYear } from "@/lib/api"
-import { addMonths, endOfMonth, startOfMonth, toDateString } from "@/lib/dates"
+import {
+  addMonths,
+  endOfMonth,
+  fromDateString,
+  startOfMonth,
+  toDateString,
+} from "@/lib/dates"
 import {
   SCHOOL_DAY_STATUSES,
   STATUS_LABELS,
@@ -20,10 +27,14 @@ const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 export function Calendar() {
   const { students, activeStudent, setActiveStudentId } = useStudents()
-  const [month, setMonth] = useState(() => startOfMonth(new Date()))
+  // A link to a day opens the calendar on it.
+  const [linked] = useState(useSearchParams()[0].get("date"))
+  const [month, setMonth] = useState(() =>
+    startOfMonth(linked ? fromDateString(linked) : new Date()),
+  )
   const [schoolYears, setSchoolYears] = useState<SchoolYear[]>([])
   const [schoolDays, setSchoolDays] = useState<SchoolDaySummary[]>([])
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [selectedDate, setSelectedDate] = useState<string | null>(linked)
   const [settings, setSettings] = useState<SettingsType | null>(null)
 
   useEffect(() => {

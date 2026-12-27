@@ -21,6 +21,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't
 - **File attachments** on activities, assignments and subject notes (photos of worksheets, scanned assignments, PDFs)
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)
+- **Today** screen with the day's routine and its progress, what is waiting in each curriculum, the last few days and the catch-up tool
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
 - **Data export and backup** — a one-click full backup (ZIP: every record plus attachments, student photos and the report logo) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)

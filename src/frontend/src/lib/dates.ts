@@ -9,6 +9,21 @@ export function toDateString(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
+// "2026-09-07" as a local date.
+export function fromDateString(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number)
+  return new Date(year, month - 1, day)
+}
+
+// e.g. "Monday, September 7"
+export function formatDay(value: string, weekday: "long" | "short" = "long"): string {
+  return fromDateString(value).toLocaleDateString(undefined, {
+    weekday,
+    month: weekday === "long" ? "long" : "short",
+    day: "numeric",
+  })
+}
+
 export function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1)
 }

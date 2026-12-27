@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.schemas.dashboard import (
     DashboardCurriculum,
+    DashboardHistoryDay,
     DashboardLearning,
     DashboardSummary,
     DashboardToday,
@@ -54,6 +55,11 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
 
     today_records: list[DashboardTodayRecord] = []
     today_total_minutes = 0
+    today_status = db.scalar(
+        select(SchoolDay.status).where(
+            SchoolDay.student_id == student_id, SchoolDay.date == today
+        )
+    )
     week_school_days = 0
     week_total_minutes = 0
     year_instructional_days = 0
@@ -113,7 +119,12 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
     return DashboardSummary(
         student=student,
         active_school_year=school_year,
-        today=DashboardToday(date=today, records=today_records, total_minutes=today_total_minutes),
+        today=DashboardToday(
+            date=today,
+            status=today_status,
+            records=today_records,
+            total_minutes=today_total_minutes,
+        ),
         this_week=DashboardWeek(
             start=week_start,
             end=week_end,
@@ -122,6 +133,45 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
         ),
         this_year=DashboardYear(instructional_days=year_instructional_days),
     )
+
+
+@router.get("/history", response_model=list[DashboardHistoryDay])
+def get_dashboard_history(
+    student_id: uuid.UUID, days: int = Query(5, ge=1, le=31), db: Session = Depends(get_db)
+):
+    """The latest days before today that have logged activity, newest first."""
+    if not db.get(Student, student_id):
+        raise HTTPException(404, "Student not found")
+
+    logged = (
+        select(SchoolDay.date)
+        .join(InstructionRecord, InstructionRecord.school_day_id == SchoolDay.id)
+        .where(SchoolDay.student_id == student_id, SchoolDay.date < date.today())
+        .distinct()
+        .order_by(SchoolDay.date.desc())
+        .limit(days)
+    )
+    rows = db.execute(
+        select(SchoolDay.date, SchoolDay.status, InstructionRecord.duration_minutes, Subject.name)
+        .join(InstructionRecord, InstructionRecord.school_day_id == SchoolDay.id)
+        .join(Subject, InstructionRecord.subject_id == Subject.id)
+        .where(SchoolDay.student_id == student_id, SchoolDay.date.in_(logged))
+        .order_by(SchoolDay.date.desc())
+    ).all()
+
+    history: dict[date, list] = {}
+    for row in rows:
+        history.setdefault(row.date, []).append(row)
+    return [
+        DashboardHistoryDay(
+            date=day,
+            status=of_day[0].status,
+            activity_count=len(of_day),
+            total_minutes=sum(row.duration_minutes or 0 for row in of_day),
+            subjects=sorted({row.name for row in of_day}),
+        )
+        for day, of_day in history.items()
+    ]
 
 
 def _number(value: float) -> str:
