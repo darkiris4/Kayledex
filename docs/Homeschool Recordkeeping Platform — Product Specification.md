@@ -109,7 +109,7 @@ PostgreSQL is the required persistent database. The database must contain all au
 
 ### 4.3 Network
 
-The application is intended to operate primarily on a private/home network. Authentication is not required for the initial product.
+The application is intended to operate primarily on a private/home network. Authentication is not required. One shared password for the whole installation can be turned on; it is off until set. There are no accounts or roles.
 
 The application should not depend on:
 
@@ -739,6 +739,8 @@ Built-in reports should include:
 
 **Portfolio Report** — combines activities, narrative notes, assessments, attachments, work samples.
 
+A reading log lists each student's books with title, author, dates and notes. It adds no hours, attendance or progress. It is searched and exported, but no report includes it yet.
+
 **State Compliance Report** — generates a report based on the active Compliance Profile.
 
 ## 27. Report Appearance
@@ -765,7 +767,7 @@ At minimum:
 
 **Full backup** — a portable archive containing structured database data, attachments, metadata, and generated reports where applicable.
 
-**CSV** — for major entities such as attendance, activities, assignments, subjects, curricula, enrollments, lesson progress, course records and subject notes.
+**CSV** — for major entities such as attendance, activities, assignments, subjects, curricula, enrollments, lesson progress, course records, subject notes and the reading log.
 
 **JSON** — a machine-readable complete export.
 
@@ -778,6 +780,8 @@ The application should eventually support:
 - CSV import
 
 Import operations should validate data before modifying the database.
+
+Built so far: a family's backup archive, or its JSON export without the files, is added to an installation as a new family with new ids. It is checked and described before anything is stored, and nothing already there is changed or merged. Merging and CSV import are not built.
 
 ## 30. Attachments
 
@@ -836,6 +840,8 @@ Search "fractions"
 ```
 
 could return every activity, lesson, assessment, and note mentioning fractions.
+
+Built: full-text search of one family's activities, day notes, assignments, lessons, subject notes, reading log and curricula, filtered by student and by dates. Words are matched from their beginnings.
 
 ## 33. Settings
 
@@ -907,6 +913,8 @@ The initial deployment does not require authentication. However, security practi
 - No unnecessary external network access
 
 The application should be safe to place behind a reverse proxy later. Authentication should be architecturally possible without requiring it in the MVP.
+
+With the shared password on, every API route and download needs a signed-in browser, changes carry a CSRF token, and repeated wrong passwords are refused for a while. A read-only token reads the learning summary for a dashboard tile and nothing else.
 
 ## 38. Privacy
 

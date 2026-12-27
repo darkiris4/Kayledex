@@ -5,6 +5,7 @@ const RECORDS_PAGES = [
   { to: "/reports", label: "Reports" },
   { to: "/courses", label: "Courses" },
   { to: "/graduation", label: "Graduation" },
+  { to: "/reading", label: "Reading" },
 ]
 
 // Records holds several pages, switched between at the top of each.

@@ -15,6 +15,7 @@ const TITLES: Record<SearchKind, string> = {
   assignments: "Assignments",
   lessons: "Lessons",
   notes: "Subject notes",
+  books: "Reading log",
   curricula: "Curricula",
   library: "In the library, not started",
 }
@@ -32,6 +33,7 @@ function dated(value: string): string {
 // Activities and day notes are read on their day, everything else on its curriculum.
 function destination(kind: SearchKind, hit: SearchHit): string {
   if (kind === "activities" || kind === "days") return `/calendar?date=${hit.date}`
+  if (kind === "books") return "/reading"
   return hit.enrollment_id ? `/academics/${hit.enrollment_id}` : "/academics"
 }
 

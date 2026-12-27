@@ -19,6 +19,7 @@ from app.models import (
     EnrollmentLesson,
     InstructionRecord,
     LessonProgress,
+    ReadingLogEntry,
     SchoolDay,
     Student,
     Subject,
@@ -169,6 +170,28 @@ def search(
             text=note.text,
             date=note.date,
             enrollment_id=note.enrollment_id,
+        ),
+    )
+
+    # A book is dated by when it was finished, or else started.
+    read = func.coalesce(ReadingLogEntry.finished_date, ReadingLogEntry.started_date)
+    group(
+        "books",
+        dated(
+            select(ReadingLogEntry)
+            .where(
+                ReadingLogEntry.student_id.in_(chosen),
+                matches(ReadingLogEntry.title, ReadingLogEntry.author, ReadingLogEntry.notes),
+            )
+            .order_by(read.desc().nulls_first(), ReadingLogEntry.title),
+            read,
+        ),
+        lambda book: of(
+            book.student_id,
+            id=book.id,
+            title=book.title,
+            text=_join(book.author, book.notes),
+            date=book.finished_date or book.started_date,
         ),
     )
 

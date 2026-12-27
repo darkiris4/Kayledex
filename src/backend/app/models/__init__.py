@@ -21,6 +21,7 @@ from app.models.family import Family
 from app.models.grade_scale import GradeCategoryWeight, GradeScale, GradeScaleBand
 from app.models.graduation import GraduationCategory, graduation_category_subjects
 from app.models.instruction_record import InstructionRecord
+from app.models.reading import ReadingLogEntry
 from app.models.reporting_period import ReportingPeriod
 from app.models.routine import RoutineItem, RoutineSkip
 from app.models.school_day import SchoolDay, SchoolDayStatus
@@ -51,6 +52,7 @@ __all__ = [
     "ArchivedReport",
     "ReportKind",
     "ReportingPeriod",
+    "ReadingLogEntry",
     "GraduationCategory",
     "graduation_category_subjects",
     "SubjectNote",
