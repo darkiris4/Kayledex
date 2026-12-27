@@ -53,6 +53,8 @@ scripts/backup.sh                    # writes ./backups/homeschool-backup-<times
 scripts/restore.sh ./backups/homeschool-backup-<timestamp>.tar.gz
 ```
 
+`scripts/attachment-report.sh` lists records whose stored file is missing and files that no record points at. It changes nothing.
+
 `restore.sh` is destructive — it stops the app, drops and recreates the database, and replaces the `attachments/` directory, before restoring from the archive. It asks for confirmation first.
 
 ## Releases and upgrading

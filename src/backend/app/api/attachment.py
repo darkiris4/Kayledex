@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.core.attachments import removing_attachment_files
 from app.core.config import settings
 from app.core.db import get_db
 from app.models import (
@@ -14,6 +15,7 @@ from app.models import (
     InstructionRecord,
     SubjectNote,
 )
+from app.models.attachment import OWNER_COLUMNS
 from app.schemas.attachment import AttachmentRead
 
 router = APIRouter(prefix="/api/attachments", tags=["attachments"])
@@ -52,7 +54,7 @@ def list_attachments(
 ):
     return (
         db.query(Attachment)
-        .filter(Attachment.associated_type == associated_type, Attachment.associated_id == associated_id)
+        .filter(getattr(Attachment, OWNER_COLUMNS[associated_type]) == associated_id)
         .all()
     )
 
@@ -83,8 +85,7 @@ async def upload_attachment(
         filename=file.filename or stored_name,
         storage_path=stored_name,
         content_type=file.content_type,
-        associated_type=associated_type,
-        associated_id=associated_id,
+        **{OWNER_COLUMNS[associated_type]: associated_id},
     )
     db.add(attachment)
     db.commit()
@@ -123,24 +124,5 @@ def delete_attachment(attachment_id: uuid.UUID, db: Session = Depends(get_db)):
     attachment = db.get(Attachment, attachment_id)
     if not attachment:
         raise HTTPException(404, "Attachment not found")
-    file_path = Path(settings.attachments_dir) / attachment.storage_path
-    file_path.unlink(missing_ok=True)
-    db.delete(attachment)
-    db.commit()
-
-
-def delete_attachments_for(
-    associated_type: AttachmentAssociationType, associated_id: uuid.UUID, db: Session
-) -> None:
-    """Call this from any endpoint that deletes an InstructionRecord, Assessment or
-    SubjectNote. Attachment has no FK to any of them (it's a polymorphic association), so nothing
-    cascades automatically and orphaned files would otherwise sit on disk forever.
-    """
-    attachments = (
-        db.query(Attachment)
-        .filter(Attachment.associated_type == associated_type, Attachment.associated_id == associated_id)
-        .all()
-    )
-    for attachment in attachments:
-        (Path(settings.attachments_dir) / attachment.storage_path).unlink(missing_ok=True)
+    with removing_attachment_files(db, Attachment.id == attachment_id):
         db.delete(attachment)

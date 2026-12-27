@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.attachment import delete_attachments_for
 from app.api.enrollment import complete
+from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
 from app.curriculum.completion import (
@@ -23,7 +23,7 @@ from app.curriculum.enrollments import minutes_logged
 from app.curriculum.structure import default_lesson_name
 from app.models import (
     Assessment,
-    AttachmentAssociationType,
+    Attachment,
     CourseRecord,
     Curriculum,
     Enrollment,
@@ -301,6 +301,5 @@ def update_subject_note(
 @router.delete("/subject-notes/{note_id}", status_code=204)
 def delete_subject_note(note_id: uuid.UUID, db: Session = Depends(get_db)):
     note = _note(note_id, db)
-    delete_attachments_for(AttachmentAssociationType.subject_note, note.id, db)
-    db.delete(note)
-    db.commit()
+    with removing_attachment_files(db, Attachment.subject_note_id == note.id):
+        db.delete(note)

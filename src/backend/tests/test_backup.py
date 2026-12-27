@@ -25,7 +25,9 @@ REFERENCE_TABLES = {"compliance_profiles", "compliance_requirements"}
 # Bookkeeping of the row or of this installation, not something the family entered.
 UNEXPORTED_COLUMNS = {"created_at", "updated_at"}
 UNEXPORTED_BY_TABLE = {
-    "attachments": {"storage_path"},  # the file is in the archive under its own name
+    # The file is in the archive under its own name, and the owner's key is exported as
+    # associated_type and associated_id.
+    "attachments": {"storage_path", "instruction_record_id", "assessment_id", "subject_note_id"},
     "grade_scale_bands": {"grade_scale_id"},  # nested in its scale
     "grade_category_weights": {"grade_scale_id"},
 }
@@ -170,6 +172,9 @@ def test_every_stored_value_is_exported(client, db, family_data):
                 )
 
     assert missing == []
+    (attachment,) = data["attachments"]
+    assert attachment["associated_type"] == "instruction_record"
+    assert attachment["associated_id"] == data["instruction_records"][0]["id"]
 
 
 def test_the_archive_holds_every_stored_file(client, db, family_data):
