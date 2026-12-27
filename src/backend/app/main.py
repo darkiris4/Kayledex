@@ -28,6 +28,7 @@ from app.api import (
     routine,
     school_day,
     school_year,
+    search,
     settings,
     student,
     subject,
@@ -75,6 +76,7 @@ app.include_router(archive.router)
 app.include_router(attachment.router)
 app.include_router(export.router)
 app.include_router(imports.router)
+app.include_router(search.router)
 app.include_router(admin.router)
 
 

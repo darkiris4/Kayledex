@@ -27,6 +27,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **File attachments** on activities, assignments and subject notes (photos of worksheets, scanned assignments, PDFs)
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)
 - **Today** screen with the day's routine and its progress, what is waiting in each curriculum, the last few days and the catch-up tool
+- **Search** across activities, notes, lessons, assignments and curricula, with student and date filters; `/` or Ctrl/⌘ K opens it
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
 - **Installable** on a phone or computer's home screen, once served over HTTPS (see [HTTPS and installing the app](#https-and-installing-the-app))
@@ -36,7 +37,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 
 ## Status
 
-Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, importing CSV exports, portfolio reports, merging an import into existing records, and separate accounts or roles — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
+Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: importing CSV exports, portfolio reports, merging an import into existing records, and separate accounts or roles — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
 
 ## Running it
 
