@@ -121,6 +121,11 @@ class CompleteThroughRequest(BaseModel):
     completed_date: date_type | None = None
 
 
+class LessonOrderRequest(BaseModel):
+    # The current lesson numbers, listed in the order the lessons are to take.
+    numbers: list[int]
+
+
 class ExcuseRangeRequest(BaseModel):
     from_number: int = Field(ge=1)
     to_number: int = Field(ge=1)

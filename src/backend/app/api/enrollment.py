@@ -14,10 +14,17 @@ from app.curriculum.completion import (
     outstanding_numbers,
     review_due,
 )
-from app.curriculum.enrollments import linked_lesson_numbers, minutes_logged, new_enrollment
+from app.curriculum.enrollments import (
+    linked_lesson_numbers,
+    minutes_logged,
+    add_lesson_rows,
+    new_enrollment,
+    renumber_lessons,
+)
 from app.curriculum.structure import (
     DONE_STATUSES,
     default_lesson_name,
+    lesson_keys,
     lesson_numbers,
     progress_of,
 )
@@ -44,6 +51,7 @@ from app.schemas.enrollment import (
     EnrollmentRead,
     EnrollmentUpdate,
     ExcuseRangeRequest,
+    LessonOrderRequest,
     StatusEventRead,
 )
 
@@ -93,6 +101,7 @@ def _to_read(
 def _lesson_reads(enrollment: Enrollment) -> list[EnrollmentLessonRead]:
     rows = {lesson.number: lesson for lesson in enrollment.lessons}
     progress = {row.number: row for row in enrollment.progress}
+    keys = lesson_keys(enrollment, enrollment.curriculum_id)
     result = []
     for number in lesson_numbers(enrollment):
         row = rows.get(number)
@@ -100,6 +109,7 @@ def _lesson_reads(enrollment: Enrollment) -> list[EnrollmentLessonRead]:
         result.append(
             EnrollmentLessonRead(
                 number=number,
+                key=keys[number],
                 name=row.name if row else default_lesson_name(number),
                 unit=row.unit if row else None,
                 description=row.description if row else None,
@@ -297,10 +307,28 @@ def add_lesson(
     if number in numbers:
         raise HTTPException(409, f"Lesson {number} already exists")
     data = payload.model_dump(mode="json")
-    data.update(number=number, name=payload.name or default_lesson_name(number))
+    data.update(number=number, name=payload.name or default_lesson_name(number), key=uuid.uuid4())
     enrollment.lessons.append(EnrollmentLesson(**data))
     db.commit()
     return _lesson_read(enrollment, number)
+
+
+@router.put("/{enrollment_id}/lessons/order", response_model=list[EnrollmentLessonRead])
+def order_lessons(
+    enrollment_id: uuid.UUID, payload: LessonOrderRequest, db: Session = Depends(get_db)
+):
+    enrollment = _get(enrollment_id, db)
+    numbers = lesson_numbers(enrollment)
+    if sorted(payload.numbers) != numbers:
+        raise HTTPException(409, "The lessons have changed. Reload the page and try again.")
+    # A new order is no new evidence, so a dismissed completion review stays dismissed.
+    dismissed = enrollment.review_dismissed == lesson_state(enrollment)
+    renumber_lessons(enrollment, dict(zip(payload.numbers, numbers)), db)
+    if dismissed:
+        enrollment.review_dismissed = lesson_state(enrollment)
+    db.commit()
+    db.refresh(enrollment)
+    return _lesson_reads(enrollment)
 
 
 @router.patch("/{enrollment_id}/lessons/{number}", response_model=EnrollmentLessonRead)
@@ -320,10 +348,8 @@ def update_lesson(
         if key in sent and (key != "name" or payload.name is not None)
     }
     if definition:
-        row = next((r for r in enrollment.lessons if r.number == number), None)
-        if row is None:
-            row = EnrollmentLesson(number=number, name=default_lesson_name(number))
-            enrollment.lessons.append(row)
+        add_lesson_rows(enrollment, [number])
+        row = next(r for r in enrollment.lessons if r.number == number)
         for key, value in definition.items():
             setattr(row, key, value)
 
@@ -346,8 +372,17 @@ def update_lesson(
 
 
 @router.delete("/{enrollment_id}/lessons/{number}", status_code=204)
-def delete_lesson(enrollment_id: uuid.UUID, number: int, db: Session = Depends(get_db)):
+def delete_lesson(
+    enrollment_id: uuid.UUID,
+    number: int,
+    key: uuid.UUID | None = None,
+    db: Session = Depends(get_db),
+):
+    """With a key, the lesson that has it is deleted, whatever its number is by now."""
     enrollment = _get(enrollment_id, db)
+    if key is not None:
+        keys = lesson_keys(enrollment, enrollment.curriculum_id)
+        number = next((n for n, k in keys.items() if k == key), None)
     _require_lesson(enrollment, number)
     if any(row.number == number for row in enrollment.progress) or number in linked_lesson_numbers(
         enrollment.id, db
@@ -357,12 +392,7 @@ def delete_lesson(enrollment_id: uuid.UUID, number: int, db: Session = Depends(g
         )
     # Removing a lesson from a counted structure needs a row for each of the others.
     if enrollment.lesson_count and number <= enrollment.lesson_count:
-        present = {row.number for row in enrollment.lessons}
-        for other in range(1, enrollment.lesson_count + 1):
-            if other not in present and other != number:
-                enrollment.lessons.append(
-                    EnrollmentLesson(number=other, name=default_lesson_name(other))
-                )
+        add_lesson_rows(enrollment, set(range(1, enrollment.lesson_count + 1)) - {number})
         enrollment.lesson_count = None
     for row in [r for r in enrollment.lessons if r.number == number]:
         enrollment.lessons.remove(row)

@@ -11,11 +11,15 @@ interface LessonListInputProps {
 export function LessonListInput({ value, onChange }: LessonListInputProps) {
   return (
     <div className="flex flex-col gap-2">
+      <p className="text-xs text-muted-foreground">
+        In an exported list, keep each lesson's key: it tells a moved or renamed lesson from
+        a new one. Leave it empty for a new lesson.
+      </p>
       <Textarea
         aria-label="Lesson list"
         rows={6}
         className="max-h-48 font-mono text-xs"
-        placeholder={"One lesson per line, or CSV:\nnumber,unit,name,description,estimated_minutes,assignments"}
+        placeholder={"One lesson per line, or CSV:\nnumber,unit,name,description,estimated_minutes,assignments,key"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

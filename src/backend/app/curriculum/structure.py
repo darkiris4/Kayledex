@@ -3,6 +3,7 @@ here is stored: lesson lists, counts and percentages are computed from the rows.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from datetime import date
 
@@ -31,6 +32,29 @@ def default_lesson_name(number: int) -> str:
 def lesson_numbers(structure: Curriculum | Enrollment) -> list[int]:
     counted = range(1, (structure.lesson_count or 0) + 1)
     return sorted(set(counted) | {lesson.number for lesson in structure.lessons})
+
+
+def counted_key(curriculum_id: uuid.UUID, number: int) -> uuid.UUID:
+    """The key of a lesson that only a count gives, the same in the library and in every
+    copy of it."""
+    return uuid.uuid5(curriculum_id, str(number))
+
+
+def lesson_keys(
+    structure: Curriculum | Enrollment, curriculum_id: uuid.UUID
+) -> dict[int, uuid.UUID | None]:
+    """The key of each lesson by its number. A number without a row has none when the
+    lesson that started there has a row elsewhere."""
+    rows = {lesson.number: lesson.key for lesson in structure.lessons}
+    used = set(rows.values())
+    keys: dict[int, uuid.UUID | None] = {}
+    for number in lesson_numbers(structure):
+        key = rows.get(number)
+        if key is None:
+            counted = counted_key(curriculum_id, number)
+            key = None if counted in used else counted
+        keys[number] = key
+    return keys
 
 
 @dataclass

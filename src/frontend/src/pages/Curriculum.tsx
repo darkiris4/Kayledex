@@ -22,6 +22,9 @@ import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { CurriculumProgress } from "@/components/CurriculumProgress"
 import { LessonCard } from "@/components/LessonCard"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
+import { CurriculumDropTargets } from "@/components/CurriculumDropTargets"
+import { MoveAssignmentDialog } from "@/components/MoveAssignmentDialog"
+import { DragArea } from "@/lib/drag"
 import { ScoreSheet } from "@/components/ScoreSheet"
 import { useDeleted, useOnDeleted } from "@/lib/undo"
 import { SettledNumber } from "@/components/SettledNumber"
@@ -35,6 +38,8 @@ export function Curriculum() {
   const [assignments, setAssignments] = useState<Assessment[]>([])
   const [logging, setLogging] = useState(false)
   const [scoring, setScoring] = useState(false)
+  const [moving, setMoving] = useState<Assessment | null>(null)
+  const [notice, setNotice] = useState<{ on: string; text: string } | null>(null)
 
   const reload = useCallback(() => {
     if (!activeStudent) return
@@ -77,6 +82,37 @@ export function Curriculum() {
       reload()
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Failed to save")
+    }
+  }
+
+  const others = current
+    .filter((e) => e.id !== enrollment.id)
+    .map((e) => ({
+      ...e,
+      label: [subjects.find((s) => s.id === e.subject_id)?.name, e.name]
+        .filter(Boolean)
+        .join(": "),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+
+  function moved(assignment: Assessment, target: { label: string }) {
+    const unlinked = assignment.lesson_number ? " It is no longer linked to a lesson." : ""
+    setNotice({
+      on: assignment.enrollment_id,
+      text: `Moved ${assignment.name} to ${target.label}.${unlinked}`,
+    })
+    reload()
+  }
+
+  async function drop(sourceId: string, targetId: string | null) {
+    const assignment = own.find((a) => `assignment:${a.id}` === sourceId)
+    const target = others.find((e) => `curriculum:${e.id}` === targetId)
+    if (!assignment || !target) return
+    try {
+      await api.assessments.update(assignment.id, { enrollment_id: target.id })
+      moved(assignment, target)
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed to move")
     }
   }
 
@@ -175,17 +211,28 @@ export function Curriculum() {
             />
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
+          {notice?.on === enrollment.id && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {notice.text}
+            </p>
+          )}
           {own.length === 0 ? (
             <p className="text-muted-foreground">No assignments yet.</p>
           ) : (
-            <AssignmentList
-              assignments={own}
-              subjects={subjects}
-              enrollments={current}
-              onChanged={reload}
-              withinCurriculum
-            />
+            <DragArea onDrop={drop}>
+              <AssignmentList
+                assignments={own}
+                subjects={subjects}
+                enrollments={current}
+                onChanged={reload}
+                onMove={others.length > 0 ? setMoving : undefined}
+                withinCurriculum
+              />
+              <CurriculumDropTargets
+                curricula={others.filter((e) => e.status !== "completed" && e.status !== "set_aside")}
+              />
+            </DragArea>
           )}
         </CardContent>
       </Card>
@@ -207,6 +254,15 @@ export function Curriculum() {
         onLogged={reload}
         preset={{ subjectId: enrollment.subject_id, enrollmentId: enrollment.id }}
       />
+
+      {moving && (
+        <MoveAssignmentDialog
+          assignment={moving}
+          curricula={others}
+          onClose={() => setMoving(null)}
+          onMoved={(target) => moved(moving, target)}
+        />
+      )}
 
       {scoring && (
         <ScoreSheet assignments={unscored} onSaved={reload} onClose={() => setScoring(false)} />

@@ -43,7 +43,6 @@ export async function touchDrag(
   holdMs: number,
 ) {
   await source.scrollIntoViewIfNeeded()
-  const to = "boundingBox" in target ? await centerOf(target) : target
   const from = await centerOf(source)
   const session = await page.context().newCDPSession(page)
   const touch = (type: string, x?: number, y?: number) =>
@@ -53,6 +52,8 @@ export async function touchDrag(
     })
   await touch("touchStart", from.x, from.y)
   await page.waitForTimeout(holdMs)
+  // Read after the hold, as some targets only show once something is picked up.
+  const to = "boundingBox" in target ? await centerOf(target) : target
   const steps = 12
   for (let step = 1; step <= steps; step++) {
     await touch(

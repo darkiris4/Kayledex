@@ -23,6 +23,8 @@ class LessonDefinition(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     number: int | None = Field(default=None, ge=1, le=100_000)
+    # Sent back with an edited list, it tells a moved or renamed lesson from a new one.
+    key: uuid.UUID | None = None
     name: str | None = Field(default=None, max_length=200)
     unit: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=1000)

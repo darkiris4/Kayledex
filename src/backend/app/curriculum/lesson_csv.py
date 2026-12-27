@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import csv
 import io
+import uuid
 
 from app.models import AssessmentType
 
-COLUMNS = ["number", "unit", "name", "description", "estimated_minutes", "assignments"]
+COLUMNS = ["number", "unit", "name", "description", "estimated_minutes", "assignments", "key"]
 TEMPLATE_SEPARATOR = "|"
 
 
@@ -57,6 +58,15 @@ def _whole_number(value: str, column: str, line: int) -> int | None:
     if not value.isdigit():
         raise LessonListError(f"Line {line}: {column} must be a whole number")
     return int(value)
+
+
+def _key(value: str, line: int) -> str | None:
+    if not value:
+        return None
+    try:
+        return str(uuid.UUID(value))
+    except ValueError:
+        raise LessonListError(f"Line {line}: key is not one from an exported list") from None
 
 
 def _is_header(cells: list[str]) -> bool:
@@ -112,6 +122,7 @@ def read_lessons(text: str) -> list[dict]:
                     record.get("estimated_minutes", ""), "estimated_minutes", line
                 ),
                 "assignment_templates": templates or None,
+                "key": _key(record.get("key", ""), line),
             }
         )
     return sorted(lessons, key=lambda lesson: lesson["number"])

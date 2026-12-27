@@ -6,15 +6,15 @@ import {
   type Lesson,
   type Subject,
 } from "@/lib/api"
-import { LESSON_STATUS_LABELS } from "@/lib/enrollments"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { BulkLessonsDialog } from "@/components/BulkLessonsDialog"
 import { LessonDialog } from "@/components/LessonDialog"
-import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
+import { LessonRow } from "@/components/LessonRow"
+import { DragArea } from "@/lib/drag"
+import { deleteNow, deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 // Longer lesson lists start closed.
 const OPEN_LIST_LIMIT = 12
@@ -52,7 +52,7 @@ export function LessonCard({
   }, [reloadLessons])
 
   const deleted = useDeleted()
-  const lessonKey = (lesson: Lesson) => `lesson:${enrollment.id}:${lesson.number}`
+  const lessonKey = (lesson: Lesson) => `lesson:${enrollment.id}:${lesson.key}`
   useOnDeleted(onChanged)
 
   async function run(action: () => Promise<unknown>) {
@@ -73,11 +73,30 @@ export function LessonCard({
     )
   }
 
+  const shown = lessons.filter((l) => !deleted(lessonKey(l)))
+  const [ordering, setOrdering] = useState(false)
+
+  // Puts a lesson where another one is, shifting those between.
+  async function moveLesson(number: number, to: number) {
+    const numbers = shown.map((l) => l.number)
+    const from = numbers.indexOf(number)
+    const at = numbers.indexOf(to)
+    if (ordering || from < 0 || at < 0 || from === at) return
+    numbers.splice(at, 0, ...numbers.splice(from, 1))
+    setOrdering(true)
+    // The new order names every lesson left, so a held deletion goes first.
+    await Promise.all(
+      lessons.filter((l) => deleted(lessonKey(l))).map((l) => deleteNow(lessonKey(l))),
+    )
+    await run(async () => setLessons(await api.enrollments.orderLessons(enrollment.id, numbers)))
+    setOrdering(false)
+  }
+
   function deleteLesson(lesson: Lesson) {
     deleteWithUndo({
       key: lessonKey(lesson),
       message: `Deleted ${lesson.name}`,
-      remove: () => api.enrollments.deleteLesson(enrollment.id, lesson.number),
+      remove: () => api.enrollments.deleteLesson(enrollment.id, lesson),
       reusableKey: true,
     })
   }
@@ -112,53 +131,46 @@ export function LessonCard({
           </Button>
         )}
         {listOpen && lessons.length > 0 && (
-          <ul className="flex flex-col divide-y">
-            {lessons.filter((l) => !deleted(lessonKey(l))).map((lesson) => {
-              const done = lesson.status === "completed" || lesson.status === "mastered"
-              return (
-                <li
-                  key={lesson.number}
-                  className="flex items-center gap-2 pointer-coarse:gap-4 text-sm"
-                >
-                  <Checkbox
-                    aria-label={`Lesson ${lesson.number} completed`}
-                    checked={done}
-                    onCheckedChange={() => toggleLesson(lesson)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setEditing(lesson)}
-                    className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded-md px-1 text-left hover:bg-muted"
-                  >
-                    <span className={done ? "text-muted-foreground line-through" : ""}>
-                      {lesson.number}. {lesson.name}
-                    </span>
-                    {lesson.status !== "not_started" && (
-                      <span className="text-xs text-muted-foreground">
-                        ({LESSON_STATUS_LABELS[lesson.status].toLowerCase()}
-                        {lesson.completed_date ? ` ${lesson.completed_date}` : ""})
-                      </span>
-                    )}
-                  </button>
-                  <ActionMenu
-                    label={`Actions for ${lesson.name}`}
-                    actions={[
-                      { label: "Edit", onSelect: () => setEditing(lesson) },
-                      ...(lesson.assignment_templates ?? []).map((template) => ({
-                        label: `Add assignment: ${template.name}`,
-                        onSelect: () => setAssessing({ lessonNumber: lesson.number, template }),
-                      })),
-                      {
-                        label: "Delete",
-                        onSelect: () => deleteLesson(lesson),
-                        destructive: true,
-                      },
-                    ]}
-                  />
-                </li>
-              )
-            })}
-          </ul>
+          <DragArea
+            onDrop={(sourceId, targetId) => {
+              if (targetId) moveLesson(Number(sourceId.split(":")[1]), Number(targetId.split(":")[1]))
+            }}
+          >
+            <ul className="flex flex-col divide-y">
+              {shown.map((lesson, index) => (
+                <LessonRow
+                  key={lesson.key ?? lesson.number}
+                  lesson={lesson}
+                  onToggle={() => toggleLesson(lesson)}
+                  onOpen={() => setEditing(lesson)}
+                  actions={[
+                    { label: "Edit", onSelect: () => setEditing(lesson) },
+                    ...(index > 0
+                      ? [
+                          {
+                            label: "Move up",
+                            onSelect: () => moveLesson(lesson.number, shown[index - 1].number),
+                          },
+                        ]
+                      : []),
+                    ...(index < shown.length - 1
+                      ? [
+                          {
+                            label: "Move down",
+                            onSelect: () => moveLesson(lesson.number, shown[index + 1].number),
+                          },
+                        ]
+                      : []),
+                    ...(lesson.assignment_templates ?? []).map((template) => ({
+                      label: `Add assignment: ${template.name}`,
+                      onSelect: () => setAssessing({ lessonNumber: lesson.number, template }),
+                    })),
+                    { label: "Delete", onSelect: () => deleteLesson(lesson), destructive: true },
+                  ]}
+                />
+              ))}
+            </ul>
+          </DragArea>
         )}
         {editing && (
           <LessonDialog

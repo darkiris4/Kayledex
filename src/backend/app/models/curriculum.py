@@ -3,7 +3,7 @@ from __future__ import annotations
 import enum
 import uuid
 
-from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
@@ -38,6 +38,9 @@ class LessonMixin:
     """The definition of one numbered lesson."""
 
     number: Mapped[int] = mapped_column(Integer)
+    # Which lesson this is, whatever number it has. An enrollment's copy of a library
+    # lesson has the same key.
+    key: Mapped[uuid.UUID] = mapped_column(Uuid, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200))
     unit: Mapped[str | None] = mapped_column(String(200), default=None)
     description: Mapped[str | None] = mapped_column(String(1000), default=None)
@@ -66,6 +69,7 @@ class CurriculumLesson(Base, UUIDPKMixin, TimestampMixin, LessonMixin):
     __tablename__ = "curriculum_lessons"
     __table_args__ = (
         UniqueConstraint("curriculum_id", "number", name="uq_curriculum_lesson_number"),
+        UniqueConstraint("curriculum_id", "key", name="uq_curriculum_lesson_key"),
     )
 
     curriculum_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("curricula.id"))

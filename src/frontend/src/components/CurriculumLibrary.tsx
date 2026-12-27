@@ -79,7 +79,7 @@ function EditCurriculumDialog({
         window.confirm(
           `Also apply this change to the copy being used by ${copies
             .map((c) => c.student_name)
-            .join(", ")}? Progress stays with each lesson number.`,
+            .join(", ")}? The copy takes the library's order, and progress stays with its lesson.`,
         )
       ) {
         await api.curricula.apply(
