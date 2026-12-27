@@ -90,6 +90,17 @@ export function Calendar() {
     reloadSchoolDays()
   }, [reloadSchoolDays])
 
+  // Days selected for one student are never marked, or shown, for another.
+  const [shownStudent, setShownStudent] = useState(activeStudent?.id)
+  if (shownStudent !== activeStudent?.id) {
+    setShownStudent(activeStudent?.id)
+    selection.clear()
+    setMarking(false)
+    setNotice("")
+    setSchoolYears([])
+    setSchoolDays([])
+  }
+
   function changeMonth(next: Date) {
     selection.clear()
     setNotice("")
@@ -112,11 +123,17 @@ export function Calendar() {
 
   async function markDays(status: SchoolDayStatus) {
     if (!activeStudent || !selection.range) return
-    const result = await api.schoolDays.markRange({
-      student_id: activeStudent.id,
-      ...selection.range,
-      status,
-    })
+    let result
+    try {
+      result = await api.schoolDays.markRange({
+        student_id: activeStudent.id,
+        ...selection.range,
+        status,
+      })
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Failed to mark the days")
+      return
+    }
     const days = result.marked_count === 1 ? "1 day" : `${result.marked_count} days`
     const outside = result.outside_count
       ? ` ${result.outside_count} outside a school year left alone.`
@@ -286,7 +303,7 @@ export function Calendar() {
               }
             >
               <DayDetail
-                key={shownDate}
+                key={`${activeStudent.id}:${shownDate}`}
                 date={shownDate}
                 studentId={activeStudent.id}
                 familyId={activeStudent.family_id}
