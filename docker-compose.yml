@@ -23,6 +23,7 @@ services:
       ATTACHMENTS_DIR: ${ATTACHMENTS_DIR}
       TZ: ${TZ:-UTC}
       ALLOW_FACTORY_RESET: ${ALLOW_FACTORY_RESET:-false}
+      IMPORT_MAX_MB: ${IMPORT_MAX_MB:-512}
     ports:
       - "${APP_PORT}:8080"
     volumes:

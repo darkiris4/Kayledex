@@ -24,6 +24,7 @@ import { ActionMenu } from "@/components/ActionMenu"
 import { DeleteEverythingCard } from "@/components/DeleteEverythingCard"
 import { PastActivitiesCard } from "@/components/PastActivitiesCard"
 import { HoursPerCreditCard } from "@/components/HoursPerCreditCard"
+import { ImportCard } from "@/components/ImportCard"
 import { SignInCards } from "@/components/SignInCards"
 import { ReportingPeriodsCard } from "@/components/ReportingPeriodsCard"
 import { BackToSettings } from "@/pages/SettingsHome"
@@ -97,7 +98,7 @@ export function Settings() {
 function SettingsSection({ section, title }: { section: SettingsSectionId; title: string }) {
   const { theme, toggleTheme, accent, setAccent, background, setBackground } = useTheme()
   const [editingScale, setEditingScale] = useState<GradeScale | null>(null)
-  const { activeStudent, students, loading: studentsLoading } = useStudents()
+  const { activeStudent, students, reload } = useStudents()
   const [family, setFamily] = useState<Family | null>(null)
   const [settings, setSettings] = useState<SettingsType | null>(null)
   const [schoolYear, setSchoolYear] = useState<SchoolYear | null>(null)
@@ -275,7 +276,8 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
     }
   }
 
-  if (studentsLoading || students.length === 0) return null
+  // A reload of the students keeps the screen, so that what it says is not lost.
+  if (students.length === 0) return null
 
   if (!activeStudent || !family || !settings) return null
 
@@ -756,6 +758,8 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
           </CardContent>
         </Card>
       )}
+
+      {section === "data" && <ImportCard onImported={reload} />}
 
       {section === "calendar-colors" && (
         <Card>

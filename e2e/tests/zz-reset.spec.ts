@@ -3,6 +3,8 @@ import { expect, input, openSettings, test } from "./helpers"
 // Runs after every other file, since it erases the installation they build up.
 test("everything is erased only after the word is typed, with a backup first", async ({ page }) => {
   await page.goto("/")
+  const [student] = await (await page.request.get("/api/students")).json()
+  const backup = await (await page.request.get(`/api/export/backup?family_id=${student.family_id}`)).body()
   await openSettings(page)
   await page.getByRole("main").getByRole("link", { name: "Delete everything" }).click()
   await page.getByRole("main").getByRole("button", { name: "Delete Everything" }).click()
@@ -26,4 +28,17 @@ test("everything is erased only after the word is typed, with a backup first", a
   await input(page, "School Year Ends").fill("2030-06-01")
   await expect(page.getByText("The school year has to end after it starts.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled()
+
+  // A new installation can start from an export instead.
+  await page.getByRole("button", { name: "Back" }).click()
+  await page.getByRole("button", { name: "Import from an export" }).click()
+  await page.getByLabel("A family's export from Kayledex").setInputFiles({
+    name: "homeschool-backup.zip",
+    mimeType: "application/zip",
+    buffer: backup,
+  })
+  await page.getByRole("button", { name: "Import this family" }).click()
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible()
+  const students = await (await page.request.get("/api/students")).json()
+  expect(students.map((s: { name: string }) => s.name)).toContain(student.name)
 })

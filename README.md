@@ -36,7 +36,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 
 ## Status
 
-Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, re-importing a JSON/CSV export back into the app, portfolio reports, and separate accounts or roles — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
+Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, importing CSV exports, portfolio reports, merging an import into existing records, and separate accounts or roles — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
 
 ## Running it
 
@@ -141,6 +141,8 @@ The installed app keeps its own pages so that it opens quickly, but keeps no rec
 ## Backup & Restore
 
 **From the app (Settings → Backup and export)**: a per-family "Full Backup" ZIP (structured data plus attachments, student photos, the report logo and archived reports), or data-only JSON/CSV if you don't need the files.
+
+**Importing a family's export** (Settings → Backup and export, or the first screen of a new installation) adds the family of a full backup ZIP, or of a JSON export without its files, to an installation. It is always added as a new family, with new ids: nothing already there is changed or merged. The file is checked and described before anything is stored, and a damaged or altered one adds nothing. State requirements are matched by profile version and wording, and any the installation lacks are named. Sign-in settings are not part of an export. Exports from 0.1 cannot be imported. The largest file is 512 MB (`IMPORT_MAX_MB` in `.env`); a reverse proxy may have a limit of its own.
 
 **Whole-server backup** (every family, via `pg_dump` — recommended for actual disaster recovery):
 
