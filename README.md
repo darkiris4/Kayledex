@@ -29,6 +29,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Today** screen with the day's routine and its progress, what is waiting in each curriculum, the last few days and the catch-up tool
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
+- **Installable** on a phone or computer's home screen, once served over HTTPS (see [HTTPS and installing the app](#https-and-installing-the-app))
 - **Optional sign-in**: one shared password for the whole app, off unless turned on (see [Sign-in](#sign-in))
 - **Data export and backup** — a one-click full backup (ZIP: every record plus attachments, student photos, the report logo and archived reports) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)
 - Runs entirely offline: no cloud account, no external APIs, no telemetry — your data stays in your own PostgreSQL database
@@ -107,6 +108,35 @@ docker compose exec app python -m app.password set   # or asks for a new passwor
 The password is kept as an scrypt hash. It is part of a whole-server backup, so restoring one brings back the password of that time, and it is not part of a family's export. **Delete everything** leaves it in place.
 
 **Dashboard tiles** cannot sign in. Settings → Sign-in makes a read-only token that reads `GET /api/dashboard/learning` and nothing else; the tile sends it as `Authorization: Bearer <token>`. The token is shown once, can be replaced or removed there, and goes when sign-in is turned off. A proxy login also uses the `Authorization` header, so a tile behind one needs to reach the app without it.
+
+## HTTPS and installing the app
+
+The app itself serves plain HTTP. Put HTTPS in front of it to protect what is sent, to use the camera document scanner (browsers only open the camera to secure pages) and to install the app. Any of these works:
+
+**Caddy with its own certificate authority**, for a name that only the home network knows:
+
+```
+kayledex.home.arpa {
+    tls internal
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+Point the name at the server in the router's DNS. Then install Caddy's root certificate (`pki/authorities/local/root.crt` in Caddy's data directory) on each device and trust it; on iOS that also needs turning on under Settings → General → About → Certificate Trust Settings.
+
+**Caddy with a public certificate**, for a domain you own: replace `tls internal` with the [DNS challenge](https://caddyserver.com/docs/automatic-https#dns-challenge) of your DNS provider, which needs no port open to the internet. Devices trust the certificate without any setup.
+
+**Tailscale**, if the devices are on a tailnet with HTTPS certificates enabled: `tailscale serve --bg 8080` serves the app at `https://<machine>.<tailnet>.ts.net`.
+
+An nginx example is under [Sign-in](#a-login-at-a-reverse-proxy); leave out the two `auth_basic` lines for HTTPS alone. A proxy should send `X-Forwarded-Proto` (Caddy and Tailscale do), so that the sign-in cookies are marked secure.
+
+**Installing**, from the HTTPS address:
+
+- Android (Chrome): menu → **Add to Home screen** → **Install**.
+- iPhone and iPad (Safari): Share → **Add to Home Screen**.
+- Desktop (Chrome or Edge): the install icon in the address bar.
+
+The installed app keeps its own pages so that it opens quickly, but keeps no records and needs the server for everything: away from the home network (or the tailnet) it opens and says that it cannot load. Nothing can be logged offline.
 
 ## Backup & Restore
 
