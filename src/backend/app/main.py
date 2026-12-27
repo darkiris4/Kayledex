@@ -27,6 +27,7 @@ from app.api import (
     subject,
 )
 from app.core.config import settings as app_config
+from app.core.files import static_file
 
 app = FastAPI(title="Homeschool Recordkeeping Platform")
 
@@ -80,7 +81,4 @@ if STATIC_DIR.exists():
 
     @app.get("/{full_path:path}")
     def serve_frontend(full_path: str) -> FileResponse:
-        candidate = STATIC_DIR / full_path
-        if full_path and candidate.is_file():
-            return FileResponse(candidate)
-        return FileResponse(STATIC_DIR / "index.html")
+        return FileResponse(static_file(STATIC_DIR, full_path) or STATIC_DIR / "index.html")
