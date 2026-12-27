@@ -416,7 +416,7 @@ export interface Attachment {
   associated_id: string
 }
 
-export class ApiError extends Error {
+class ApiError extends Error {
   status: number
 
   constructor(status: number, message: string) {
