@@ -183,3 +183,22 @@ test("the transcript lists the official records and can be archived", async ({
   ).toBeVisible()
   await snapshot(page, testInfo, "reports-transcript")
 })
+
+test("a graduation plan fills from the official records", async ({ page }, testInfo) => {
+  await page.goto("/")
+  await openSection(page, "Records")
+  await page.getByRole("link", { name: "Graduation" }).click()
+  await page.getByRole("button", { name: "+ Add Category" }).click()
+  const dialog = page.getByRole("dialog", { name: "New Category" })
+  await dialog.getByLabel("Name").fill("Mathematics")
+  await dialog.getByLabel("Credits required").fill("3")
+  await dialog.getByRole("checkbox", { name: "Mathematics" }).click()
+  await snapshot(page, testInfo, "category-dialog")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+
+  const category = page.getByRole("region", { name: "Mathematics" })
+  await expect(category.getByText("1 of 3 credits earned · 2 credits remaining")).toBeVisible()
+  await expect(category.getByText(`${COURSE} · 1 credit · Freshman year`)).toBeVisible()
+  await snapshot(page, testInfo, "graduation-plan")
+})

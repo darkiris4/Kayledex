@@ -18,6 +18,7 @@ from app.api import (
     export,
     family,
     grade_scale,
+    graduation,
     instruction_record,
     quick_log,
     reporting_period,
@@ -58,6 +59,7 @@ app.include_router(curriculum.router)
 app.include_router(enrollment.router)
 app.include_router(course_record.router)
 app.include_router(grade_scale.router)
+app.include_router(graduation.router)
 app.include_router(settings.router)
 app.include_router(assessment.router)
 app.include_router(compliance.router)

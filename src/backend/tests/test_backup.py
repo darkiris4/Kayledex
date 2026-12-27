@@ -93,6 +93,14 @@ def family_data(client, db):
         start_date="2026-08-01",
         end_date="2026-12-31",
     )
+    post(
+        client,
+        "/api/graduation-plan/categories",
+        student_id=student["id"],
+        name="Math",
+        credits=3,
+        subject_ids=[subject["id"]],
+    )
     post(client, "/api/subject-notes", enrollment_id=enrollment["id"], text="Note")
 
     record = post(
