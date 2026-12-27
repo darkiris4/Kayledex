@@ -11,6 +11,7 @@ import {
 import {
   addMonths,
   endOfMonth,
+  formatDay,
   fromDateString,
   startOfMonth,
   toDateString,
@@ -19,16 +20,17 @@ import {
   SCHOOL_DAY_STATUSES,
   STATUS_LABELS,
   getStatusColor,
-  hexToRgba,
 } from "@/lib/schoolDayStatus"
-import { formatMinutes } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DayDetailDialog } from "@/components/DayDetailDialog"
+import { DayCell } from "@/components/DayCell"
+import { DayDetail } from "@/components/DayDetail"
 import { CatchUpDialog } from "@/components/CatchUpDialog"
 import { AxolotlBanner } from "@/components/AxolotlBanner"
 import { MarkDaysBar } from "@/components/MarkDaysBar"
+import { DragArea } from "@/lib/drag"
+import { useMediaQuery } from "@/lib/useMediaQuery"
 import { useRangeSelect } from "@/lib/useRangeSelect"
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -46,7 +48,10 @@ export function Calendar() {
   const [settings, setSettings] = useState<SettingsType | null>(null)
   // While marking days, taps pick the ends of a run instead of opening a day.
   const [marking, setMarking] = useState(false)
-  const [marked, setMarked] = useState("")
+  // What the last change to several days, or to an activity's day, did.
+  const [notice, setNotice] = useState("")
+  // Wide screens show the chosen day beside the month; narrow ones open it over it.
+  const wide = useMediaQuery("(min-width: 64rem)")
   const selection = useRangeSelect(marking, setSelectedDate)
 
   useEffect(() => {
@@ -85,24 +90,55 @@ export function Calendar() {
     reloadSchoolDays()
   }, [reloadSchoolDays])
 
+  // Days selected for one student are never marked, or shown, for another.
+  const [shownStudent, setShownStudent] = useState(activeStudent?.id)
+  if (shownStudent !== activeStudent?.id) {
+    setShownStudent(activeStudent?.id)
+    selection.clear()
+    setMarking(false)
+    setNotice("")
+    setSchoolYears([])
+    setSchoolDays([])
+  }
+
   function changeMonth(next: Date) {
     selection.clear()
-    setMarked("")
+    setNotice("")
+    setSelectedDate(null)
     setMonth(next)
+  }
+
+  // An activity from the day panel, dropped on a day of the month.
+  async function moveActivity(sourceId: string, targetId: string | null) {
+    const to = targetId?.split(":")[1]
+    if (!to || to === shownDate) return
+    try {
+      await api.instructionRecords.update(sourceId.split(":")[1], { date: to })
+      setNotice(`Moved to ${formatDay(to)}.`)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Failed to move")
+    }
+    reloadSchoolDays()
   }
 
   async function markDays(status: SchoolDayStatus) {
     if (!activeStudent || !selection.range) return
-    const result = await api.schoolDays.markRange({
-      student_id: activeStudent.id,
-      ...selection.range,
-      status,
-    })
+    let result
+    try {
+      result = await api.schoolDays.markRange({
+        student_id: activeStudent.id,
+        ...selection.range,
+        status,
+      })
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Failed to mark the days")
+      return
+    }
     const days = result.marked_count === 1 ? "1 day" : `${result.marked_count} days`
     const outside = result.outside_count
       ? ` ${result.outside_count} outside a school year left alone.`
       : ""
-    setMarked(`Marked ${days} as ${STATUS_LABELS[status]}.${outside}`)
+    setNotice(`Marked ${days} as ${STATUS_LABELS[status]}.${outside}`)
     selection.clear()
     setMarking(false)
     reloadSchoolDays()
@@ -116,8 +152,10 @@ export function Calendar() {
   ]
 
   const schoolDayByDate = new Map(schoolDays.map((d) => [d.date, d]))
-  const selectedSchoolDay = selectedDate ? schoolDayByDate.get(selectedDate) : undefined
   const isCurrentMonth = toDateString(monthStart) === toDateString(startOfMonth(new Date()))
+  // The panel starts on today.
+  const shownDate = selectedDate ?? (wide && isCurrentMonth ? toDateString(new Date()) : null)
+  const shownSchoolDay = shownDate ? schoolDayByDate.get(shownDate) : undefined
 
   if (!activeStudent) return null
 
@@ -153,7 +191,7 @@ export function Calendar() {
             aria-pressed={marking}
             onClick={() => {
               selection.clear()
-              setMarked("")
+              setNotice("")
               setMarking(!marking)
             }}
           >
@@ -177,128 +215,108 @@ export function Calendar() {
         </p>
       )}
       <p role="status" className="text-sm empty:hidden">
-        {marked}
+        {notice}
       </p>
 
-      {!activeSchoolYear ? (
-        <p className="text-muted-foreground">No school year covers this month.</p>
-      ) : (
-        <Card>
-          <CardContent className="pt-4">
-            <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
-              {WEEKDAY_LABELS.map((label) => (
-                <div key={label}>{label}</div>
-              ))}
-            </div>
-            <div className={`mt-1 grid grid-cols-7 gap-1 ${marking ? "touch-none" : ""}`}>
-              {cells.map((date, i) => {
-                if (!date) return <div key={`blank-${i}`} />
-                const dateStr = toDateString(date)
-                const schoolDay = schoolDayByDate.get(dateStr)
-                const color = schoolDay ? getStatusColor(schoolDay.status, colorOverrides) : null
-                return (
-                  <button
-                    key={dateStr}
-                    type="button"
-                    data-date={dateStr}
-                    aria-pressed={selection.isSelected(dateStr) || undefined}
-                    onPointerDown={(e) => selection.onPointerDown(dateStr, e)}
-                    onClick={(e) => {
-                      setMarked("")
-                      selection.onClick(dateStr, e.shiftKey)
-                    }}
-                    onKeyDown={(e) => selection.onKeyDown(dateStr, e)}
-                    onContextMenu={(e) => e.preventDefault()}
-                    style={color ? { backgroundColor: hexToRgba(color, 0.15) } : undefined}
-                    className={`relative flex h-14 select-none flex-col items-center justify-center gap-1 rounded-md border text-sm [-webkit-touch-callout:none] ${
-                      selection.isSelected(dateStr)
-                        ? "border-primary ring-2 ring-primary"
-                        : "border-transparent hover:border-border"
-                    } ${!color ? "hover:bg-muted" : ""}`}
-                  >
-                    {schoolDay?.has_assessment && (
-                      <span
-                        title="Assignment done"
-                        className="absolute right-1 top-1 text-xs leading-none"
-                      >
-                        📝
-                      </span>
-                    )}
-                    {schoolDay?.has_lesson_completed && (
-                      <span
-                        title="Lesson completed"
-                        className="absolute left-1 top-1 text-xs leading-none"
-                      >
-                        ✅
-                      </span>
-                    )}
-                    <span>{date.getDate()}</span>
-                    {schoolDay &&
-                      (schoolDay.total_minutes > 0 ? (
-                        <span
-                          style={{ backgroundColor: color ?? undefined }}
-                          className="rounded px-1 text-[10px] font-medium text-white"
-                        >
-                          {formatMinutes(schoolDay.total_minutes)}
-                        </span>
-                      ) : (
-                        <span
-                          style={{ backgroundColor: color ?? undefined }}
-                          className="h-2.5 w-2.5 rounded-full"
+      <DragArea onDrop={moveActivity}>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {!activeSchoolYear ? (
+              <p className="text-muted-foreground">No school year covers this month.</p>
+            ) : (
+              <Card>
+                <CardContent className="pt-4">
+                  <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
+                    {WEEKDAY_LABELS.map((label) => (
+                      <div key={label}>{label}</div>
+                    ))}
+                  </div>
+                  <div className={`mt-1 grid grid-cols-7 gap-1 ${marking ? "touch-none" : ""}`}>
+                    {cells.map((date, i) => {
+                      if (!date) return <div key={`blank-${i}`} />
+                      const dateStr = toDateString(date)
+                      const schoolDay = schoolDayByDate.get(dateStr)
+                      const color = schoolDay ? getStatusColor(schoolDay.status, colorOverrides) : null
+                      return (
+                        <DayCell
+                          key={dateStr}
+                          date={dateStr}
+                          schoolDay={schoolDay}
+                          statusColor={color}
+                          selected={selection.isSelected(dateStr)}
+                          shown={wide && dateStr === shownDate}
+                          onPointerDown={(e) => selection.onPointerDown(dateStr, e)}
+                          onClick={(e) => {
+                            setNotice("")
+                            selection.onClick(dateStr, e.shiftKey)
+                          }}
+                          onKeyDown={(e) => selection.onKeyDown(dateStr, e)}
+                          onContextMenu={(e) => e.preventDefault()}
                         />
-                      ))}
-                  </button>
-                )
-              })}
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {selection.range && activeSchoolYear && (
+              <MarkDaysBar
+                range={selection.range}
+                schoolDays={schoolDays}
+                colors={colorOverrides}
+                onMark={markDays}
+                onCancel={selection.clear}
+              />
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              {SCHOOL_DAY_STATUSES.map((status) => (
+                <span key={status} className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: getStatusColor(status, colorOverrides) }}
+                  />
+                  {STATUS_LABELS[status]}
+                </span>
+              ))}
+              <span className="flex items-center gap-1.5">
+                <span className="text-xs leading-none">📝</span>
+                Assignment done
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-xs leading-none">✅</span>
+                Lesson completed
+              </span>
             </div>
-          </CardContent>
-        </Card>
-      )}
 
-      {selection.range && activeSchoolYear && (
-        <MarkDaysBar
-          range={selection.range}
-          schoolDays={schoolDays}
-          colors={colorOverrides}
-          onMark={markDays}
-          onCancel={selection.clear}
-        />
-      )}
+            <AxolotlBanner schoolDays={schoolDays} isCurrentMonth={isCurrentMonth} />
+          </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-        {SCHOOL_DAY_STATUSES.map((status) => (
-          <span key={status} className="flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: getStatusColor(status, colorOverrides) }}
-            />
-            {STATUS_LABELS[status]}
-          </span>
-        ))}
-        <span className="flex items-center gap-1.5">
-          <span className="text-xs leading-none">📝</span>
-          Assignment done
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="text-xs leading-none">✅</span>
-          Lesson completed
-        </span>
-      </div>
-
-      <AxolotlBanner schoolDays={schoolDays} isCurrentMonth={isCurrentMonth} />
-
-      {selectedDate && activeSchoolYear && (
-        <DayDetailDialog
-          date={selectedDate}
-          studentId={activeStudent.id}
-          familyId={activeStudent.family_id}
-          schoolYearId={activeSchoolYear.id}
-          schoolDay={selectedSchoolDay}
-          open={selectedDate !== null}
-          onOpenChange={(open) => !open && setSelectedDate(null)}
-          onChanged={reloadSchoolDays}
-        />
-      )}
+          {wide && !shownDate && activeSchoolYear && (
+            <p className="w-80 shrink-0 text-sm text-muted-foreground">Choose a day to see it.</p>
+          )}
+          {shownDate && activeSchoolYear && (
+            <div
+              className={
+                wide ? "sticky top-4 max-h-[calc(100dvh-2rem)] w-80 shrink-0 overflow-y-auto p-px" : ""
+              }
+            >
+              <DayDetail
+                key={`${activeStudent.id}:${shownDate}`}
+                date={shownDate}
+                studentId={activeStudent.id}
+                familyId={activeStudent.family_id}
+                schoolYearId={activeSchoolYear.id}
+                schoolDay={shownSchoolDay}
+                panel={wide}
+                onClose={() => setSelectedDate(null)}
+                onChanged={reloadSchoolDays}
+              />
+            </div>
+          )}
+        </div>
+      </DragArea>
     </div>
   )
 }

@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test"
 import {
   choose,
   chooseField,
+  closeDay,
+  dayDetail,
   daysFromToday,
   expect,
   input,
@@ -401,15 +403,14 @@ test("a day on the calendar opens its details", async ({ page }) => {
     .getByRole("main")
     .getByRole("button", { name: new RegExp(`(^|\\D)${today}(\\D|$)`) })
     .click()
-  const dialog = page.getByRole("dialog")
+  const dialog = dayDetail(page, daysFromToday(0))
   await expect(dialog.getByText(ACTIVITY)).toBeVisible()
 
   page.once("dialog", (confirm) => confirm.dismiss())
   await rowAction(page, ACTIVITY, "Remove")
   await expect(dialog.getByText(ACTIVITY)).toBeVisible()
 
-  await dialog.getByRole("button", { name: "Close" }).click()
-  await expect(dialog).toBeHidden()
+  await closeDay(page, daysFromToday(0))
 })
 
 test("an activity is logged against a curriculum and lesson", async ({ page }) => {
@@ -447,7 +448,7 @@ test("an old activity is edited from the calendar and linked", async ({ page }) 
     .getByRole("main")
     .getByRole("button", { name: new RegExp(`(^|\\D)${today}(\\D|$)`) })
     .click()
-  const dialog = page.getByRole("dialog")
+  const dialog = dayDetail(page, daysFromToday(0))
   await expect(dialog.getByText("Fact Drills · Lesson 13")).toBeVisible()
 
   await rowAction(page, ACTIVITY, "Edit")
@@ -456,7 +457,9 @@ test("an old activity is edited from the calendar and linked", async ({ page }) 
   await choose(page, edit.getByRole("combobox", { name: "Curriculum" }), CURRICULUM)
   await edit.getByRole("button", { name: "Save" }).click()
   await expect(edit).toBeHidden()
-  await expect(dialog.getByText(CURRICULUM, { exact: true })).toBeVisible()
+  await expect(
+    dialog.getByRole("listitem").filter({ hasText: ACTIVITY }).getByText(CURRICULUM, { exact: true }),
+  ).toBeVisible()
 })
 
 test("past activities are previewed before they are linked", async ({ page }) => {

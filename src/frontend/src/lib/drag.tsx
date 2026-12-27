@@ -130,8 +130,9 @@ export function DragArea({ onDrop, children }: DragAreaProps) {
 // Something that can be picked up. On touch screens it lifts after a press and hold, so
 // that swiping over it still scrolls the page.
 export function useDragSource(id: string, label: string) {
-  const { ref, isDragging } = useDraggable({ id, data: { label } })
-  return { ref, isDragging }
+  // With `handleRef` set on an element, only that element picks the source up.
+  const { ref, handleRef, isDragging } = useDraggable({ id, data: { label } })
+  return { ref, handleRef, isDragging }
 }
 
 export function useDropTarget(id: string, label: string, disabled = false) {

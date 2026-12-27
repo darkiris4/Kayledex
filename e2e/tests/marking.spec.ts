@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { mouseDrag, touchDrag, touchDragTo } from "./drag"
-import { daysFromToday, expect, openSection, test } from "./helpers"
+import { closeDay, dayDetail, daysFromToday, expect, openSection, test } from "./helpers"
 
 test.describe.configure({ mode: "serial" })
 
@@ -29,9 +29,9 @@ async function mark(page: Page, status: string, count: number) {
 
 async function expectStatus(page: Page, day: number, status: string) {
   await cell(page, day).click()
-  await expect(dialog(page).getByRole("combobox", { name: "Day status" })).toHaveText(status)
-  await dialog(page).getByRole("button", { name: "Close" }).click()
-  await expect(dialog(page)).toBeHidden()
+  const detail = dayDetail(page, date(day))
+  await expect(detail.getByRole("combobox", { name: "Day status" })).toHaveText(status)
+  await closeDay(page, date(day))
 }
 
 test("dragging across days marks them at once", async ({ page, isMobile }) => {
@@ -112,7 +112,7 @@ test("an activity moves to another date with its notes", async ({ page }) => {
   await open(page)
 
   await cell(page, 23).click()
-  await dialog(page).getByRole("button", { name: "+ Log Activity" }).click()
+  await dayDetail(page, date(23)).getByRole("button", { name: "+ Log Activity" }).click()
   const log = page.getByRole("dialog", { name: /^Log School/ })
   await log.getByRole("combobox", { name: "Subject" }).click()
   await page.getByRole("option", { name: "Fine Arts", exact: true }).click()
@@ -128,10 +128,38 @@ test("an activity moves to another date with its notes", async ({ page }) => {
   await move.getByRole("button", { name: "Move", exact: true }).click()
   await expect(move).toBeHidden()
   await expect(page.getByText("Watercolours")).toHaveCount(0)
-  await page.keyboard.press("Escape")
+  await closeDay(page, date(23))
 
   await cell(page, 24).click()
   await page.getByRole("button", { name: "Actions for Watercolours" }).click()
   await page.getByRole("menuitem", { name: "Edit" }).click()
   await expect(page.getByLabel("Notes")).toHaveValue("Painted the garden")
+})
+
+test("an activity is dragged from the day panel to another day", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the panel is beside the month on wide screens only")
+  await open(page)
+
+  await cell(page, 24).click()
+  await mouseDrag(page, page.getByRole("button", { name: "Drag Watercolours" }), cell(page, 25))
+  await expect(page.getByRole("status").filter({ hasText: "Moved to" })).toBeVisible()
+  await expect(dayDetail(page, date(24)).getByText("Watercolours")).toHaveCount(0)
+
+  await cell(page, 25).click()
+  const panel = dayDetail(page, date(25))
+  await expect(panel.getByText("Watercolours")).toBeVisible()
+
+  // With the keyboard, the arrow keys walk the days of the month.
+  await page.getByRole("button", { name: "Drag Watercolours" }).focus()
+  await page.keyboard.press("Space")
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByText(/^Watercolours is over \w+day, /)).toBeAttached()
+  const first = await page.getByText(/^Watercolours is over /).textContent()
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByText(/^Watercolours is over /)).not.toHaveText(first!)
+  const reached = (await page.getByText(/^Watercolours is over /).textContent())!
+  await page.keyboard.press("Space")
+  const day = reached.replace("Watercolours is over ", "")
+  await expect(page.getByRole("status").filter({ hasText: `Moved to ${day}` })).toBeVisible()
+  await expect(panel.getByText("Watercolours")).toHaveCount(0)
 })
