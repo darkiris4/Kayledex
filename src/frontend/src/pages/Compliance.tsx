@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { Link } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
 import {
   api,
@@ -114,7 +115,15 @@ export function Compliance() {
   if (!activeStudent) return null
 
   if (!schoolYear) {
-    return <p className="text-muted-foreground">No school year covers today's date yet.</p>
+    return (
+      <p className="text-muted-foreground">
+        No school year covers today's date yet.{" "}
+        <Link to="/settings/students" className="underline">
+          Add one for {activeStudent.name}
+        </Link>
+        .
+      </p>
+    )
   }
 
   if (!schoolYear.compliance_profile_id) {

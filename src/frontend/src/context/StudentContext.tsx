@@ -8,6 +8,8 @@ interface StudentContextValue {
   activeStudent: Student | null
   setActiveStudentId: (id: string) => void
   loading: boolean
+  // The list of students could not be read.
+  failed: boolean
   reload: () => void
 }
 
@@ -20,6 +22,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   )
   const [loading, setLoading] = useState(true)
   const [reloadToken, setReloadToken] = useState(0)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -29,11 +32,13 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       .then((list) => {
         if (cancelled) return
         setStudents(list)
+        setFailed(false)
         const stillValid = list.some((s) => s.id === activeStudentId)
         if (!stillValid && list.length > 0) {
           setActiveStudentIdState(list[0].id)
         }
       })
+      .catch(() => !cancelled && setFailed(true))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
@@ -55,6 +60,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         activeStudent,
         setActiveStudentId,
         loading,
+        failed,
         reload: () => setReloadToken((t) => t + 1),
       }}
     >

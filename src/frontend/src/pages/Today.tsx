@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
+import { EveryoneCard } from "@/components/EveryoneCard"
 import { RoutineCard } from "@/components/RoutineCard"
 import { CatchUpDialog } from "@/components/CatchUpDialog"
 import { RecentDaysCard } from "@/components/RecentDaysCard"
@@ -23,7 +24,12 @@ function days(count: number) {
 }
 
 export function Today() {
-  const { students, activeStudent, loading: studentsLoading } = useStudents()
+  const {
+    students,
+    activeStudent,
+    setActiveStudentId,
+    loading: studentsLoading,
+  } = useStudents()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [logDialogOpen, setLogDialogOpen] = useState(false)
@@ -170,6 +176,12 @@ export function Today() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <EveryoneCard
+            students={students}
+            activeId={summary.student.id}
+            reloadKey={summary}
+            onSelect={setActiveStudentId}
+          />
           <WorthALookCard
             key={`look-${summary.student.id}`}
             studentId={summary.student.id}

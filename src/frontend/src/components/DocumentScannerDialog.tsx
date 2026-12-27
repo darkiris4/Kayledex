@@ -110,10 +110,11 @@ export function DocumentScannerDialog({ open, onOpenChange, onScanned }: Documen
         setStatus("live")
       } catch (err) {
         if (cancelled) return
+        const blocked = err instanceof DOMException && err.name === "NotAllowedError"
         setError(
-          err instanceof Error
-            ? err.message
-            : "Couldn't start the camera. You can still attach a file directly instead.",
+          blocked
+            ? "The camera is blocked. Allow it for this site and try again, or attach a file instead."
+            : "Couldn't start the camera. Try again, or attach a file instead.",
         )
         setStatus("error")
       }
@@ -311,6 +312,7 @@ export function DocumentScannerDialog({ open, onOpenChange, onScanned }: Documen
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
+          {status === "error" && <Button onClick={handleRetake}>Try again</Button>}
           {status === "live" && (
             <Button onClick={handleCapture} disabled={!scannerReady}>
               Capture
