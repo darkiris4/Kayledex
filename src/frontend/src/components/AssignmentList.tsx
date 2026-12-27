@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { AttachmentManager } from "@/components/AttachmentManager"
+import { Draggable } from "@/components/Draggable"
 import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 interface AssignmentListProps {
@@ -16,6 +17,9 @@ interface AssignmentListProps {
   showDate?: boolean
   // Leaves out the subject and curriculum, on the page that is about one curriculum.
   withinCurriculum?: boolean
+  // Offers each row for moving to another curriculum, by a menu item and by dragging.
+  // Needs a surrounding drag area.
+  onMove?: (assignment: Assessment) => void
 }
 
 export function AssignmentList({
@@ -25,6 +29,7 @@ export function AssignmentList({
   onChanged,
   showDate = true,
   withinCurriculum = false,
+  onMove,
 }: AssignmentListProps) {
   const [editing, setEditing] = useState<Assessment | null>(null)
 
@@ -59,6 +64,23 @@ export function AssignmentList({
             ? undefined
             : enrollments.find((e) => e.id === a.enrollment_id)?.name
           const done = a.status === "done"
+          const open = (
+            <button
+              type="button"
+              onClick={() => setEditing(a)}
+              className="min-h-11 w-full min-w-0 flex-1 rounded-md px-1 text-left hover:bg-muted"
+            >
+              {showDate ? `${a.date ?? "To do"} — ` : ""}
+              {subjectName ? `${subjectName}: ` : ""}
+              {a.name}
+              {a.points_earned != null && a.points_possible != null
+                ? ` (${a.points_earned}/${a.points_possible})`
+                : ""}
+              {curriculumName && (
+                <span className="ml-2 text-xs text-muted-foreground">{curriculumName}</span>
+              )}
+            </button>
+          )
           return (
             <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
               <div className="flex items-center gap-2 pointer-coarse:gap-4">
@@ -71,21 +93,13 @@ export function AssignmentList({
                     run(() => api.assessments.update(a.id, { status: done ? "todo" : "done" }))
                   }
                 />
-                <button
-                  type="button"
-                  onClick={() => setEditing(a)}
-                  className="min-h-11 min-w-0 flex-1 rounded-md px-1 text-left hover:bg-muted"
-                >
-                  {showDate ? `${a.date ?? "To do"} — ` : ""}
-                  {subjectName ? `${subjectName}: ` : ""}
-                  {a.name}
-                  {a.points_earned != null && a.points_possible != null
-                    ? ` (${a.points_earned}/${a.points_possible})`
-                    : ""}
-                  {curriculumName && (
-                    <span className="ml-2 text-xs text-muted-foreground">{curriculumName}</span>
-                  )}
-                </button>
+                {onMove ? (
+                  <Draggable dragId={`assignment:${a.id}`} label={a.name} className="flex-1">
+                    {open}
+                  </Draggable>
+                ) : (
+                  open
+                )}
                 {a.percentage != null && (
                   <Badge variant="secondary">
                     {a.percentage}%{a.letter_grade ? ` · ${a.letter_grade}` : ""}
@@ -95,6 +109,9 @@ export function AssignmentList({
                   label={`Actions for ${a.name}`}
                   actions={[
                     { label: "Edit", onSelect: () => setEditing(a) },
+                    ...(onMove
+                      ? [{ label: "Move to curriculum…", onSelect: () => onMove(a) }]
+                      : []),
                     { label: "Remove", onSelect: () => remove(a), destructive: true },
                   ]}
                 />

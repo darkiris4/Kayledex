@@ -14,7 +14,12 @@ from app.curriculum.completion import (
     outstanding_numbers,
     review_due,
 )
-from app.curriculum.enrollments import linked_lesson_numbers, minutes_logged, new_enrollment
+from app.curriculum.enrollments import (
+    linked_lesson_numbers,
+    minutes_logged,
+    new_enrollment,
+    reorder_lessons,
+)
 from app.curriculum.structure import (
     DONE_STATUSES,
     default_lesson_name,
@@ -44,6 +49,7 @@ from app.schemas.enrollment import (
     EnrollmentRead,
     EnrollmentUpdate,
     ExcuseRangeRequest,
+    LessonOrderRequest,
     StatusEventRead,
 )
 
@@ -301,6 +307,24 @@ def add_lesson(
     enrollment.lessons.append(EnrollmentLesson(**data))
     db.commit()
     return _lesson_read(enrollment, number)
+
+
+@router.put("/{enrollment_id}/lessons/order", response_model=list[EnrollmentLessonRead])
+def order_lessons(
+    enrollment_id: uuid.UUID, payload: LessonOrderRequest, db: Session = Depends(get_db)
+):
+    enrollment = _get(enrollment_id, db)
+    numbers = lesson_numbers(enrollment)
+    if sorted(payload.numbers) != numbers:
+        raise HTTPException(409, "The lessons have changed. Reload the page and try again.")
+    # A new order is no new evidence, so a dismissed completion review stays dismissed.
+    dismissed = enrollment.review_dismissed == lesson_state(enrollment)
+    reorder_lessons(enrollment, dict(zip(payload.numbers, numbers)), db)
+    if dismissed:
+        enrollment.review_dismissed = lesson_state(enrollment)
+    db.commit()
+    db.refresh(enrollment)
+    return _lesson_reads(enrollment)
 
 
 @router.patch("/{enrollment_id}/lessons/{number}", response_model=EnrollmentLessonRead)

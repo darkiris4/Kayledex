@@ -1,0 +1,115 @@
+import type { Page } from "@playwright/test"
+import { keyboardCarry, mouseDrag, touchDragTo } from "./drag"
+import { expect, openCurriculum, openSection, rowAction, test } from "./helpers"
+
+test.describe.configure({ mode: "serial" })
+
+const FIRST = "Reorder Primer"
+const SECOND = "Second Shelf"
+const ASSIGNMENT = "Shelf survey"
+const NAMES = ["Alpha", "Bravo", "Charlie"]
+
+async function create(page: Page, path: string, data: object) {
+  const response = await page.request.post(path, { data })
+  expect(response.status()).toBe(201)
+  return response.json()
+}
+
+async function open(page: Page, name: string) {
+  await page.goto("/")
+  await openSection(page, "Learning")
+  await openCurriculum(page, name)
+}
+
+const lessons = (page: Page) =>
+  page.getByRole("region", { name: "Lessons" }).getByRole("listitem")
+
+const assignments = (page: Page) => page.getByRole("region", { name: "Assignments" })
+
+async function inOrder(page: Page, names: string[]) {
+  await expect(lessons(page)).toHaveText(names.map((name, i) => new RegExp(`${i + 1}\\. ${name}`)))
+}
+
+test("two curricula are set up", async ({ page }) => {
+  const students = await (await page.request.get("/api/students")).json()
+  const student = students[0]
+  const subjects = await (await page.request.get("/api/subjects")).json()
+  let first = ""
+  for (const name of [FIRST, SECOND]) {
+    const curriculum = await create(page, "/api/curricula", {
+      family_id: student.family_id,
+      subject_id: subjects[0].id,
+      name,
+      tracking: "lessons",
+      lessons: NAMES.map((lesson) => ({ name: lesson })),
+    })
+    const enrollment = await create(page, "/api/enrollments", {
+      student_id: student.id,
+      curriculum_id: curriculum.id,
+    })
+    first ||= enrollment.id
+  }
+  await create(page, "/api/assessments", {
+    student_id: student.id,
+    enrollment_id: first,
+    name: ASSIGNMENT,
+    type: "assignment",
+  })
+})
+
+test("lessons are reordered by dragging and from the menu", async ({ page, isMobile }) => {
+  await open(page, FIRST)
+  const drag = isMobile ? touchDragTo : mouseDrag
+  const grip = (name: string) => page.getByRole("button", { name: `Drag ${name}` })
+  await inOrder(page, NAMES)
+
+  await drag(page, grip("Charlie"), lessons(page).nth(0))
+  await inOrder(page, ["Charlie", "Alpha", "Bravo"])
+
+  await rowAction(page, "Charlie", "Move down")
+  await inOrder(page, ["Alpha", "Charlie", "Bravo"])
+  await rowAction(page, "Bravo", "Move up")
+  await inOrder(page, NAMES)
+
+  await page.reload()
+  await inOrder(page, NAMES)
+})
+
+test("a lesson is moved with the keyboard", async ({ page }) => {
+  await open(page, FIRST)
+
+  await keyboardCarry(page, page.getByRole("button", { name: "Drag Alpha" }), ["ArrowDown"], "lesson 3")
+  await page.keyboard.press("Space")
+  await inOrder(page, ["Bravo", "Charlie", "Alpha"])
+
+  await keyboardCarry(page, page.getByRole("button", { name: "Drag Alpha" }), ["ArrowUp"], "lesson 1")
+  await page.keyboard.press("Space")
+  await inOrder(page, NAMES)
+})
+
+test("an assignment is dragged to another curriculum", async ({ page, isMobile }) => {
+  await open(page, FIRST)
+  const drag = isMobile ? touchDragTo : mouseDrag
+  const target = page.getByRole("list", { name: "Move to" }).getByRole("listitem").filter({ hasText: SECOND })
+
+  await drag(page, page.getByRole("button", { name: `Drag ${ASSIGNMENT}` }), target)
+
+  await expect(assignments(page).getByRole("status")).toContainText(`Moved ${ASSIGNMENT} to`)
+  await expect(assignments(page).getByText("No assignments yet.")).toBeVisible()
+  await open(page, SECOND)
+  await expect(assignments(page).getByText(ASSIGNMENT)).toBeVisible()
+})
+
+test("an assignment is moved back from its menu", async ({ page }) => {
+  await open(page, SECOND)
+  await rowAction(page, ASSIGNMENT, "Move to curriculum…")
+  const dialog = page.getByRole("dialog", { name: `Move ${ASSIGNMENT}` })
+  await dialog.getByRole("combobox").click()
+  await page.getByRole("option", { name: new RegExp(`: ${FIRST}$`) }).click()
+  await dialog.getByRole("button", { name: "Move" }).click()
+
+  await expect(dialog).toBeHidden()
+  await expect(assignments(page).getByText("No assignments yet.")).toBeVisible()
+  await open(page, FIRST)
+  await expect(assignments(page).getByText(ASSIGNMENT)).toBeVisible()
+})

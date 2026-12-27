@@ -621,6 +621,12 @@ export const api = {
       }),
     deleteLesson: (id: string, number: number) =>
       request<void>(`/enrollments/${id}/lessons/${number}`, { method: "DELETE" }),
+    // Takes the current lesson numbers in the order the lessons are to have.
+    orderLessons: (id: string, numbers: number[]) =>
+      request<Lesson[]>(`/enrollments/${id}/lessons/order`, {
+        method: "PUT",
+        body: JSON.stringify({ numbers }),
+      }),
     completeThrough: (id: string, number: number) =>
       request<Enrollment>(`/enrollments/${id}/lessons/complete-through`, {
         method: "POST",

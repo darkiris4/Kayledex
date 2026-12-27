@@ -12,9 +12,12 @@ interface DraggableProps {
 
 // Content that is dragged by the grip before it.
 export function Draggable({ dragId, label, children, className }: DraggableProps) {
-  const { ref, handleRef } = useDragSource(dragId, label)
+  const { ref, handleRef, isDragging } = useDragSource(dragId, label)
   return (
-    <span ref={ref} className={`flex min-w-0 items-center gap-1 ${className ?? ""}`}>
+    <span
+      ref={ref}
+      className={`flex min-w-0 items-center gap-1 ${isDragging ? "rounded-md bg-card shadow-md" : ""} ${className ?? ""}`}
+    >
       <button
         ref={handleRef}
         type="button"
@@ -23,7 +26,7 @@ export function Draggable({ dragId, label, children, className }: DraggableProps
       >
         <GripVertical className="size-4" />
       </button>
-      <span className="min-w-0">{children}</span>
+      <span className="min-w-0 flex-1">{children}</span>
     </span>
   )
 }

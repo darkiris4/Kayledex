@@ -42,6 +42,32 @@ def linked_lesson_numbers(enrollment_id: uuid.UUID, db: Session) -> set[int]:
     return numbers
 
 
+def reorder_lessons(enrollment: Enrollment, moves: dict[int, int], db: Session) -> None:
+    """Renumbers lessons from each old number to its new one. Definitions, notes, progress
+    and the work linked to a lesson move with it. The set of numbers does not change."""
+    moved = {old: new for old, new in moves.items() if old != new}
+    rows = [row for row in (*enrollment.lessons, *enrollment.progress) if row.number in moved]
+    targets = [moved[row.number] for row in rows]
+    for row in enrollment.lessons:
+        # A name that only states the number follows the number.
+        if row.number in moved and row.name == default_lesson_name(row.number):
+            row.name = default_lesson_name(moved[row.number])
+    # Numbers are unique within an enrollment, so rows pass through unused ones.
+    for row in rows:
+        row.number = -row.number
+    db.flush()
+    for row, number in zip(rows, targets):
+        row.number = number
+    for model in (Assessment, InstructionRecord):
+        for record in db.scalars(
+            select(model).where(
+                model.enrollment_id == enrollment.id, model.lesson_number.in_(moved)
+            )
+        ).all():
+            record.lesson_number = moved[record.lesson_number]
+    db.flush()
+
+
 def copy_lesson(source: CurriculumLesson) -> EnrollmentLesson:
     return EnrollmentLesson(
         number=source.number, **{field: getattr(source, field) for field in LESSON_FIELDS}

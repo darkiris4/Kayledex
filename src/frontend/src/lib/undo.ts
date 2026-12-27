@@ -67,6 +67,11 @@ async function send(key: string) {
   publish()
 }
 
+// Carries out a held deletion now, for a change that must not overtake it.
+export function deleteNow(key: string) {
+  return send(key)
+}
+
 export function deleteWithUndo({
   key,
   message,

@@ -6,6 +6,7 @@ import { Accessibility, Feedback } from "@dnd-kit/dom"
 import {
   DragDropProvider,
   useDraggable,
+  useDragOperation,
   useDroppable,
   type DragEndEvent,
   type DragOverEvent,
@@ -133,6 +134,12 @@ export function useDragSource(id: string, label: string) {
   // With `handleRef` set on an element, only that element picks the source up.
   const { ref, handleRef, isDragging } = useDraggable({ id, data: { label } })
   return { ref, handleRef, isDragging }
+}
+
+// The id of whatever is being dragged within the surrounding area.
+export function useDragging(): string | null {
+  const { source } = useDragOperation()
+  return source ? String(source.id) : null
 }
 
 export function useDropTarget(id: string, label: string, disabled = false) {
