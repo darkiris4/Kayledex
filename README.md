@@ -53,6 +53,8 @@ scripts/backup.sh                    # writes ./backups/homeschool-backup-<times
 scripts/restore.sh ./backups/homeschool-backup-<timestamp>.tar.gz
 ```
 
+**Delete everything** (Settings → Delete everything) erases every family in the installation and is turned off by default. To allow it, set `ALLOW_FACTORY_RESET=true` in `.env` and run `docker compose up -d`. Before erasing, the app writes `./backups/kayledex-before-reset-<timestamp>.tar.gz`, which `restore.sh` reads like any other backup; if the backup cannot be written, nothing is erased. The archive holds every record, so only the owner of the `./backups` folder can read it; if Docker created that folder, the owner is root and `restore.sh` needs `sudo`. An installation with an older `docker-compose.yml` needs the current one, which passes the variable to the app and mounts `./backups`. Set the variable back to `false` afterwards.
+
 `restore.sh` is destructive — it stops the app, drops and recreates the database, and replaces the `attachments/` directory, before restoring from the archive. It asks for confirmation first.
 
 ## Releases and upgrading
@@ -85,7 +87,7 @@ To go back, set `KAYLEDEX_VERSION` to the old version and restore the backup wit
 browser tests in `e2e/` at desktop and phone widths: first-run setup, logging an activity,
 adding a curriculum and a scored assignment, entering several scores, subject notes, the
 completion review and course records, the state requirements page, report downloads, row menus,
-the Settings screens, managing and switching students, the calendar day details and touch target
+the Settings screens, erasing everything, managing and switching students, the calendar day details and touch target
 sizes.
 It needs only Docker. To test an image that is already built, name it:
 `scripts/e2e.sh IMAGE`. Traces and screenshots of failed tests are left in `e2e/test-results/`.

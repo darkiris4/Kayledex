@@ -63,3 +63,16 @@ def db():
 @pytest.fixture
 def client():
     return TestClient(app)
+
+
+@pytest.fixture
+def backups(monkeypatch, tmp_path):
+    """Factory reset switched on, with a backup and an attachments directory of its own."""
+    target = tmp_path / "backups"
+    target.mkdir()
+    attachments = tmp_path / "attachments"
+    attachments.mkdir()
+    monkeypatch.setattr(settings, "allow_factory_reset", True)
+    monkeypatch.setattr(settings, "backup_dir", str(target))
+    monkeypatch.setattr(settings, "attachments_dir", str(attachments))
+    return target

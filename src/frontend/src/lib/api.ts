@@ -703,11 +703,12 @@ export const api = {
     get: () => request<{ version: string }>("/version"),
   },
   admin: {
+    factoryResetStatus: () => request<{ enabled: boolean }>("/admin/factory-reset"),
     // Call only after the user has confirmed: the server erases everything on this value.
-    factoryReset: () =>
-      request<void>("/admin/factory-reset", {
+    factoryReset: (confirm: string) =>
+      request<{ backup: string }>("/admin/factory-reset", {
         method: "POST",
-        body: JSON.stringify({ confirm: "RESET" }),
+        body: JSON.stringify({ confirm }),
       }),
   },
 }

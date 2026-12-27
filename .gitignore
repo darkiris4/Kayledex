@@ -2,7 +2,8 @@
 attachments/*
 !attachments/.gitkeep
 
-backups/
+backups/*
+!backups/.gitkeep
 
 __pycache__/
 *.pyc

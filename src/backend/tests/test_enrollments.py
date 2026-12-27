@@ -240,11 +240,11 @@ def test_deleting_a_student_removes_their_enrollments(client):
     assert client.get(f"/api/curricula/{entry['id']}").json()["in_use"] is False
 
 
-def test_factory_reset_removes_the_library(client):
+def test_factory_reset_removes_the_library(client, backups):
     family, student, _, _, entry = _setup(client)
     enroll(client, student, entry)
 
-    assert client.post("/api/admin/factory-reset", json={"confirm": "RESET"}).status_code == 204
+    assert client.post("/api/admin/factory-reset", json={"confirm": "RESET"}).status_code == 200
 
     assert client.get("/api/curricula?include_archived=true").json() == []
     assert client.get("/api/enrollments").json() == []
