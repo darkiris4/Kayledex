@@ -53,7 +53,7 @@ scripts/backup.sh                    # writes ./backups/homeschool-backup-<times
 scripts/restore.sh ./backups/homeschool-backup-<timestamp>.tar.gz
 ```
 
-**Delete everything** (Settings → Delete everything) erases every family in the installation and is turned off by default. To allow it, set `ALLOW_FACTORY_RESET=true` in `.env` and run `docker compose up -d`. Before erasing, the app writes `./backups/kayledex-before-reset-<timestamp>.tar.gz`, which `restore.sh` reads like any other backup; if the backup cannot be written, nothing is erased. Set the variable back to `false` afterwards.
+**Delete everything** (Settings → Delete everything) erases every family in the installation and is turned off by default. To allow it, set `ALLOW_FACTORY_RESET=true` in `.env` and run `docker compose up -d`. Before erasing, the app writes `./backups/kayledex-before-reset-<timestamp>.tar.gz`, which `restore.sh` reads like any other backup; if the backup cannot be written, nothing is erased. The archive holds every record, so only the owner of the `./backups` folder can read it; if Docker created that folder, the owner is root and `restore.sh` needs `sudo`. An installation with an older `docker-compose.yml` needs the current one, which passes the variable to the app and mounts `./backups`. Set the variable back to `false` afterwards.
 
 `restore.sh` is destructive — it stops the app, drops and recreates the database, and replaces the `attachments/` directory, before restoring from the archive. It asks for confirmation first.
 

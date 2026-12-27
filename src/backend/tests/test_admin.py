@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 import tarfile
 import uuid
@@ -85,6 +86,7 @@ def test_factory_reset_backs_up_the_database_and_files_first(client, backups, tm
 
     assert [p.name for p in backups.iterdir()] == [name]
     assert list((tmp_path / "attachments").iterdir()) == []
+    assert stat.S_IMODE((backups / name).stat().st_mode) == 0o600
     with tarfile.open(backups / name) as tar:
         tar.extractall(tmp_path / "restored", filter="data")
     assert (tmp_path / "restored" / "attachments" / "worksheet.pdf").read_bytes() == b"%PDF-1.4"
@@ -110,6 +112,19 @@ def test_factory_reset_backs_up_the_database_and_files_first(client, backups, tm
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE "{database}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_factory_reset_backs_up_the_files_of_a_linked_directory(
+    client, backups, monkeypatch, tmp_path
+):
+    (tmp_path / "attachments" / "worksheet.pdf").write_bytes(b"%PDF-1.4")
+    (tmp_path / "linked").symlink_to(tmp_path / "attachments")
+    monkeypatch.setattr(settings, "attachments_dir", str(tmp_path / "linked"))
+
+    name = _reset(client).json()["backup"]
+
+    with tarfile.open(backups / name) as tar:
+        assert tar.getmember("attachments/worksheet.pdf").isfile()
 
 
 def test_factory_reset_erases_nothing_when_the_backup_fails(client, backups, monkeypatch):
