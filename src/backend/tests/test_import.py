@@ -271,6 +271,66 @@ def test_a_large_entry_is_not_unpacked_past_its_limit(client, family_data, monke
     assert _send(client, _export(client, family_data)).status_code == 422
 
 
+def test_one_packed_file_cannot_be_copied_without_limit(client, db, family_data, monkeypatch):
+    archive = _export(client, family_data)
+
+    def change(data):
+        row = data["attachments"][0]
+        data["attachments"] = [{**row, "id": row["id"]} for _ in range(400)]
+
+    with zipfile.ZipFile(io.BytesIO(archive)) as packed:
+        name = next(n for n in packed.namelist() if n.startswith("attachments/"))
+    big = _repack(archive, change, drop=[name], extra={name: b"0" * (16 * 1024)})
+    monkeypatch.setattr(app_config, "import_max_mb", 1)
+    before, files = _counts(db), _stored()
+
+    for url in ("/api/import/preview", "/api/import"):
+        response = _send(client, big, url)
+
+        assert response.status_code == 422 and "unpacks" in response.json()["detail"]
+        assert (_counts(db), _stored()) == (before, files)
+
+
+def test_one_packed_file_cannot_become_files_without_number(client, family_data, monkeypatch):
+    def change(data):
+        data["attachments"] = data["attachments"][:1] * 50
+
+    archive = _repack(_export(client, family_data), change)
+    monkeypatch.setattr(importer, "MAX_ENTRIES", 20)
+
+    assert _send(client, archive).status_code == 422
+
+
+def test_an_unbounded_compression_method_is_refused(client, family_data):
+    out = io.BytesIO(_export(client, family_data))
+    with zipfile.ZipFile(out, "a") as archive:
+        archive.writestr("attachments/x", b"x", compress_type=zipfile.ZIP_BZIP2)
+
+    assert _send(client, out.getvalue()).status_code == 422
+
+
+def test_an_oversized_list_of_entries_is_refused(client, family_data, monkeypatch):
+    monkeypatch.setattr(importer, "MAX_DIRECTORY_BYTES", 16)
+
+    assert _send(client, _export(client, family_data)).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        _set(["school_years", 0, "id"], []),
+        _set(["grade_scales", 0, "bands"], 3),
+        _set(["grade_scales", 0, "id"], {}),
+    ],
+)
+def test_a_value_of_the_wrong_shape_adds_nothing(client, db, family_data, change):
+    archive = _repack(_export(client, family_data), change)
+    before, files = _counts(db), _stored()
+
+    assert _send(client, archive).status_code == 422
+    assert (_counts(db), _stored()) == (before, files)
+
+
 @pytest.mark.parametrize("body", [b"", b"nonsense", b"[]", b'{"family": 1}', b"[" * 100_000])
 def test_something_else_is_refused(client, db, body):
     assert _send(client, body).status_code == 422

@@ -51,6 +51,7 @@ from app.schemas.curriculum import MAX_LESSONS, AssignmentTemplate
 FORMAT_VERSION = 1
 
 MAX_ENTRIES = 20_000
+MAX_DIRECTORY_BYTES = 8 * 1024 * 1024
 MAX_DATA_BYTES = 50 * 1024 * 1024
 MAX_ROWS = 500_000
 # The limits of the uploads the files first came through.
@@ -124,6 +125,11 @@ class _Export:
         self.data = data
 
     def _open(self, path: Path, max_unpacked: int) -> None:
+        # The list of entries is held in memory whole, so its size is checked first.
+        with path.open("rb") as upload:
+            end = zipfile._EndRecData(upload)
+        if end is None or end[zipfile._ECD_SIZE] > MAX_DIRECTORY_BYTES:
+            raise ImportRefused("The archive holds too many files.")
         try:
             self.archive = zipfile.ZipFile(path)
         except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError):
@@ -138,6 +144,9 @@ class _Export:
             parts = PurePosixPath(name).parts
             if name.startswith("/") or "\\" in name or ".." in parts or name in self.entries:
                 raise ImportRefused("The archive holds a file name that no export has.")
+            # The other methods can unpack without bound before a limit is looked at.
+            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                raise ImportRefused("The archive is compressed in a way that no export is.")
             self.entries[name] = info
 
     def read(self, name: str, limit: int) -> bytes | None:
@@ -241,6 +250,8 @@ class _Importer:
         self.db = db
         self.write_files = write_files
         self.written: list[Path] = []
+        self.stored_bytes = 0
+        self.stored_files = 0
         # New id by table and by the id in the file.
         self.ids: dict[str, dict[str, uuid.UUID]] = {}
         self.models = {m.local_table.name: m.class_ for m in Base.registry.mappers}
@@ -310,6 +321,11 @@ class _Importer:
         return records
 
     def store(self, contents: bytes, name: str) -> None:
+        # Many records may name one packed file, which is then copied once for each.
+        self.stored_bytes += len(contents)
+        self.stored_files += 1
+        if self.stored_bytes > _max_unpacked() or self.stored_files > MAX_ENTRIES:
+            raise ImportRefused("The archive unpacks to more than an import may hold.")
         if not self.write_files:
             return
         directory = Path(app_config.attachments_dir)
@@ -586,10 +602,14 @@ class _Importer:
         self.db.flush()
 
 
+def _max_unpacked() -> int:
+    return 2 * app_config.import_max_mb * 1024 * 1024
+
+
 def import_export(path: Path, db: Session, *, preview: bool) -> ImportResult:
     """Adds the family in the file. With `preview` everything is checked the same way and
     then undone, and no file is written."""
-    export = _Export(path, max_unpacked=2 * app_config.import_max_mb * 1024 * 1024)
+    export = _Export(path, max_unpacked=_max_unpacked())
     importer = _Importer(export, db, write_files=not preview)
     try:
         result = importer.run()
@@ -602,7 +622,12 @@ def import_export(path: Path, db: Session, *, preview: bool) -> ImportResult:
         db.rollback()
         for file in importer.written:
             file.unlink(missing_ok=True)
-        if isinstance(error, (SQLAlchemyError, StatementError, RecursionError)):
+        # A value of an unexpected shape, such as a list where an id belongs, fails in
+        # whichever step reads it first.
+        misshapen = (TypeError, ValueError, KeyError, AttributeError, ArithmeticError)
+        if isinstance(error, ImportRefused):
+            raise
+        if isinstance(error, (SQLAlchemyError, StatementError, RecursionError, *misshapen)):
             raise ImportRefused("The records in the export do not fit together.") from error
         raise
     finally:
