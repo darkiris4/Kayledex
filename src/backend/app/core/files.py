@@ -28,6 +28,19 @@ def stored_file(name: str | None) -> Path | None:
     return path if path.is_relative_to(root) and path.is_file() else None
 
 
+def static_file(root: Path, path: str) -> Path | None:
+    """The built frontend's file at a requested path, if it is one. A path that leads
+    out of the frontend's directory is refused."""
+    if not path or "\0" in path:
+        return None
+    root = root.resolve()
+    try:
+        candidate = (root / path).resolve()
+        return candidate if candidate.is_relative_to(root) and candidate.is_file() else None
+    except OSError:
+        return None
+
+
 def is_report_logo_name(name: str) -> bool:
     """Whether the name has the form given to an uploaded report logo."""
     return _REPORT_LOGO_NAME.fullmatch(name) is not None
