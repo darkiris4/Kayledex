@@ -21,6 +21,7 @@ const STEP_NUMBERS: Partial<Record<Step, number>> = {
   catchup: 5,
 }
 const TOTAL_STEPS = 5
+const NO_PROFILE = "none"
 
 const WEEKDAYS = [
   { value: 0, label: "Mon" },
@@ -52,6 +53,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   const [checkingExisting, setCheckingExisting] = useState(true)
 
   const [familyName, setFamilyName] = useState("")
+  // Whether the family was added by this run of setup, which can then still rename it.
+  const [created, setCreated] = useState(false)
   const [yearStart, setYearStart] = useState("")
   const [yearEnd, setYearEnd] = useState("")
 
@@ -59,7 +62,12 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   const [profileId, setProfileId] = useState<string>("")
   const [suggestedSubjects, setSuggestedSubjects] = useState<string[]>([])
 
+  // The state whose required subjects were last checked, so that going back keeps the
+  // choices made unless the state changes.
+  const [suggestedFor, setSuggestedFor] = useState<string | null>(null)
+
   const [studentId, setStudentId] = useState<string | null>(null)
+  const [schoolYearId, setSchoolYearId] = useState<string | null>(null)
   const [studentName, setStudentName] = useState("")
   const [gradeLevel, setGradeLevel] = useState("")
   const [dateOfBirth, setDateOfBirth] = useState("")
@@ -81,6 +89,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  function back(to: Step) {
+    setError(null)
+    setStep(to)
+  }
+
   // A family created earlier (e.g. an interrupted setup) should let a returning user
   // skip re-entering household info, not create a duplicate family.
   useEffect(() => {
@@ -99,11 +112,12 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setSaving(true)
     setError(null)
     try {
-      let fid = familyId
-      if (!fid) {
+      if (!familyId) {
         const family = await api.families.create({ name: familyName })
-        fid = family.id
-        setFamilyId(fid)
+        setFamilyId(family.id)
+        setCreated(true)
+      } else if (created) {
+        await api.families.update(familyId, { name: familyName })
       }
       const list = await api.compliance.listProfiles()
       setProfiles(list)
@@ -119,13 +133,15 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setSaving(true)
     setError(null)
     try {
-      if (profileId) {
-        const detail = await api.compliance.getProfile(profileId)
-        setSuggestedSubjects(
-          detail.requirements.filter((r) => r.type === "required_subject").map((r) => r.label),
-        )
-      } else {
-        setSuggestedSubjects([])
+      if (profileId !== suggestedFor) {
+        const required = profileId
+          ? (await api.compliance.getProfile(profileId)).requirements
+              .filter((r) => r.type === "required_subject")
+              .map((r) => r.label)
+          : []
+        setSuggestedSubjects(required)
+        setCheckedSubjects(new Set(required))
+        setSuggestedFor(profileId)
       }
       setStep("student")
     } catch (err) {
@@ -141,25 +157,26 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setError(null)
     try {
       const details = {
-        family_id: familyId,
         name: studentName,
-        grade_level: gradeLevel || undefined,
-        date_of_birth: dateOfBirth || undefined,
+        grade_level: gradeLevel || null,
+        date_of_birth: dateOfBirth || null,
       }
-      // Trying again after a failure changes the student already added.
+      // Going back, or trying again after a failure, changes what is already stored.
       const student = studentId
         ? await api.students.update(studentId, details)
-        : await api.students.create(details)
+        : await api.students.create({ ...details, family_id: familyId })
       setStudentId(student.id)
-      await api.schoolYears.create({
-        student_id: student.id,
+      const year = {
         name: deriveSchoolYearName(yearStart, yearEnd),
         start_date: yearStart,
         end_date: yearEnd,
-        grade: gradeLevel || undefined,
-        compliance_profile_id: profileId || undefined,
-      })
-      setCheckedSubjects(new Set(suggestedSubjects))
+        grade: gradeLevel || null,
+        compliance_profile_id: profileId || null,
+      }
+      const schoolYear = schoolYearId
+        ? await api.schoolYears.update(schoolYearId, year)
+        : await api.schoolYears.create({ ...year, student_id: student.id })
+      setSchoolYearId(schoolYear.id)
       setStep("subjects")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save")
@@ -192,11 +209,19 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setSaving(true)
     setError(null)
     try {
-      const names = [...checkedSubjects, ...addedSubjects]
-      const created = await Promise.all(
-        names.map((name) => api.subjects.create({ family_id: familyId, name })),
-      )
-      setCreatedSubjects(created)
+      const names = [...new Set([...checkedSubjects, ...addedSubjects])]
+      // After going back, only the difference from what was saved before is changed.
+      let saved = createdSubjects
+      for (const subject of saved.filter((s) => !names.includes(s.name))) {
+        await api.subjects.delete(subject.id)
+        saved = saved.filter((s) => s.id !== subject.id)
+        setCreatedSubjects(saved)
+        if (catchUpSubjectId === subject.id) setCatchUpSubjectId("")
+      }
+      for (const name of names.filter((n) => !saved.some((s) => s.name === n))) {
+        saved = [...saved, await api.subjects.create({ family_id: familyId, name })]
+        setCreatedSubjects(saved)
+      }
       setStep("catchup")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save subjects")
@@ -256,7 +281,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         <Card>
           <StepHeader step="setup" title="Household & School Year" />
           <CardContent className="flex flex-col gap-4">
-            {!familyId && (
+            {(!familyId || created) && (
               <div className="flex flex-col gap-2">
                 <Label>Family Name</Label>
                 <Input
@@ -283,18 +308,24 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <Button
-              onClick={handleSetupSubmit}
-              disabled={
-                saving ||
-                !yearStart ||
-                !yearEnd ||
-                yearEnd <= yearStart ||
-                (!familyId && !familyName)
-              }
-            >
-              {saving ? "Saving…" : "Continue"}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => back("welcome")} disabled={saving}>
+                Back
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleSetupSubmit}
+                disabled={
+                  saving ||
+                  !yearStart ||
+                  !yearEnd ||
+                  yearEnd <= yearStart ||
+                  ((!familyId || created) && !familyName)
+                }
+              >
+                {saving ? "Saving…" : "Continue"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -309,11 +340,15 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             </p>
             <div className="flex flex-col gap-2">
               <Label>State</Label>
-              <Select value={profileId} onValueChange={setProfileId}>
+              <Select
+                value={profileId}
+                onValueChange={(value) => setProfileId(value === NO_PROFILE ? "" : value)}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Not sure / set this up later" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={NO_PROFILE}>Not sure / set this up later</SelectItem>
                   {profiles.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
@@ -330,9 +365,14 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <Button onClick={handleComplianceSubmit} disabled={saving}>
-              {saving ? "Saving…" : "Continue"}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => back("setup")} disabled={saving}>
+                Back
+              </Button>
+              <Button className="flex-1" onClick={handleComplianceSubmit} disabled={saving}>
+                {saving ? "Saving…" : "Continue"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -367,9 +407,14 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <Button onClick={handleStudentSubmit} disabled={saving || !studentName}>
-              {saving ? "Saving…" : "Continue"}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => back("compliance")} disabled={saving}>
+                Back
+              </Button>
+              <Button className="flex-1" onClick={handleStudentSubmit} disabled={saving || !studentName}>
+                {saving ? "Saving…" : "Continue"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -439,9 +484,14 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <Button onClick={handleSubjectsSubmit} disabled={saving}>
-              {saving ? "Saving…" : "Continue"}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => back("student")} disabled={saving}>
+                Back
+              </Button>
+              <Button className="flex-1" onClick={handleSubjectsSubmit} disabled={saving}>
+                {saving ? "Saving…" : "Continue"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -460,6 +510,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                   <Button onClick={() => setWantsCatchUp(true)}>Yes, let's catch up</Button>
                   <Button variant="outline" onClick={() => setStep("done")}>
                     No, I'll start from today
+                  </Button>
+                  <Button variant="ghost" onClick={() => back("subjects")}>
+                    Back
                   </Button>
                 </div>
               </>
@@ -537,6 +590,16 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 {error && <p className="text-sm text-destructive">{error}</p>}
 
                 <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setError(null)
+                      setWantsCatchUp(null)
+                    }}
+                    disabled={saving}
+                  >
+                    Back
+                  </Button>
                   <Button variant="outline" onClick={() => setStep("done")}>
                     Skip
                   </Button>
