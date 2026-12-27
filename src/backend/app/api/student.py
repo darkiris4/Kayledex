@@ -17,6 +17,7 @@ from app.models import (
     CourseRecord,
     Enrollment,
     InstructionRecord,
+    ReportingPeriod,
     SchoolDay,
     Student,
     SubjectNote,
@@ -106,6 +107,7 @@ def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
         # Their finalised versions go with them.
         db.query(CourseRecord).filter(CourseRecord.student_id == student_id).delete()
         db.query(SubjectNote).filter(SubjectNote.student_id == student_id).delete()
+        db.query(ReportingPeriod).filter(ReportingPeriod.student_id == student_id).delete()
         enrollments = db.scalars(
             select(Enrollment).where(Enrollment.student_id == student_id)
         ).all()

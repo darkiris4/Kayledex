@@ -19,7 +19,7 @@ from app.core.attendance import ATTENDANCE_STATUSES, partial_day_count, school_d
 from app.core.grading import active_scale, grade_of, score_of
 from app.curriculum.enrollments import enrollments_in_year
 from app.curriculum.official import year_of_record
-from app.curriculum.structure import progress_of
+from app.curriculum.structure import DONE_STATUSES, progress_of
 from app.models import (
     Assessment,
     AssignmentStatus,
@@ -60,13 +60,20 @@ def _resolve_logo_data_uri(family_id: uuid.UUID, db: Session) -> str | None:
 
 
 def report_header(school_year: SchoolYear, db: Session) -> dict:
-    student = db.get(Student, school_year.student_id)
+    return {
+        **student_header(school_year.student_id, db),
+        "period_heading": "School Year",
+        "period_name": school_year.name,
+    }
+
+
+def student_header(student_id: uuid.UUID, db: Session) -> dict:
+    student = db.get(Student, student_id)
     family = db.get(Family, student.family_id) if student else None
     return {
         "family_name": family.name if family else "",
         "student_name": student.name if student else "",
         "grade": student.grade_level if student else None,
-        "school_year_name": school_year.name,
         "generated_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "logo_data_uri": _resolve_logo_data_uri(family.id, db) if family else None,
     }
@@ -343,3 +350,86 @@ def daily_activity_log(school_year: SchoolYear, db: Session, start: date | None,
 
     rows.sort(key=lambda r: r["date"])
     return rows
+
+
+def period_report(student_id: uuid.UUID, start: date, end: date, db: Session) -> list[dict]:
+    """A row for each curriculum with anything dated in the range: the points, time and
+    lessons dated inside it, beside the grade of the curriculum's whole life."""
+    scale = active_scale(student_id, db)
+    records = {
+        record.enrollment_id: record.official
+        for record in db.scalars(
+            select(CourseRecord).where(CourseRecord.student_id == student_id)
+        )
+    }
+    enrollments = db.scalars(
+        select(Enrollment)
+        .where(Enrollment.student_id == student_id)
+        .order_by(Enrollment.name, Enrollment.id)
+    ).all()
+    minutes = dict(
+        db.execute(
+            select(
+                InstructionRecord.enrollment_id,
+                func.coalesce(func.sum(InstructionRecord.duration_minutes), 0),
+            )
+            .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
+            .where(
+                SchoolDay.student_id == student_id,
+                SchoolDay.date >= start,
+                SchoolDay.date <= end,
+                SchoolDay.status.in_(ATTENDANCE_STATUSES),
+                InstructionRecord.enrollment_id.is_not(None),
+            )
+            .group_by(InstructionRecord.enrollment_id)
+        ).all()
+    )
+
+    results = []
+    for enrollment in enrollments:
+        assignments = db.scalars(
+            select(Assessment).where(Assessment.enrollment_id == enrollment.id)
+        ).all()
+        dated = [
+            a
+            for a in assignments
+            if a.status == AssignmentStatus.done and start <= a.date <= end
+        ]
+        scored = [a for a in dated if a.points_earned is not None and a.points_possible]
+        lessons = sum(
+            1
+            for row in enrollment.progress
+            if row.status in DONE_STATUSES
+            and row.completed_date
+            and start <= row.completed_date <= end
+        )
+        time = minutes.get(enrollment.id, 0)
+        if not (dated or lessons or time):
+            continue
+        whole = grade_of(assignments, scale)
+        percentage, letter = whole.percentage, whole.letter
+        version = records.get(enrollment.id)
+        if version:
+            percentage = (
+                None if version.grade_percentage is None else float(version.grade_percentage)
+            )
+            letter = version.grade_text or version.grade_letter
+        results.append(
+            {
+                "curriculum_name": enrollment.name,
+                "subject_name": enrollment.subject.name,
+                "lessons_completed": lessons,
+                "hours": round(time / 60, 1),
+                "assignment_count": len(dated),
+                "points_earned": _points(a.points_earned for a in scored),
+                "points_possible": _points(a.points_possible for a in scored),
+                "curriculum_percentage": percentage,
+                "curriculum_grade": letter,
+            }
+        )
+    return results
+
+
+def _points(values) -> float | None:
+    values = [float(v) for v in values]
+    return round(sum(values), 2) if values else None

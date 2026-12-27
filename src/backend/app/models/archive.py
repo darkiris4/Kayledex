@@ -14,6 +14,7 @@ class ReportKind(str, enum.Enum):
 
     report_card = "report_card"
     transcript = "transcript"
+    progress = "progress"
 
 
 class ArchivedReport(Base, UUIDPKMixin, TimestampMixin):

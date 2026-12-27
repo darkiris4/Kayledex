@@ -1,5 +1,6 @@
 import type { Enrollment, EnrollmentStatus, LessonStatus, TrackingMethod } from "@/lib/api"
 import { formatMinutes } from "@/lib/format"
+import { creditText } from "@/lib/records"
 
 export const ENROLLMENT_STATUS_LABELS: Record<EnrollmentStatus, string> = {
   active: "Active",
@@ -33,6 +34,13 @@ export function reviewAction(enrollment: Enrollment, onReview: () => void) {
       : enrollment.goal_hours != null && enrollment.minutes_logged >= enrollment.goal_hours * 60
   const early = !full && enrollment.status !== "completed"
   return [{ label: early ? "Finish early…" : "Completion review…", onSelect: onReview }]
+}
+
+// Shown beside the time logged where the course has a credit. Advisory only.
+export function creditProgress(enrollment: Enrollment): string | null {
+  if (enrollment.credit == null || enrollment.credit_hours == null) return null
+  const hours = Math.floor(enrollment.minutes_logged / 60)
+  return `${hours}h of ${enrollment.credit_hours}h toward ${creditText(enrollment.credit)}`
 }
 
 export function timeLogged(enrollment: Enrollment): string {

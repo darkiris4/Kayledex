@@ -41,6 +41,7 @@ from app.models import (
     GradeScale,
     InstructionRecord,
     LessonProgress,
+    ReportingPeriod,
     RoutineItem,
     RoutineSkip,
     SchoolDay,
@@ -205,6 +206,10 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "course_records": [_row(r) for r in course_records],
         "course_record_versions": [_row(v) for v in versions],
         "archived_reports": [_row(a) for a in archived],
+        "reporting_periods": [
+            _row(p)
+            for p in db.query(ReportingPeriod).filter(ReportingPeriod.family_id == family_id)
+        ],
         "subject_notes": [_row(n) for n in subject_notes],
         "routine_items": [_row(i) for i in routine_items],
         "routine_skips": [_row(s) for s in routine_skips],
@@ -241,6 +246,7 @@ CSV_ENTITIES = {
     "lesson_progress",
     "course_records",
     "course_record_versions",
+    "reporting_periods",
     "subject_notes",
     "assessments",
     "instruction_records",

@@ -227,6 +227,9 @@ export interface Enrollment {
   grade_percentage: number | null
   grade_letter: string | null
   review_due: boolean
+  // The credit of its official course record, and the hours that stand for it.
+  credit: number | null
+  credit_hours: number | null
 }
 
 export interface CompletionSummary {
@@ -301,7 +304,20 @@ export interface FinaliseFields {
   grade: string | null
 }
 
-export type ReportKind = "report_card" | "transcript"
+export type ReportKind = "report_card" | "transcript" | "progress"
+
+export interface ReportingPeriodFields {
+  name: string
+  start_date: string
+  end_date: string
+  // Null applies to every student.
+  student_id: string | null
+}
+
+export interface ReportingPeriod extends ReportingPeriodFields {
+  id: string
+  family_id: string
+}
 
 export interface ArchivedReport {
   id: string
@@ -421,6 +437,7 @@ export interface Settings {
   curriculum_tracking_enabled: boolean
   partial_day_count: PartialDayCount
   active_grade_scale_id: string | null
+  hours_per_credit: number
   report_branding_logo_path: string | null
   report_branding_enabled: boolean
   report_footer_text: string | null
@@ -751,7 +768,12 @@ export const api = {
   archivedReports: {
     list: (studentId: string) =>
       request<ArchivedReport[]>(`/archived-reports?student_id=${studentId}`),
-    create: (data: { student_id: string; kind: ReportKind; school_year_id?: string }) =>
+    create: (data: {
+      student_id: string
+      kind: ReportKind
+      school_year_id?: string
+      reporting_period_id?: string
+    }) =>
       request<ArchivedReport>("/archived-reports", {
         method: "POST",
         body: JSON.stringify(data),
@@ -866,6 +888,21 @@ export const api = {
     },
     deleteReportLogo: (familyId: string) =>
       request<Settings>(`/settings/report-logo?family_id=${familyId}`, { method: "DELETE" }),
+  },
+  reportingPeriods: {
+    list: (familyId: string) =>
+      request<ReportingPeriod[]>(`/reporting-periods?family_id=${familyId}`),
+    create: (familyId: string, data: ReportingPeriodFields) =>
+      request<ReportingPeriod>("/reporting-periods", {
+        method: "POST",
+        body: JSON.stringify({ family_id: familyId, ...data }),
+      }),
+    update: (id: string, data: ReportingPeriodFields) =>
+      request<ReportingPeriod>(`/reporting-periods/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) => request<void>(`/reporting-periods/${id}`, { method: "DELETE" }),
   },
   version: {
     get: () => request<{ version: string }>("/version"),

@@ -20,6 +20,7 @@ from app.api import (
     grade_scale,
     instruction_record,
     quick_log,
+    reporting_period,
     reports,
     routine,
     school_day,
@@ -61,6 +62,7 @@ app.include_router(settings.router)
 app.include_router(assessment.router)
 app.include_router(compliance.router)
 app.include_router(reports.router)
+app.include_router(reporting_period.router)
 app.include_router(archive.router)
 app.include_router(attachment.router)
 app.include_router(export.router)

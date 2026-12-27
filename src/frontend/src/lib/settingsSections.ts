@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CalendarRange,
   Database,
   GraduationCap,
   Image,
@@ -16,6 +17,7 @@ export type SettingsSectionId =
   | "family"
   | "school-year"
   | "grading"
+  | "reporting-periods"
   | "report-branding"
   | "appearance"
   | "calendar-colors"
@@ -32,6 +34,7 @@ export const SETTINGS_SECTIONS: SettingsSectionInfo[] = [
   { id: "family", label: "Family details", icon: Users },
   { id: "school-year", label: "School year and tracking", icon: CalendarDays },
   { id: "grading", label: "Grading", icon: Percent },
+  { id: "reporting-periods", label: "Reporting periods", icon: CalendarRange },
   { id: "report-branding", label: "Report branding", icon: Image },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "calendar-colors", label: "Calendar colors", icon: Paintbrush },
@@ -51,7 +54,7 @@ function row(id: SettingsSectionId) {
 // The Settings list, group by group. The destructive action comes last, on its own.
 export const SETTINGS_GROUPS = [
   { title: "Family", rows: [STUDENTS_ROW, row("family")] },
-  { title: "Schooling", rows: [ROUTINE_ROW, row("school-year"), row("grading"), row("report-branding")] },
+  { title: "Schooling", rows: [ROUTINE_ROW, row("school-year"), row("grading"), row("reporting-periods"), row("report-branding")] },
   { title: "App", rows: [row("appearance"), row("calendar-colors")] },
   { title: "Data", rows: [row("data")] },
   { title: null, rows: [row("delete-everything")] },

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
-import { api, type ArchivedReport, type SchoolYear } from "@/lib/api"
+import { api, type ArchivedReport, type ReportingPeriod, type SchoolYear } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
 import { ArchivedReportsCard } from "@/components/ArchivedReportsCard"
+import { PeriodReportCard } from "@/components/PeriodReportCard"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -35,6 +36,16 @@ export function Reports() {
   useEffect(() => {
     loadArchived()
   }, [loadArchived])
+
+  const [periods, setPeriods] = useState<ReportingPeriod[]>([])
+  useEffect(() => {
+    if (!activeStudent) return
+    api.reportingPeriods
+      .list(activeStudent.family_id)
+      .then((all) =>
+        setPeriods(all.filter((p) => !p.student_id || p.student_id === activeStudent.id)),
+      )
+  }, [activeStudent])
 
   useEffect(() => {
     if (!activeStudent) return
@@ -149,6 +160,8 @@ export function Reports() {
           ))}
         </div>
       )}
+
+      <PeriodReportCard studentId={studentId} periods={periods} onArchived={loadArchived} />
 
       <ArchivedReportsCard reports={archived} onChanged={loadArchived} />
     </div>

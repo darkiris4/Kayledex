@@ -13,6 +13,8 @@ class ArchiveRequest(BaseModel):
     kind: ReportKind
     # The year of a report card.
     school_year_id: uuid.UUID | None = None
+    # The period of a progress report.
+    reporting_period_id: uuid.UUID | None = None
 
 
 class ArchivedReportRead(BaseModel):
