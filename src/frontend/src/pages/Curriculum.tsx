@@ -5,6 +5,7 @@ import { useStudents } from "@/context/StudentContext"
 import { api, type Assessment, type Enrollment, type EnrollmentStatus, type Subject } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
 import {
+  creditProgress,
   ENROLLMENT_STATUS_LABELS,
   gradeText,
   nextLessonText,
@@ -185,7 +186,12 @@ export function Curriculum() {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p>{timeLogged(enrollment)}</p>
+            <div>
+              <p>{timeLogged(enrollment)}</p>
+              {creditProgress(enrollment) && (
+                <p className="text-sm text-muted-foreground">{creditProgress(enrollment)}</p>
+              )}
+            </div>
             <Button size="sm" variant="outline" onClick={() => setLogging(true)}>
               Log time
             </Button>

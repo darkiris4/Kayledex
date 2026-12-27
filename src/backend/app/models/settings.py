@@ -36,6 +36,8 @@ class Settings(Base, UUIDPKMixin, TimestampMixin):
         default=PartialDayCount.full,
         server_default=PartialDayCount.full.value,
     )
+    # The hours that stand for one credit. Advisory: it awards and withholds nothing.
+    hours_per_credit: Mapped[int] = mapped_column(default=120, server_default="120")
     active_grade_scale_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("grade_scales.id"), default=None
     )

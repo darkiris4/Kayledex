@@ -23,6 +23,8 @@ import { AddGradeScaleDialog } from "@/components/AddGradeScaleDialog"
 import { ActionMenu } from "@/components/ActionMenu"
 import { DeleteEverythingCard } from "@/components/DeleteEverythingCard"
 import { PastActivitiesCard } from "@/components/PastActivitiesCard"
+import { HoursPerCreditCard } from "@/components/HoursPerCreditCard"
+import { ReportingPeriodsCard } from "@/components/ReportingPeriodsCard"
 import { BackToSettings } from "@/pages/SettingsHome"
 import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/settingsSections"
 import { HelpTooltip } from "@/components/HelpTooltip"
@@ -586,6 +588,12 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
           </CardContent>
         </Card>
       )}
+
+      {section === "grading" && (
+        <HoursPerCreditCard key={settings.id} settings={settings} onSaved={load} />
+      )}
+
+      {section === "reporting-periods" && <ReportingPeriodsCard students={students} familyId={family.id} />}
 
       {section === "school-year" && (
         <Card>

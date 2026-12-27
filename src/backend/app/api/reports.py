@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.files import attachment_disposition
-from app.models import SchoolYear
+from app.models import ReportingPeriod, SchoolYear, Student
 from app.reports import service
 from app.reports.csv_export import rows_to_csv
 from app.reports.pdf import render_pdf
@@ -163,6 +163,52 @@ def get_daily_activity_log(
         return _csv_response(rows_to_csv(data), "daily-activity-log.csv")
     context = {"title": "Daily Activity Log", **service.report_header(school_year, db), "data": data}
     return _pdf_response(render_pdf("daily_activity_log.html", context), "daily-activity-log.pdf")
+
+
+def period_applies(
+    period_id: uuid.UUID, student_id: uuid.UUID, db: Session
+) -> ReportingPeriod:
+    """The period, if it is one of the student's."""
+    student = db.get(Student, student_id)
+    period = db.get(ReportingPeriod, period_id)
+    if (
+        not student
+        or not period
+        or period.family_id != student.family_id
+        or period.student_id not in (None, student_id)
+    ):
+        raise HTTPException(404, "Reporting period not found")
+    return period
+
+
+def render_period_report(
+    period: ReportingPeriod, student_id: uuid.UUID, format: str, db: Session
+) -> tuple[bytes, str]:
+    data = service.period_report(student_id, period.start_date, period.end_date, db)
+    if format == "csv":
+        return rows_to_csv(data), "progress-report.csv"
+    context = {
+        "title": "Progress Report",
+        **service.student_header(student_id, db),
+        "period_heading": "Period",
+        "period_name": f"{period.name}, {period.start_date} to {period.end_date}",
+        "data": data,
+    }
+    return render_pdf("progress.html", context), "progress-report.pdf"
+
+
+@router.get("/progress")
+def get_progress_report(
+    reporting_period_id: uuid.UUID,
+    student_id: uuid.UUID,
+    format: str = Query("pdf", pattern="^(pdf|csv)$"),
+    db: Session = Depends(get_db),
+):
+    period = period_applies(reporting_period_id, student_id, db)
+    content, filename = render_period_report(period, student_id, format, db)
+    if format == "csv":
+        return _csv_response(content, filename)
+    return _pdf_response(content, filename)
 
 
 @router.get("/all")

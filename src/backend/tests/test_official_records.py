@@ -11,8 +11,7 @@ import pytest
 
 from app.core.config import settings as app_config
 from app.core.orphans import find_orphans
-from app.grading.seed import ensure_default_scale
-from app.models import ArchivedReport, CourseRecordVersion, Family
+from app.models import ArchivedReport, CourseRecordVersion
 from tests.helpers import curriculum, enroll, household, post, set_lesson
 
 
@@ -23,11 +22,10 @@ def files(monkeypatch, tmp_path):
 
 
 @pytest.fixture
-def finished(client, db):
-    """A completed one-lesson curriculum with a course record and the standard scale."""
+def finished(client):
+    """A completed one-lesson curriculum with a course record, under the standard scale a
+    family starts with."""
     family, student, subject, year = household(client)
-    ensure_default_scale(db.get(Family, family["id"]), db)
-    db.commit()
     entry = curriculum(client, family, subject, lessons=[{"name": "Only"}], grade_level="9th")
     enrollment = enroll(client, student, entry)
     set_lesson(client, enrollment, 1, status="completed", completed_date="2026-10-01")

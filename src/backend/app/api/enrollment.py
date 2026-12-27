@@ -40,6 +40,7 @@ from app.models import (
     InstructionRecord,
     LessonProgress,
     LessonStatus,
+    Settings,
     Student,
 )
 from app.schemas.enrollment import (
@@ -57,6 +58,7 @@ from app.schemas.enrollment import (
 
 router = APIRouter(prefix="/api/enrollments", tags=["enrollments"])
 
+DEFAULT_HOURS_PER_CREDIT = 120
 ENDED_STATUSES = (EnrollmentStatus.paused, EnrollmentStatus.completed, EnrollmentStatus.set_aside)
 DEFINITION_FIELDS = ("name", "unit", "description", "estimated_minutes", "notes")
 
@@ -66,6 +68,20 @@ def _get(enrollment_id: uuid.UUID, db: Session) -> Enrollment:
     if not enrollment:
         raise HTTPException(404, "Enrollment not found")
     return enrollment
+
+
+def _credit(enrollment: Enrollment, db: Session) -> dict:
+    record = db.scalar(select(CourseRecord).where(CourseRecord.enrollment_id == enrollment.id))
+    version = record.official if record else None
+    if version is None or version.credit is None:
+        return {"credit": None, "credit_hours": None}
+    per_credit = db.scalar(
+        select(Settings.hours_per_credit)
+        .join(Student, Student.family_id == Settings.family_id)
+        .where(Student.id == enrollment.student_id)
+    )
+    credit = float(version.credit)
+    return {"credit": credit, "credit_hours": credit * (per_credit or DEFAULT_HOURS_PER_CREDIT)}
 
 
 def _to_read(
@@ -89,6 +105,7 @@ def _to_read(
         "grade_percentage": grade.percentage,
         "grade_letter": grade.letter,
         "status_history": [StatusEventRead.model_validate(e) for e in enrollment.status_history],
+        **_credit(enrollment, db),
     }
     stored = {
         field: getattr(enrollment, field)

@@ -83,6 +83,9 @@ class EnrollmentRead(BaseModel):
     grade_percentage: float | None
     grade_letter: str | None
     status_history: list[StatusEventRead]
+    # The credit of its official course record, and the hours that stand for it.
+    credit: float | None
+    credit_hours: float | None
     # Kept when a completion is confirmed in the completion review.
     completion_summary: CompletionSummary | None
     # Full progress has been reached and the review has not been dismissed since.

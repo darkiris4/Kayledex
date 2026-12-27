@@ -84,6 +84,15 @@ def family_data(client, db):
         kind="report_card",
         school_year_id=school_year["id"],
     )
+    post(
+        client,
+        "/api/reporting-periods",
+        family_id=family["id"],
+        student_id=student["id"],
+        name="Fall",
+        start_date="2026-08-01",
+        end_date="2026-12-31",
+    )
     post(client, "/api/subject-notes", enrollment_id=enrollment["id"], text="Note")
 
     record = post(

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<table>
+  <tr><th>Curriculum</th><th>Subject</th><th>Lessons</th><th>Hours</th><th>Assignments</th><th>Points</th><th>Curriculum grade to date</th></tr>
+  {% for row in data %}
+  <tr>
+    <td>{{ row.curriculum_name }}</td>
+    <td>{{ row.subject_name }}</td>
+    <td>{{ row.lessons_completed }}</td>
+    <td>{{ row.hours }}</td>
+    <td>{{ row.assignment_count }}</td>
+    <td>{% if row.points_possible is not none %}{{ "%g"|format(row.points_earned) }} of {{ "%g"|format(row.points_possible) }}{% else %}&mdash;{% endif %}</td>
+    <td>{% if row.curriculum_percentage is not none %}{{ row.curriculum_percentage }}% {% endif %}{{ row.curriculum_grade or ("" if row.curriculum_percentage is not none else "—") }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7">Nothing is dated in this period.</td></tr>
+  {% endfor %}
+</table>
+<p class="disclaimer">Lessons, hours, assignments and points are those dated in the period. The grade covers all of the curriculum's work.</p>
+{% endblock %}

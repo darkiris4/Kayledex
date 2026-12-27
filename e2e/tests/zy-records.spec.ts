@@ -110,3 +110,46 @@ test("a report card is archived and downloaded", async ({ page }, testInfo) => {
   const url = await archived.getByRole("link", { name: "Download" }).getAttribute("href")
   expect(await download(page, testInfo, url!, "archived-report-card.pdf")).toBe("%PDF")
 })
+
+test("hours stand against the credit, and a period gets a progress report", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/")
+  await openSection(page, "Learning")
+  const enrollments = await (
+    await page.request.get(
+      `/api/enrollments?student_id=${(await (await page.request.get("/api/students")).json())[0].id}`,
+    )
+  ).json()
+  const enrollment = enrollments.find((e: { name: string }) => e.name === CURRICULUM)
+  await page.goto(`/academics/${enrollment.id}`)
+  await expect(page.getByText("0h of 120h toward 1 credit")).toBeVisible()
+  await snapshot(page, testInfo, "curriculum-credit")
+
+  // Without a period, Reports offers none.
+  await page.goto("/reports")
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Progress report for a period" })).toHaveCount(0)
+
+  await page.goto("/settings/reporting-periods")
+  await page.getByRole("button", { name: "+ Add Period" }).click()
+  const dialog = page.getByRole("dialog", { name: "New Reporting Period" })
+  await dialog.getByLabel("Name").fill("Last two months")
+  await dialog.getByLabel("Starts").fill(daysFromToday(-60))
+  await dialog.getByLabel("Ends").fill(daysFromToday(0))
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await snapshot(page, testInfo, "settings-periods")
+
+  await page.goto("/reports")
+  const card = page.getByRole("region", { name: "Progress report for a period" })
+  const url = await card.getByRole("link", { name: "Download PDF" }).getAttribute("href")
+  expect(await download(page, testInfo, url!, "progress-report.pdf")).toBe("%PDF")
+  await card.getByRole("button", { name: "Archive PDF" }).click()
+  await expect(page.getByText("Progress Report, Last two months")).toBeVisible()
+  await snapshot(page, testInfo, "reports-period")
+
+  await page.goto("/settings/grading")
+  await expect(page.getByLabel("Hours per credit")).toHaveValue("120")
+  await snapshot(page, testInfo, "settings-grading")
+})
