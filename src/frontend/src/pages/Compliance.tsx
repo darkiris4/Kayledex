@@ -70,14 +70,22 @@ export function Compliance() {
     return subjects.filter((s) => requirement?.mapped_subject_ids.includes(s.id))
   }
 
-  async function map(requirementId: string, subjectId: string) {
-    await api.compliance.mapSubject(requirementId, subjectId)
+  // The page is read again whether or not the change was made, as a move is two requests.
+  async function change(action: () => Promise<unknown>) {
+    try {
+      await action()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed to save")
+    }
     reloadMappings()
   }
 
+  async function map(requirementId: string, subjectId: string) {
+    await change(() => api.compliance.mapSubject(requirementId, subjectId))
+  }
+
   async function unmap(requirementId: string, subjectId: string) {
-    await api.compliance.unmapSubject(requirementId, subjectId)
-    reloadMappings()
+    await change(() => api.compliance.unmapSubject(requirementId, subjectId))
   }
 
   // A chip from the list of subjects is "subject:<subject>", and a mapped one is
@@ -89,9 +97,10 @@ export function Compliance() {
     const subjectId = ids[ids.length - 1]
     const to = targetId?.split(":")[1] ?? null
     if (to === from) return
-    if (to) await api.compliance.mapSubject(to, subjectId)
-    if (from) await api.compliance.unmapSubject(from, subjectId)
-    reloadMappings()
+    await change(async () => {
+      if (to) await api.compliance.mapSubject(to, subjectId)
+      if (from) await api.compliance.unmapSubject(from, subjectId)
+    })
   }
 
   async function handleSetProfile() {
