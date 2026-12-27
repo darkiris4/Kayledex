@@ -738,6 +738,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                   { entity: "lesson_progress", label: "Lesson Progress" },
                   { entity: "course_records", label: "Course Records" },
                   { entity: "subject_notes", label: "Notes" },
+                  { entity: "reading_log_entries", label: "Reading Log" },
                   { entity: "assessments", label: "Assignments" },
                   { entity: "instruction_records", label: "Activities" },
                   { entity: "school_days", label: "Attendance" },

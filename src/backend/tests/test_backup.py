@@ -105,6 +105,16 @@ def family_data(client, db):
         subject_ids=[subject["id"]],
     )
     post(client, "/api/subject-notes", enrollment_id=enrollment["id"], text="Note")
+    post(
+        client,
+        "/api/reading-log",
+        student_id=student["id"],
+        title="Book",
+        author="Author",
+        started_date="2026-09-01",
+        finished_date="2026-09-03",
+        notes="Good",
+    )
 
     record = post(
         client,

@@ -21,6 +21,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Transcript**: official course records by year with credit earned and GPA, a grading key, and optional course descriptions and signature line
 - **Graduation plan**: an optional list of credits by subject for each student, filled by official course records
 - **Pace**: about when a curriculum would be finished at the recent pace over school days, against an optional target date; it can be turned off
+- **Reading log** for each student: title, author, dates and notes, under Records
 - **Subject notes** with a date, an optional curriculum and attachments
 - **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules, with a family setting for whether a partial day counts as a full day, half a day or not at all
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't

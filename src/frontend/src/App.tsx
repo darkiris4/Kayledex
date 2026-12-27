@@ -14,6 +14,7 @@ import { Compliance } from "@/pages/Compliance"
 import { Reports } from "@/pages/Reports"
 import { Courses } from "@/pages/Courses"
 import { Graduation } from "@/pages/Graduation"
+import { Reading } from "@/pages/Reading"
 import { Search } from "@/pages/Search"
 import { Students } from "@/pages/Students"
 import { Routine } from "@/pages/Routine"
@@ -64,6 +65,7 @@ function AppContent() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/courses" element={<Courses />} />
           <Route path="/graduation" element={<Graduation />} />
+          <Route path="/reading" element={<Reading />} />
         </Route>
         <Route path="/students" element={<Navigate to="/settings/students" replace />} />
         <Route path="/settings" element={<SettingsHome />} />

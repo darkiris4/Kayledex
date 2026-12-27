@@ -376,6 +376,7 @@ class _Importer:
         self.table("instruction_records")
         self.table("assessments")
         self.table("subject_notes")
+        self.table("reading_log_entries")
         self.table("course_records")
         self.table("course_record_versions")
         self.archived_reports()
@@ -402,6 +403,7 @@ class _Importer:
             "assignments": len(export.rows("assessments")),
             "course records": len(export.rows("course_records")),
             "notes": len(export.rows("subject_notes")),
+            "books": len(export.rows("reading_log_entries")),
             "files": sum(1 for name in export.entries if name != "data.json" and not name.endswith("/")),
         }
         return self.result

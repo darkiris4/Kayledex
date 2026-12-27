@@ -6,6 +6,7 @@ export type SearchKind =
   | "assignments"
   | "lessons"
   | "notes"
+  | "books"
   | "curricula"
   | "library"
 
@@ -25,6 +26,18 @@ export interface SearchGroup {
   results: SearchHit[]
   more: boolean
 }
+
+export interface Book {
+  id: string
+  student_id: string
+  title: string
+  author: string | null
+  started_date: string | null
+  finished_date: string | null
+  notes: string | null
+}
+
+export type BookFields = Omit<Book, "id" | "student_id">
 
 export interface ImportSummary {
   family_name: string
@@ -1042,6 +1055,17 @@ export const api = {
   },
   search: (params: Record<string, string>) =>
     request<{ groups: SearchGroup[] }>(`/search?${new URLSearchParams(params)}`),
+  readingLog: {
+    list: (studentId: string) => request<Book[]>(`/reading-log?student_id=${studentId}`),
+    add: (studentId: string, data: BookFields) =>
+      request<Book>("/reading-log", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, ...data }),
+      }),
+    update: (id: string, data: BookFields) =>
+      request<Book>(`/reading-log/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: string) => request<void>(`/reading-log/${id}`, { method: "DELETE" }),
+  },
   imports: {
     preview: (file: File) => upload<ImportSummary>("/import/preview", file),
     create: (file: File) => upload<ImportSummary>("/import", file),
