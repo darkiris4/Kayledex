@@ -102,7 +102,11 @@ test("a report card is archived and downloaded", async ({ page }, testInfo) => {
   await page.goto("/")
   await openSection(page, "Records")
   await page.getByRole("link", { name: "Reports" }).click()
-  await page.getByRole("button", { name: "Archive PDF" }).click()
+  await page
+    .locator('[data-slot="card"]')
+    .filter({ hasText: "Report Card" })
+    .getByRole("button", { name: "Archive PDF" })
+    .click()
 
   const archived = page.getByRole("region", { name: "Archived reports" })
   await expect(archived.getByText(/^SHA-256 [0-9a-f]{64}$/)).toBeVisible()
