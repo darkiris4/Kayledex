@@ -118,9 +118,9 @@ def search(
         lambda record, day: of(
             day.student_id,
             id=record.id,
-            title=record.activity_description or subjects[record.subject_id],
+            title=record.activity_description or subjects.get(record.subject_id, "Activity"),
             text=record.notes,
-            subject=subjects[record.subject_id],
+            subject=subjects.get(record.subject_id),
             date=day.date,
         ),
     )
@@ -149,7 +149,7 @@ def search(
             id=work.id,
             title=work.name,
             text=work.notes,
-            subject=subjects[work.subject_id],
+            subject=subjects.get(work.subject_id),
             date=work.date,
             enrollment_id=work.enrollment_id,
         ),
@@ -165,7 +165,7 @@ def search(
         lambda note: of(
             note.student_id,
             id=note.id,
-            title=subjects[note.subject_id],
+            title=subjects.get(note.subject_id, "Note"),
             text=note.text,
             date=note.date,
             enrollment_id=note.enrollment_id,
@@ -204,7 +204,7 @@ def search(
             id=lesson.id,
             title=f"Lesson {lesson.number}: {lesson.name}",
             text=_join(enrollment.name, lesson.unit, lesson.description, lesson.notes),
-            subject=subjects[enrollment.subject_id],
+            subject=subjects.get(enrollment.subject_id),
             date=day,
             enrollment_id=enrollment.id,
         ),
@@ -226,7 +226,7 @@ def search(
             id=enrollment.id,
             title=enrollment.name,
             text=_join(enrollment.publisher, enrollment.description),
-            subject=subjects[enrollment.subject_id],
+            subject=subjects.get(enrollment.subject_id),
             enrollment_id=enrollment.id,
         ),
     )
@@ -244,7 +244,7 @@ def search(
                 id=entry.id,
                 title=entry.name,
                 text=_join(entry.publisher, entry.description),
-                subject=subjects[entry.subject_id],
+                subject=subjects.get(entry.subject_id),
             ),
         )
     return SearchResults(groups=groups)

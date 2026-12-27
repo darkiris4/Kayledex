@@ -123,3 +123,22 @@ def test_long_lists_are_cut_short(client, records):
     response = client.get("/api/search", params={"family_id": family["id"], "q": "drill"}).json()
 
     assert response["groups"][0]["more"] is True and len(response["groups"][0]["results"]) == 50
+
+
+def test_a_record_naming_another_familys_subject_does_not_break_search(client):
+    family, student, *_ = household(client)
+    other = post(client, "/api/families", name="Other")
+    elsewhere = post(client, "/api/subjects", family_id=other["id"], name="Elsewhere")
+    post(
+        client,
+        "/api/quick-log",
+        student_id=student["id"],
+        subject_id=elsewhere["id"],
+        date="2026-09-02",
+        activity_description="Volcano model",
+    )
+
+    response = client.get(f"/api/search?family_id={family['id']}&q=volcano")
+
+    assert response.status_code == 200
+    assert response.json()["groups"][0]["results"][0]["subject"] is None
