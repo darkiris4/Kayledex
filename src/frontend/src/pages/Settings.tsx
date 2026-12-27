@@ -118,6 +118,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
     time_tracking_mode: "duration" as TimeTrackingMode,
     curriculum_tracking_enabled: true,
     partial_day_count: "full" as PartialDayCount,
+    pace_shown: true,
   })
   const [savingPreferences, setSavingPreferences] = useState(false)
 
@@ -145,6 +146,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
       time_tracking_mode: s.time_tracking_mode,
       curriculum_tracking_enabled: s.curriculum_tracking_enabled,
       partial_day_count: s.partial_day_count,
+      pace_shown: s.pace_shown,
     })
     setBrandingForm({
       parent_educator_name: s.parent_educator_name ?? "",
@@ -493,6 +495,18 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
               />
               <FieldLabel help="Turn off if you don't want to track curricula and lessons — activities can still be logged either way.">
                 Curriculum tracking enabled
+              </FieldLabel>
+            </div>
+            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+              <Checkbox
+                aria-label="Show pace on curricula"
+                checked={preferencesForm.pace_shown}
+                onCheckedChange={(c) =>
+                  setPreferencesForm((f) => ({ ...f, pace_shown: c === true }))
+                }
+              />
+              <FieldLabel help="Shows on a curriculum about when it would be finished at the pace of recent school days, and any target date. Turn off to hide both.">
+                Show pace on curricula
               </FieldLabel>
             </div>
             <Button size="sm" className="self-start" onClick={savePreferences} disabled={savingPreferences}>

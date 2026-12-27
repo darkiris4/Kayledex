@@ -12,6 +12,7 @@ class SettingsUpdate(BaseModel):
     curriculum_tracking_enabled: bool | None = None
     partial_day_count: PartialDayCount | None = None
     active_grade_scale_id: uuid.UUID | None = None
+    pace_shown: bool | None = None
     hours_per_credit: int | None = Field(default=None, ge=1, le=1000)
     report_branding_logo_path: str | None = None
     report_branding_enabled: bool | None = None
@@ -30,6 +31,7 @@ class SettingsRead(BaseModel):
     partial_day_count: PartialDayCount
     active_grade_scale_id: uuid.UUID | None
     hours_per_credit: int
+    pace_shown: bool
     report_branding_logo_path: str | None
     report_branding_enabled: bool
     report_footer_text: str | None

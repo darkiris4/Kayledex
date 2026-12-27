@@ -74,7 +74,7 @@ def _plan(student_id: uuid.UUID, db: Session) -> GraduationPlan:
         subject_ids = {subject.id for subject in category.subjects}
         planned |= subject_ids
         own = [course for subject_id, course in courses if subject_id in subject_ids]
-        earned = sum(course.credit_earned for course in own)
+        earned = round(sum(course.credit_earned for course in own), 2)
         wanted = float(category.credits)
         categories.append(
             PlanCategory(
@@ -83,7 +83,7 @@ def _plan(student_id: uuid.UUID, db: Session) -> GraduationPlan:
                 credits=wanted,
                 subject_ids=sorted(subject_ids),
                 earned=earned,
-                remaining=max(0, wanted - earned),
+                remaining=round(max(0, wanted - earned), 2),
                 courses=own,
                 in_progress=[
                     e.name
@@ -95,11 +95,11 @@ def _plan(student_id: uuid.UUID, db: Session) -> GraduationPlan:
 
     years: dict[str, float] = {}
     for _, course in courses:
-        years[course.year] = years.get(course.year, 0) + course.credit_earned
+        years[course.year] = round(years.get(course.year, 0) + course.credit_earned, 2)
     return GraduationPlan(
         categories=categories,
-        required=sum(c.credits for c in categories),
-        earned=sum(min(c.earned, c.credits) for c in categories),
+        required=round(sum(c.credits for c in categories), 2),
+        earned=round(sum(min(c.earned, c.credits) for c in categories), 2),
         years=[PlanYear(name=name, earned=earned) for name, earned in years.items()],
         unplanned=[course for subject_id, course in courses if subject_id not in planned],
     )

@@ -436,9 +436,25 @@ After completion it offers what to start next: curricula the family started afte
 
 ### 15.2 Course Records
 
-A course record is the family's statement that a completed enrollment fulfilled a course. It has a name, subject, grade level and completion date, and its hours and grade are derived from the enrollment. It carries no credit. There is at most one for an enrollment, and it can be renamed or removed without touching the work behind it.
+A course record is the family's statement that a completed enrollment fulfilled a course. It has a name, subject, grade level and completion date, and its hours and grade are derived from the enrollment. There is at most one for an enrollment, and it can be renamed or removed without touching the work behind it.
+
+**Official records.** Finalising a record whose curriculum is complete freezes its name, subject, grade level, completion date, grade, hours, optional credit and the grade scale's bands as a version. The grade scale has a passing cutoff (60 percent unless changed), from which the credit earned is proposed; the family decides. A curriculum with no scored work takes a typed grade or reads "Completed". The work stays editable: a version changes only by finalising again, which adds another and keeps the earlier ones, and a record whose work has changed since is marked. Removing a record removes its versions. A version can carry an honors or AP level, and marks work below ninth grade as high school work.
+
+**Credit hours.** A curriculum whose record has a credit shows its hours against the family's hours per credit (120 unless changed). The figure is advisory and awards nothing.
+
+**Archived reports.** Report cards, period progress reports and transcripts can be kept as generated PDF files, each with its date and SHA-256 hash. They are part of every backup.
 
 Completed curricula without a record are listed under Records, where a record can be created at any later time.
+
+### 15.3 Graduation Plan
+
+Each student can have an optional plan of credits by subject, the family's own goal and separate from state requirements. A category names the credits wanted and the subjects that count, each subject in one category at most. Official records with credit earned fill it, under the same ninth-grade rule as the transcript.
+
+### 15.4 Reporting Periods and Pace
+
+A family can define named date ranges, for one student or all, each with a progress report of the lessons, hours, assignments and points dated in it beside each curriculum's grade. They own no work and need not match a school year.
+
+An active curriculum with required lessons or a goal of hours shows about when it would be finished at the pace of recent school days, and optionally how that compares with a target date. Nothing is scheduled, and pace can be turned off.
 
 ## 16. Lessons and Progress
 
@@ -709,9 +725,11 @@ Built-in reports should include:
 
 **Subject Report** — shows subjects, time spent, activities and assignments, broken down by curriculum, without grades.
 
-**Academic Report Card** — shows each curriculum in use during the school year, with its grade and percentage. Assignments dated in that year, or in no school year, count.
+**Academic Report Card** — shows each curriculum in use during the school year, with its grade and percentage. Assignments dated in that year, or in no school year, count. A course finalised with a completion date in that year shows the frozen grade, and any credit.
 
-**Transcript** — shows student, grade level, courses, final grades, credits where applicable.
+**Progress Report** — shows what is dated in a reporting period, by curriculum.
+
+**Transcript** — shows the student's official course records by year, with final grades, credit earned, cumulative GPA, a grading key, and optionally course descriptions and a signature line. The GPA is on a 4.0 scale, weighted by credit, over records with a credit and a letter grade from A to F, with plus and minus worth 0.3 up to 4.0. A weighted GPA adds 0.5 for honors and 1.0 for AP courses whose credit was earned. Courses below ninth grade are left off unless marked as high school work.
 
 **Curriculum Progress** — shows curriculum, lessons completed, lessons required and completion percentage, as they stood at the end of the school year.
 
@@ -994,6 +1012,7 @@ The first release should include:
 - Curriculum library and enrollments
 - Lesson progress
 - Course records and subject notes
+- Official course records, credits and transcripts
 - Assessments
 - Basic grades
 - Configurable grade scale
@@ -1023,7 +1042,6 @@ The first release should include:
 
 **Release 2**
 - Advanced grade calculation
-- Transcripts
 - Portfolio reports
 - Attachments
 - Advanced PDF customization

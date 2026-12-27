@@ -21,6 +21,7 @@ from app.curriculum.enrollments import (
     new_enrollment,
     renumber_lessons,
 )
+from app.curriculum.pace import projected_finish
 from app.curriculum.structure import (
     DONE_STATUSES,
     default_lesson_name,
@@ -81,7 +82,20 @@ def _credit(enrollment: Enrollment, db: Session) -> dict:
         .where(Student.id == enrollment.student_id)
     )
     credit = float(version.credit)
-    return {"credit": credit, "credit_hours": credit * (per_credit or DEFAULT_HOURS_PER_CREDIT)}
+    return {"credit": credit, "credit_hours": round(credit * (per_credit or DEFAULT_HOURS_PER_CREDIT), 2)}
+
+
+def _pace(enrollment: Enrollment, minutes: int, db: Session) -> dict:
+    shown = db.scalar(
+        select(Settings.pace_shown)
+        .join(Student, Student.family_id == Settings.family_id)
+        .where(Student.id == enrollment.student_id)
+    )
+    shown = shown is None or shown
+    return {
+        "pace_shown": shown,
+        "projected_date": projected_finish(enrollment, minutes, db) if shown else None,
+    }
 
 
 def _to_read(
@@ -106,6 +120,7 @@ def _to_read(
         "grade_letter": grade.letter,
         "status_history": [StatusEventRead.model_validate(e) for e in enrollment.status_history],
         **_credit(enrollment, db),
+        **_pace(enrollment, minutes, db),
     }
     stored = {
         field: getattr(enrollment, field)
@@ -279,6 +294,8 @@ def update_enrollment(
             enrollment.started_date = on
     elif "end_reason" in sent:
         enrollment.end_reason = payload.end_reason
+    if "target_date" in sent:
+        enrollment.target_date = payload.target_date
     if "completed_date" in sent and enrollment.status == EnrollmentStatus.completed:
         enrollment.completed_date = payload.completed_date
     db.commit()
