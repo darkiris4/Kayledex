@@ -34,6 +34,12 @@ test("first run sets up a household, a student and subjects", async ({ page }) =
   await input(page, "School Year Ends").fill(daysFromToday(200))
   await page.getByRole("button", { name: "Continue" }).click()
 
+  // Each step can be gone back over, and what was typed is still there.
+  const back = page.getByRole("button", { name: "Back" })
+  await back.click()
+  await expect(page.getByPlaceholder("e.g. The Smith Family")).toHaveValue("The Test Family")
+  await page.getByRole("button", { name: "Continue" }).click()
+
   await chooseField(page, page, "State", "Illinois Homeschool")
   await page.getByRole("button", { name: "Continue" }).click()
 
@@ -43,7 +49,21 @@ test("first run sets up a household, a student and subjects", async ({ page }) =
 
   // The subjects the state requires are suggested and already checked.
   await expect(page.getByText(SUBJECT, { exact: true })).toBeVisible()
+  await back.click()
+  await expect(input(page, "Student Name")).toHaveValue(STUDENT)
   await page.getByRole("button", { name: "Continue" }).click()
+  await page.getByRole("button", { name: "Continue" }).click()
+
+  // Saving the steps again adds nothing twice.
+  await back.click()
+  await page.getByRole("button", { name: "Continue" }).click()
+  for (const path of ["families", "students", "school-years"]) {
+    expect(await (await page.request.get(`/api/${path}`)).json()).toHaveLength(1)
+  }
+  const names = (await (await page.request.get("/api/subjects")).json()).map(
+    (subject: { name: string }) => subject.name,
+  )
+  expect(new Set(names).size).toBe(names.length)
 
   await page.getByRole("button", { name: "No, I'll start from today" }).click()
   await page.getByRole("button", { name: "Go to Today" }).click()
