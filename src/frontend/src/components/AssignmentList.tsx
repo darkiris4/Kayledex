@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { AttachmentManager } from "@/components/AttachmentManager"
+import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 interface AssignmentListProps {
   assignments: Assessment[]
@@ -27,6 +28,9 @@ export function AssignmentList({
 }: AssignmentListProps) {
   const [editing, setEditing] = useState<Assessment | null>(null)
 
+  const deleted = useDeleted()
+  useOnDeleted(onChanged)
+
   async function run(action: () => Promise<unknown>) {
     try {
       await action()
@@ -37,14 +41,17 @@ export function AssignmentList({
   }
 
   function remove(assignment: Assessment) {
-    if (!window.confirm("Remove this assignment?")) return
-    run(() => api.assessments.delete(assignment.id))
+    deleteWithUndo({
+      key: `assignment:${assignment.id}`,
+      message: `Removed ${assignment.name}`,
+      remove: () => api.assessments.delete(assignment.id),
+    })
   }
 
   return (
     <>
       <ul className="flex flex-col gap-3">
-        {assignments.map((a) => {
+        {assignments.filter((a) => !deleted(`assignment:${a.id}`)).map((a) => {
           const subjectName = withinCurriculum
             ? undefined
             : subjects.find((s) => s.id === a.subject_id)?.name

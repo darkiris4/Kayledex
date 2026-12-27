@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { ActionMenu } from "@/components/ActionMenu"
 import { NoteDialog } from "@/components/NoteDialog"
 import { NoteList } from "@/components/NoteList"
+import { useDeleted } from "@/lib/undo"
 
 export function Courses() {
   const { activeStudent } = useStudents()
@@ -35,6 +36,8 @@ export function Courses() {
   useEffect(() => {
     reload()
   }, [reload])
+
+  const deleted = useDeleted()
 
   if (!activeStudent) return null
 
@@ -149,7 +152,7 @@ export function Courses() {
           />
         </CardHeader>
         <CardContent>
-          {notes.length === 0 ? (
+          {notes.every((n) => deleted(`note:${n.id}`)) ? (
             <p className="text-sm text-muted-foreground">No notes yet.</p>
           ) : (
             <NoteList

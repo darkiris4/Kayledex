@@ -193,7 +193,6 @@ test("notes are kept under a subject", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
 
-  page.once("dialog", (confirm) => confirm.accept())
   await notes
     .getByRole("listitem")
     .filter({ hasText: "Counts money" })
@@ -294,7 +293,6 @@ test("a row opens its details, with further actions in its menu", async ({ page 
   await expect(dialog).toBeHidden()
   await expect(page.getByText(`1. ${LESSON} again`)).toBeVisible()
 
-  page.once("dialog", (confirm) => confirm.accept())
   await rowAction(page, SECOND_LESSON, "Delete")
   await expect(page.getByText(`2. ${SECOND_LESSON}`)).toBeHidden()
 
@@ -306,8 +304,9 @@ test("a row opens its details, with further actions in its menu", async ({ page 
   await expect(dialog).toBeHidden()
   await expect(page.getByRole("combobox", { name: `Status of ${CURRICULUM}` })).toHaveText("Active")
 
-  page.once("dialog", (confirm) => confirm.dismiss())
   await rowAction(page, ASSESSMENT, "Remove")
+  await expect(page.getByText(`${ASSESSMENT} (18/20)`)).toBeHidden()
+  await page.getByRole("button", { name: "Undo" }).click()
   await expect(page.getByText(`${ASSESSMENT} (18/20)`)).toBeVisible()
 })
 
@@ -406,8 +405,9 @@ test("a day on the calendar opens its details", async ({ page }) => {
   const dialog = dayDetail(page, daysFromToday(0))
   await expect(dialog.getByText(ACTIVITY)).toBeVisible()
 
-  page.once("dialog", (confirm) => confirm.dismiss())
   await rowAction(page, ACTIVITY, "Remove")
+  await expect(dialog.getByText(ACTIVITY)).toBeHidden()
+  await page.getByRole("button", { name: "Undo" }).click()
   await expect(dialog.getByText(ACTIVITY)).toBeVisible()
 
   await closeDay(page, daysFromToday(0))

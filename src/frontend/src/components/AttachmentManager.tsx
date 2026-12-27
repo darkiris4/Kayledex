@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { DocumentScannerDialog } from "@/components/DocumentScannerDialog"
 import { AttachmentPreviewDialog } from "@/components/AttachmentPreviewDialog"
 import { compressImage } from "@/lib/imageCompression"
+import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 interface AttachmentManagerProps {
   associatedType: AttachmentAssociationType
@@ -45,22 +46,27 @@ export function AttachmentManager({ associatedType, associatedId }: AttachmentMa
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm("Remove this attachment?")) return
-    await api.attachments.delete(id)
-    reload()
+  const deleted = useDeleted()
+  useOnDeleted(reload)
+
+  function handleDelete(attachment: Attachment) {
+    deleteWithUndo({
+      key: `attachment:${attachment.id}`,
+      message: `Removed ${attachment.filename}`,
+      remove: () => api.attachments.delete(attachment.id),
+    })
   }
 
   return (
     <div className="flex flex-wrap items-center gap-1 pointer-coarse:gap-x-5 pointer-coarse:gap-y-6 pointer-coarse:py-2.5">
-      {attachments.map((a) => (
+      {attachments.filter((a) => !deleted(`attachment:${a.id}`)).map((a) => (
         <span key={a.id} className="flex items-center gap-1 pointer-coarse:gap-5 rounded bg-muted px-1.5 py-0.5 pointer-coarse:px-3 text-xs">
           <button type="button" onClick={() => setPreviewing(a)} className="hover:underline">
             📎 {a.filename}
           </button>
           <button
             type="button"
-            onClick={() => handleDelete(a.id)}
+            onClick={() => handleDelete(a)}
             className="text-muted-foreground hover:text-destructive"
             aria-label={`Remove ${a.filename}`}
           >

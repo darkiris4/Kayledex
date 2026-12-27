@@ -15,6 +15,8 @@ import { WorthALookCard } from "@/components/WorthALookCard"
 import { formatMinutes } from "@/lib/format"
 import { formatDay } from "@/lib/dates"
 import { STATUS_LABELS } from "@/lib/schoolDayStatus"
+import { SettledNumber } from "@/components/SettledNumber"
+import { useDeleted, useOnDeleted } from "@/lib/undo"
 
 function days(count: number) {
   return `${count} school ${count === 1 ? "day" : "days"}`
@@ -60,6 +62,9 @@ export function Today() {
     loadSummary()
     loadEnrollments()
   }
+
+  const deleted = useDeleted()
+  useOnDeleted(reloadAll)
 
   if (studentsLoading) return null
 
@@ -136,11 +141,13 @@ export function Today() {
               </Button>
             </CardHeader>
             <CardContent>
-              {summary.today.records.length === 0 ? (
+              {summary.today.records.every((r) => deleted(`activity:${r.id}`)) ? (
                 <p className="text-muted-foreground">Nothing logged yet today.</p>
               ) : (
                 <ul className="flex flex-col gap-2">
-                  {summary.today.records.map((record) => (
+                  {summary.today.records
+                    .filter((r) => !deleted(`activity:${r.id}`))
+                    .map((record) => (
                     <li key={record.id} className="flex flex-wrap items-center justify-between gap-2">
                       <span>
                         {record.completed ? "✓" : "○"} {record.subject_name}
@@ -150,12 +157,13 @@ export function Today() {
                         <Badge variant="secondary">{formatMinutes(record.duration_minutes)}</Badge>
                       )}
                     </li>
-                  ))}
+                    ))}
                 </ul>
               )}
               <Separator className="my-4" />
               <p className="text-sm text-muted-foreground">
-                {formatMinutes(summary.today.total_minutes)} logged today
+                <SettledNumber value={summary.today.total_minutes} format={formatMinutes} /> logged
+                today
               </p>
             </CardContent>
           </Card>
@@ -182,7 +190,10 @@ export function Today() {
               <div>
                 <p className="text-sm font-medium">This week</p>
                 <p>{days(summary.this_week.school_days)}</p>
-                <p>{formatMinutes(summary.this_week.total_minutes)} logged</p>
+                <p>
+                  <SettledNumber value={summary.this_week.total_minutes} format={formatMinutes} />{" "}
+                  logged
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium">This year</p>

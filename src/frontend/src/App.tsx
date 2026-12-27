@@ -16,6 +16,7 @@ import { Students } from "@/pages/Students"
 import { Routine } from "@/pages/Routine"
 import { Settings } from "@/pages/Settings"
 import { SettingsHome } from "@/pages/SettingsHome"
+import { UndoNotices } from "@/components/UndoNotices"
 
 function AppContent() {
   const { students, loading, reload } = useStudents()
@@ -36,6 +37,8 @@ function AppContent() {
 
   return (
     <AppShell>
+      {/* Before the routes, so that a dialog open on arrival is in front of it. */}
+      <UndoNotices className="fixed inset-x-4 bottom-20 md:bottom-4" />
       <Routes>
         <Route path="/" element={<Today />} />
         <Route path="/calendar" element={<Calendar />} />

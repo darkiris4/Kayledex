@@ -428,6 +428,8 @@ class ApiError extends Error {
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     headers: { "Content-Type": "application/json" },
+    // A deletion held for undo is sent as the page closes, and has to outlive it.
+    keepalive: options?.method === "DELETE",
     ...options,
   })
   if (!res.ok) {

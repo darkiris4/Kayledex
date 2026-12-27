@@ -14,6 +14,7 @@ import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { BulkLessonsDialog } from "@/components/BulkLessonsDialog"
 import { LessonDialog } from "@/components/LessonDialog"
+import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 // Longer lesson lists start closed.
 const OPEN_LIST_LIMIT = 12
@@ -50,6 +51,10 @@ export function LessonCard({
     reloadLessons()
   }, [reloadLessons])
 
+  const deleted = useDeleted()
+  const lessonKey = (lesson: Lesson) => `lesson:${enrollment.id}:${lesson.number}`
+  useOnDeleted(onChanged)
+
   async function run(action: () => Promise<unknown>) {
     try {
       await action()
@@ -69,8 +74,12 @@ export function LessonCard({
   }
 
   function deleteLesson(lesson: Lesson) {
-    if (!window.confirm(`Delete "${lesson.name}"?`)) return
-    run(() => api.enrollments.deleteLesson(enrollment.id, lesson.number))
+    deleteWithUndo({
+      key: lessonKey(lesson),
+      message: `Deleted ${lesson.name}`,
+      remove: () => api.enrollments.deleteLesson(enrollment.id, lesson.number),
+      reusableKey: true,
+    })
   }
 
   return (
@@ -104,7 +113,7 @@ export function LessonCard({
         )}
         {listOpen && lessons.length > 0 && (
           <ul className="flex flex-col divide-y">
-            {lessons.map((lesson) => {
+            {lessons.filter((l) => !deleted(lessonKey(l))).map((lesson) => {
               const done = lesson.status === "completed" || lesson.status === "mastered"
               return (
                 <li
