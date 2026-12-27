@@ -7,6 +7,7 @@ import csv
 import io
 import uuid
 
+from app.core.spreadsheet import as_text, from_text
 from app.models import AssessmentType
 
 COLUMNS = ["number", "unit", "name", "description", "estimated_minutes", "assignments", "key"]
@@ -48,7 +49,7 @@ def write_csv(lessons: list[dict]) -> str:
         row["assignments"] = TEMPLATE_SEPARATOR.join(
             _format_template(t) for t in lesson.get("assignment_templates") or []
         )
-        writer.writerow(row)
+        writer.writerow({column: as_text(value) for column, value in row.items()})
     return output.getvalue()
 
 
@@ -86,7 +87,14 @@ def read_lessons(text: str) -> list[dict]:
     if _is_header(next(csv.reader([first]))):
         reader = csv.DictReader(io.StringIO(text.lstrip("\r\n")))
         records = [
-            (reader.line_num, {(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if k})
+            (
+                reader.line_num,
+                {
+                    (k or "").strip().lower(): from_text((v or "").strip()).strip()
+                    for k, v in row.items()
+                    if k
+                },
+            )
             for row in reader
         ]
     else:
