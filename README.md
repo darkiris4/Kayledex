@@ -16,7 +16,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Grades and assignments** — points-based grades for each curriculum, optionally weighted by assignment type, with configurable letter cutoffs and several scores entered at once; there is no subject or overall grade
 - **Completion review and course records** — finishing a curriculum, early or in full, offers to mark it complete, record the course it fulfils, keep a note and start the next one; nothing is recorded without being asked for
 - **Subject notes** with a date, an optional curriculum and attachments
-- **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules
+- **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules, with a family setting for whether a partial day counts as a full day, half a day or not at all
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't
 - **File attachments** on activities, assignments and subject notes (photos of worksheets, scanned assignments, PDFs)
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)

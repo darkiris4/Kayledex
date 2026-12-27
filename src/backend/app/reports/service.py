@@ -15,8 +15,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.files import stored_file
+from app.core.attendance import ATTENDANCE_STATUSES, partial_day_count, school_days
 from app.core.grading import active_scale, grade_of, score_of
-from app.curriculum.enrollments import ATTENDANCE_STATUSES, enrollments_in_year
+from app.curriculum.enrollments import enrollments_in_year
 from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
@@ -97,7 +98,9 @@ def attendance_report(school_year: SchoolYear, db: Session) -> dict:
 
     return {
         "counts": counts,
-        "total_instructional_days": sum(counts.get(s.value, 0) for s in ATTENDANCE_STATUSES),
+        "total_instructional_days": school_days(
+            (day.status for day in days), partial_day_count(school_year.student_id, db)
+        ),
         "total_instructional_hours": round(total_minutes / 60, 1),
         "rows": rows,
     }

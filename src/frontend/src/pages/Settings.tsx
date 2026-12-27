@@ -7,6 +7,7 @@ import {
   type ComplianceProfileSummary,
   type Family,
   type GradeScale,
+  type PartialDayCount,
   type SchoolYear,
   type Settings as SettingsType,
   type TimeTrackingMode,
@@ -114,6 +115,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
   const [preferencesForm, setPreferencesForm] = useState({
     time_tracking_mode: "duration" as TimeTrackingMode,
     curriculum_tracking_enabled: true,
+    partial_day_count: "full" as PartialDayCount,
   })
   const [savingPreferences, setSavingPreferences] = useState(false)
 
@@ -140,6 +142,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
     setPreferencesForm({
       time_tracking_mode: s.time_tracking_mode,
       curriculum_tracking_enabled: s.curriculum_tracking_enabled,
+      partial_day_count: s.partial_day_count,
     })
     setBrandingForm({
       parent_educator_name: s.parent_educator_name ?? "",
@@ -456,6 +459,26 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                   <SelectItem value="duration">Duration</SelectItem>
                   <SelectItem value="start_end">Start/End Time</SelectItem>
                   <SelectItem value="disabled">Disabled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <FieldLabel help="What a day marked Partial adds to a count of school days, on the Today page, in reports and against a state's minimum. Time logged that day counts whichever is chosen. Applies to the whole family.">
+                A partial day counts as
+              </FieldLabel>
+              <Select
+                value={preferencesForm.partial_day_count}
+                onValueChange={(v) =>
+                  setPreferencesForm((f) => ({ ...f, partial_day_count: v as PartialDayCount }))
+                }
+              >
+                <SelectTrigger className="w-[200px]" aria-label="A partial day counts as">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full">A full day</SelectItem>
+                  <SelectItem value="half">Half a day</SelectItem>
+                  <SelectItem value="none">Not counted</SelectItem>
                 </SelectContent>
               </Select>
             </div>

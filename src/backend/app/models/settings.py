@@ -15,6 +15,14 @@ class TimeTrackingMode(str, enum.Enum):
     disabled = "disabled"
 
 
+class PartialDayCount(str, enum.Enum):
+    """What a day marked partial adds to a count of school days."""
+
+    full = "full"
+    half = "half"
+    none = "none"
+
+
 class Settings(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "settings"
 
@@ -23,6 +31,11 @@ class Settings(Base, UUIDPKMixin, TimestampMixin):
         Enum(TimeTrackingMode, name="time_tracking_mode"), default=TimeTrackingMode.duration
     )
     curriculum_tracking_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    partial_day_count: Mapped[PartialDayCount] = mapped_column(
+        Enum(PartialDayCount, name="partial_day_count"),
+        default=PartialDayCount.full,
+        server_default=PartialDayCount.full.value,
+    )
     active_grade_scale_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("grade_scales.id"), default=None
     )

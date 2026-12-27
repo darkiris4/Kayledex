@@ -4,12 +4,13 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.settings import TimeTrackingMode
+from app.models.settings import PartialDayCount, TimeTrackingMode
 
 
 class SettingsUpdate(BaseModel):
     time_tracking_mode: TimeTrackingMode | None = None
     curriculum_tracking_enabled: bool | None = None
+    partial_day_count: PartialDayCount | None = None
     active_grade_scale_id: uuid.UUID | None = None
     report_branding_logo_path: str | None = None
     report_branding_enabled: bool | None = None
@@ -25,6 +26,7 @@ class SettingsRead(BaseModel):
     family_id: uuid.UUID
     time_tracking_mode: TimeTrackingMode
     curriculum_tracking_enabled: bool
+    partial_day_count: PartialDayCount
     active_grade_scale_id: uuid.UUID | None
     report_branding_logo_path: str | None
     report_branding_enabled: bool

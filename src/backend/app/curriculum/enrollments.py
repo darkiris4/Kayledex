@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.attendance import ATTENDANCE_STATUSES
 from app.curriculum.structure import (
     LESSON_FIELDS,
     STRUCTURE_FIELDS,
@@ -23,13 +24,8 @@ from app.models import (
     EnrollmentStatus,
     InstructionRecord,
     SchoolDay,
-    SchoolDayStatus,
     SchoolYear,
 )
-
-
-# A day still counts toward attendance if it was only partly instructional.
-ATTENDANCE_STATUSES = (SchoolDayStatus.instructional, SchoolDayStatus.partial)
 
 
 def linked_lesson_numbers(enrollment_id: uuid.UUID, db: Session) -> set[int]:

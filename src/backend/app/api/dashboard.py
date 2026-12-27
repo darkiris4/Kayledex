@@ -5,9 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.core.attendance import ATTENDANCE_STATUSES, partial_day_count, school_days
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
-from app.curriculum.enrollments import ATTENDANCE_STATUSES, minutes_logged
+from app.curriculum.enrollments import minutes_logged
 from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
@@ -58,6 +59,7 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
     year_instructional_days = 0
 
     if school_year is not None:
+        partial = partial_day_count(student_id, db)
         today_day = db.scalar(
             select(SchoolDay).where(
                 SchoolDay.school_year_id == school_year.id,
@@ -81,15 +83,16 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
                 )
                 today_total_minutes += record.duration_minutes or 0
 
-        week_day_ids = db.scalars(
-            select(SchoolDay.id).where(
+        week = db.execute(
+            select(SchoolDay.id, SchoolDay.status).where(
                 SchoolDay.school_year_id == school_year.id,
                 SchoolDay.date >= week_start,
                 SchoolDay.date <= week_end,
                 SchoolDay.status.in_(ATTENDANCE_STATUSES),
             )
         ).all()
-        week_school_days = len(week_day_ids)
+        week_day_ids = [day.id for day in week]
+        week_school_days = school_days((day.status for day in week), partial)
         if week_day_ids:
             week_total_minutes = (
                 db.scalar(
@@ -100,16 +103,11 @@ def get_dashboard(student_id: uuid.UUID, db: Session = Depends(get_db)):
                 or 0
             )
 
-        year_instructional_days = (
-            db.scalar(
-                select(func.count())
-                .select_from(SchoolDay)
-                .where(
-                    SchoolDay.school_year_id == school_year.id,
-                    SchoolDay.status.in_(ATTENDANCE_STATUSES),
-                )
-            )
-            or 0
+        year_instructional_days = school_days(
+            db.scalars(
+                select(SchoolDay.status).where(SchoolDay.school_year_id == school_year.id)
+            ),
+            partial,
         )
 
     return DashboardSummary(
@@ -172,6 +170,7 @@ def get_dashboard_learning(student_id: uuid.UUID, db: Session = Depends(get_db))
     logged = db.execute(
         select(
             SchoolDay.date,
+            SchoolDay.status,
             InstructionRecord.enrollment_id,
             InstructionRecord.duration_minutes,
         )
@@ -229,6 +228,9 @@ def get_dashboard_learning(student_id: uuid.UUID, db: Session = Depends(get_db))
         student=student.name,
         expected_grade=school_year.grade if school_year else None,
         week_hours=round(week_minutes / 60, 1),
-        week_days=len({row.date for row in logged}),
+        week_days=school_days(
+            {row.date: row.status for row in logged}.values(),
+            partial_day_count(student_id, db),
+        ),
         curricula=curricula,
     )
