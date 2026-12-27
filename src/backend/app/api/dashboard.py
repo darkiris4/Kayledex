@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
@@ -187,21 +187,29 @@ def get_dashboard_learning(student_id: uuid.UUID, db: Session = Depends(get_db))
 
     scale = active_scale(student_id, db)
     enrollments = db.scalars(
-        select(Enrollment).where(
+        select(Enrollment)
+        .where(
             Enrollment.student_id == student_id,
             Enrollment.status == EnrollmentStatus.active,
         )
+        .options(
+            joinedload(Enrollment.subject),
+            selectinload(Enrollment.lessons),
+            selectinload(Enrollment.progress),
+        )
     ).all()
+    assignments: dict[uuid.UUID, list[Assessment]] = {e.id: [] for e in enrollments}
+    for assignment in db.scalars(
+        select(Assessment).where(Assessment.enrollment_id.in_(list(assignments)))
+    ):
+        assignments[assignment.enrollment_id].append(assignment)
     curricula = []
     for enrollment in enrollments:
         this_week = sum(
             row.duration_minutes or 0 for row in logged if row.enrollment_id == enrollment.id
         )
         progress = _progress_line(enrollment, this_week, db)
-        result = grade_of(
-            db.scalars(select(Assessment).where(Assessment.enrollment_id == enrollment.id)),
-            scale,
-        )
+        result = grade_of(assignments[enrollment.id], scale)
         grade = None
         if result.percentage is not None:
             grade = result.letter or f"{result.percentage:g}%"
