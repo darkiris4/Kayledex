@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
-import { api, type Settings as SettingsType, type SchoolDaySummary, type SchoolYear } from "@/lib/api"
+import {
+  api,
+  type Settings as SettingsType,
+  type SchoolDayStatus,
+  type SchoolDaySummary,
+  type SchoolYear,
+} from "@/lib/api"
 import {
   addMonths,
   endOfMonth,
@@ -22,6 +28,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DayDetailDialog } from "@/components/DayDetailDialog"
 import { CatchUpDialog } from "@/components/CatchUpDialog"
 import { AxolotlBanner } from "@/components/AxolotlBanner"
+import { MarkDaysBar } from "@/components/MarkDaysBar"
+import { useRangeSelect } from "@/lib/useRangeSelect"
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -36,6 +44,10 @@ export function Calendar() {
   const [schoolDays, setSchoolDays] = useState<SchoolDaySummary[]>([])
   const [selectedDate, setSelectedDate] = useState<string | null>(linked)
   const [settings, setSettings] = useState<SettingsType | null>(null)
+  // While marking days, taps pick the ends of a run instead of opening a day.
+  const [marking, setMarking] = useState(false)
+  const [marked, setMarked] = useState("")
+  const selection = useRangeSelect(marking, setSelectedDate)
 
   useEffect(() => {
     if (!activeStudent) return
@@ -72,6 +84,29 @@ export function Calendar() {
   useEffect(() => {
     reloadSchoolDays()
   }, [reloadSchoolDays])
+
+  function changeMonth(next: Date) {
+    selection.clear()
+    setMarked("")
+    setMonth(next)
+  }
+
+  async function markDays(status: SchoolDayStatus) {
+    if (!activeStudent || !selection.range) return
+    const result = await api.schoolDays.markRange({
+      student_id: activeStudent.id,
+      ...selection.range,
+      status,
+    })
+    const days = result.marked_count === 1 ? "1 day" : `${result.marked_count} days`
+    const outside = result.outside_count
+      ? ` ${result.outside_count} outside a school year left alone.`
+      : ""
+    setMarked(`Marked ${days} as ${STATUS_LABELS[status]}.${outside}`)
+    selection.clear()
+    setMarking(false)
+    reloadSchoolDays()
+  }
 
   const daysInMonth = monthEnd.getDate()
   const leadingBlanks = monthStart.getDay()
@@ -112,17 +147,38 @@ export function Calendar() {
         </div>
         <div className="flex flex-wrap gap-2">
           <CatchUpDialog onLogged={reloadSchoolDays} />
-          <Button variant="outline" size="sm" onClick={() => setMonth((m) => addMonths(m, -1))}>
+          <Button
+            variant={marking ? "default" : "outline"}
+            size="sm"
+            aria-pressed={marking}
+            onClick={() => {
+              selection.clear()
+              setMarked("")
+              setMarking(!marking)
+            }}
+          >
+            Mark days
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => changeMonth(addMonths(month, -1))}>
             ← Prev
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setMonth(startOfMonth(new Date()))}>
+          <Button variant="outline" size="sm" onClick={() => changeMonth(startOfMonth(new Date()))}>
             Today
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setMonth((m) => addMonths(m, 1))}>
+          <Button variant="outline" size="sm" onClick={() => changeMonth(addMonths(month, 1))}>
             Next →
           </Button>
         </div>
       </div>
+
+      {marking && !selection.range && (
+        <p className="text-sm text-muted-foreground">
+          Tap the first day and then the last, or drag across them.
+        </p>
+      )}
+      <p role="status" className="text-sm empty:hidden">
+        {marked}
+      </p>
 
       {!activeSchoolYear ? (
         <p className="text-muted-foreground">No school year covers this month.</p>
@@ -134,7 +190,7 @@ export function Calendar() {
                 <div key={label}>{label}</div>
               ))}
             </div>
-            <div className="mt-1 grid grid-cols-7 gap-1">
+            <div className={`mt-1 grid grid-cols-7 gap-1 ${marking ? "touch-none" : ""}`}>
               {cells.map((date, i) => {
                 if (!date) return <div key={`blank-${i}`} />
                 const dateStr = toDateString(date)
@@ -143,9 +199,22 @@ export function Calendar() {
                 return (
                   <button
                     key={dateStr}
-                    onClick={() => setSelectedDate(dateStr)}
+                    type="button"
+                    data-date={dateStr}
+                    aria-pressed={selection.isSelected(dateStr) || undefined}
+                    onPointerDown={(e) => selection.onPointerDown(dateStr, e)}
+                    onClick={(e) => {
+                      setMarked("")
+                      selection.onClick(dateStr, e.shiftKey)
+                    }}
+                    onKeyDown={(e) => selection.onKeyDown(dateStr, e)}
+                    onContextMenu={(e) => e.preventDefault()}
                     style={color ? { backgroundColor: hexToRgba(color, 0.15) } : undefined}
-                    className={`relative flex h-14 flex-col items-center justify-center gap-1 rounded-md border border-transparent text-sm hover:border-border ${!color ? "hover:bg-muted" : ""}`}
+                    className={`relative flex h-14 select-none flex-col items-center justify-center gap-1 rounded-md border text-sm [-webkit-touch-callout:none] ${
+                      selection.isSelected(dateStr)
+                        ? "border-primary ring-2 ring-primary"
+                        : "border-transparent hover:border-border"
+                    } ${!color ? "hover:bg-muted" : ""}`}
                   >
                     {schoolDay?.has_assessment && (
                       <span
@@ -184,6 +253,16 @@ export function Calendar() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {selection.range && activeSchoolYear && (
+        <MarkDaysBar
+          range={selection.range}
+          schoolDays={schoolDays}
+          colors={colorOverrides}
+          onMark={markDays}
+          onCancel={selection.clear}
+        />
       )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">

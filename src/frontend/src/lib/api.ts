@@ -529,13 +529,24 @@ export const api = {
       request<SchoolDay>("/school-days", { method: "POST", body: JSON.stringify(data) }),
     update: (id: string, data: Partial<SchoolDay>) =>
       request<SchoolDay>(`/school-days/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    markRange: (data: {
+      student_id: string
+      start: string
+      end: string
+      status: SchoolDayStatus
+    }) =>
+      request<{ marked_count: number; outside_count: number }>("/school-days/range", {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
     summary: (params: { school_year_id: string; start: string; end: string }) =>
       request<SchoolDaySummary[]>(`/school-days/summary?${new URLSearchParams(params).toString()}`),
   },
   instructionRecords: {
     list: (schoolDayId: string) =>
       request<InstructionRecord[]>(`/instruction-records?school_day_id=${schoolDayId}`),
-    update: (id: string, data: Partial<InstructionRecord>) =>
+    // A date moves the activity to that day.
+    update: (id: string, data: Partial<InstructionRecord> & { date?: string }) =>
       request<InstructionRecord>(`/instruction-records/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),

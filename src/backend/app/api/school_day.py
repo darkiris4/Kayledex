@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
@@ -18,9 +18,12 @@ from app.models import (
     SchoolDay,
     SchoolDayStatus,
     SchoolYear,
+    Student,
 )
 from app.schemas.school_day import (
     SchoolDayCreate,
+    SchoolDayRange,
+    SchoolDayRangeResult,
     SchoolDayRead,
     SchoolDaySummaryRead,
     SchoolDayUpdate,
@@ -156,6 +159,24 @@ def list_school_days_summary(
         )
         for school_day, total_minutes in rows
     ]
+
+
+@router.put("/range", response_model=SchoolDayRangeResult)
+def mark_range(payload: SchoolDayRange, db: Session = Depends(get_db)):
+    """Gives a run of days one status, adding the days not yet recorded. Notes and
+    activities on a day stay as they are. Either every day is marked or none is."""
+    if db.get(Student, payload.student_id) is None:
+        raise HTTPException(404, "Student not found")
+    days = (payload.end - payload.start).days + 1
+    marked = 0
+    for offset in range(days):
+        on = payload.start + timedelta(days=offset)
+        school_day = get_or_create_school_day(payload.student_id, on, db)
+        if school_day is not None:
+            school_day.status = payload.status
+            marked += 1
+    db.commit()
+    return SchoolDayRangeResult(marked_count=marked, outside_count=days - marked)
 
 
 @router.post("", response_model=SchoolDayRead, status_code=201)

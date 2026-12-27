@@ -24,6 +24,7 @@ import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { AssignmentList } from "@/components/AssignmentList"
 import { AttachmentManager } from "@/components/AttachmentManager"
 import { ActionMenu } from "@/components/ActionMenu"
+import { MoveActivityDialog } from "@/components/MoveActivityDialog"
 
 interface DayDetailDialogProps {
   date: string
@@ -53,6 +54,7 @@ export function DayDetailDialog({
   const [savingStatus, setSavingStatus] = useState(false)
   const [logDialogOpen, setLogDialogOpen] = useState(false)
   const [editing, setEditing] = useState<InstructionRecord>()
+  const [moving, setMoving] = useState<InstructionRecord>()
 
   useEffect(() => {
     if (!open || !schoolDay) {
@@ -161,6 +163,7 @@ export function DayDetailDialog({
                           label={`Actions for ${record.activity_description ?? "activity"}`}
                           actions={[
                             { label: "Edit", onSelect: () => setEditing(record) },
+                            { label: "Move to date…", onSelect: () => setMoving(record) },
                             { label: "Remove", onSelect: () => handleDeleteRecord(record.id), destructive: true },
                           ]}
                         />
@@ -211,6 +214,18 @@ export function DayDetailDialog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {moving && (
+        <MoveActivityDialog
+          record={moving}
+          date={date}
+          onClose={() => setMoving(undefined)}
+          onMoved={() => {
+            setRecords((prev) => prev.filter((r) => r.id !== moving.id))
+            onChanged()
+          }}
+        />
+      )}
 
       <LogActivityDialog
         date={date}
