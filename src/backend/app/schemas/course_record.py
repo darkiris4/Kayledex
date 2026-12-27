@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date as date_type
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -35,6 +36,58 @@ class CourseRecordUpdate(BaseModel):
         return _trimmed(value)
 
 
+class GradeBand(BaseModel):
+    letter: str
+    min_percentage: float
+
+
+class CourseRecordVersionRead(BaseModel):
+    """A record as it was finalised."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    number: int
+    finalised_at: datetime
+    title: str
+    curriculum_name: str
+    subject_name: str
+    grade_level: str | None
+    completion_date: date_type
+    grade_percentage: float | None
+    grade_letter: str | None
+    grade_text: str | None  # typed or "Completed", where no work was scored
+    minutes_logged: int
+    credit: float | None
+    credit_earned: float | None
+    bands: list[GradeBand] | None
+    passing_percentage: float
+
+
+class FinaliseProposal(BaseModel):
+    """What finalising would freeze now. Reading it changes nothing."""
+
+    title: str
+    completion_date: date_type
+    grade_percentage: float | None  # empty when a grade can be typed
+    grade_letter: str | None
+    minutes_logged: int
+    passing_percentage: float
+    bands: list[GradeBand]
+    previous: CourseRecordVersionRead | None
+
+
+class FinaliseRequest(BaseModel):
+    credit: float | None = Field(default=None, gt=0, le=20)
+    # Left out, full credit is given when the grade reaches the passing cutoff.
+    award: bool | None = None
+    grade: str | None = Field(default=None, max_length=20)
+
+    @field_validator("grade")
+    @classmethod
+    def _grade(cls, value: str | None) -> str | None:
+        return None if value is None else (value.strip() or None)
+
+
 class CourseRecordRead(BaseModel):
     id: uuid.UUID
     student_id: uuid.UUID
@@ -48,6 +101,10 @@ class CourseRecordRead(BaseModel):
     minutes_logged: int
     grade_percentage: float | None
     grade_letter: str | None
+    # The official version in force, where the record has been finalised.
+    official: CourseRecordVersionRead | None
+    changed_since_finalised: bool
+    can_finalise: bool
 
 
 class UnrecordedEnrollment(BaseModel):

@@ -75,7 +75,15 @@ def family_data(client, db):
     set_lesson(client, enrollment, 2, status="excused", reason="Known")
     client.post(f"/api/enrollments/{enrollment['id']}/review/complete", json={})
     client.post(f"/api/enrollments/{enrollment['id']}/review/dismiss")
-    post(client, "/api/course-records", enrollment_id=enrollment["id"])
+    course = post(client, "/api/course-records", enrollment_id=enrollment["id"])
+    post(client, f"/api/course-records/{course['id']}/finalise", credit=1, grade="P")
+    post(
+        client,
+        "/api/archived-reports",
+        student_id=student["id"],
+        kind="report_card",
+        school_year_id=school_year["id"],
+    )
     post(client, "/api/subject-notes", enrollment_id=enrollment["id"], text="Note")
 
     record = post(
@@ -194,7 +202,7 @@ def test_the_archive_holds_every_stored_file(client, db, family_data):
     held = sorted(archive.read(name) for name in archive.namelist() if name != "data.json")
     stored = sorted(p.read_bytes() for p in _stored_files(db))
 
-    assert len(stored) == 3
+    assert len(stored) == 4
     assert held == stored
 
     data = json.loads(archive.read("data.json"))
@@ -210,6 +218,7 @@ def _stored_files(db) -> list[Path]:
         *db.scalars(select(tables["attachments"].c.storage_path)),
         *db.scalars(select(tables["students"].c.photo_path)),
         *db.scalars(select(tables["settings"].c.report_branding_logo_path)),
+        *db.scalars(select(tables["archived_reports"].c.storage_path)),
     ]
     return [Path(app_config.attachments_dir) / name for name in names]
 

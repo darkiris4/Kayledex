@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
-import { api, type SchoolYear } from "@/lib/api"
+import { api, type ArchivedReport, type SchoolYear } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
+import { ArchivedReportsCard } from "@/components/ArchivedReportsCard"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -24,6 +25,16 @@ export function Reports() {
   const { activeStudent } = useStudents()
   const [schoolYears, setSchoolYears] = useState<SchoolYear[]>([])
   const [schoolYearId, setSchoolYearId] = useState("")
+  const [archived, setArchived] = useState<ArchivedReport[]>([])
+  const [archiving, setArchiving] = useState(false)
+
+  const loadArchived = useCallback(() => {
+    if (activeStudent) api.archivedReports.list(activeStudent.id).then(setArchived)
+  }, [activeStudent])
+
+  useEffect(() => {
+    loadArchived()
+  }, [loadArchived])
 
   useEffect(() => {
     if (!activeStudent) return
@@ -49,6 +60,23 @@ export function Reports() {
   }
 
   const schoolYear = schoolYears.find((y) => y.id === schoolYearId)
+  const studentId = activeStudent.id
+
+  async function archiveReportCard(yearId: string) {
+    setArchiving(true)
+    try {
+      await api.archivedReports.create({
+        student_id: studentId,
+        kind: "report_card",
+        school_year_id: yearId,
+      })
+      loadArchived()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed to archive")
+    } finally {
+      setArchiving(false)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,12 +133,24 @@ export function Reports() {
                       Download CSV
                     </a>
                   </Button>
+                  {report.slug === "report-card" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={archiving}
+                      onClick={() => archiveReportCard(schoolYear.id)}
+                    >
+                      Archive PDF
+                    </Button>
+                  )}
                 </div>
               </CardHeader>
             </Card>
           ))}
         </div>
       )}
+
+      <ArchivedReportsCard reports={archived} onChanged={loadArchived} />
     </div>
   )
 }

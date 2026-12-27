@@ -43,6 +43,7 @@ class GradeScaleBase(BaseModel):
     family_id: uuid.UUID
     name: str
     weighted: bool = False
+    passing_percentage: float = Field(default=60, ge=0, le=100)
 
 
 class GradeScaleCreate(GradeScaleBase):
@@ -53,6 +54,7 @@ class GradeScaleCreate(GradeScaleBase):
 class GradeScaleUpdate(BaseModel):
     name: str | None = None
     weighted: bool | None = None
+    passing_percentage: float | None = Field(default=None, ge=0, le=100)
     # Omitted (None) leaves bands/category_weights untouched; an explicit list (including an
     # empty one) fully replaces them, since a partial per-band PATCH has no sane merge semantics
     # (bands aren't individually identified by the client).

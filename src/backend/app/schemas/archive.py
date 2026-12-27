@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict
+
+from app.models.archive import ReportKind
+
+
+class ArchiveRequest(BaseModel):
+    student_id: uuid.UUID
+    kind: ReportKind
+    # The year of a report card.
+    school_year_id: uuid.UUID | None = None
+
+
+class ArchivedReportRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    student_id: uuid.UUID
+    kind: ReportKind
+    title: str
+    filename: str
+    sha256: str
+    created_at: datetime

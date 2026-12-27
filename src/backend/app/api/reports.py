@@ -93,8 +93,8 @@ REPORTS: list[ReportSpec] = [
 REPORTS_BY_SLUG = {r.slug: r for r in REPORTS}
 
 
-def _render_bytes(spec: ReportSpec, school_year: SchoolYear, format: str, db: Session) -> tuple[bytes, str]:
-    """Returns (content_bytes, filename) — used directly by /all for zipping."""
+def render_report(spec: ReportSpec, school_year: SchoolYear, format: str, db: Session) -> tuple[bytes, str]:
+    """Returns (content_bytes, filename), for downloads, the zip of /all and archiving."""
     data = spec.data_fn(school_year, db)
     if format == "csv":
         return rows_to_csv(spec.csv_rows_fn(data)), f"{spec.filename_base}.csv"
@@ -103,7 +103,7 @@ def _render_bytes(spec: ReportSpec, school_year: SchoolYear, format: str, db: Se
 
 
 def _report_response(spec: ReportSpec, school_year: SchoolYear, format: str, db: Session) -> Response:
-    content, filename = _render_bytes(spec, school_year, format, db)
+    content, filename = render_report(spec, school_year, format, db)
     if format == "csv":
         return _csv_response(content, filename)
     return _pdf_response(content, filename)
@@ -177,7 +177,7 @@ def get_all_reports(
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         for spec in REPORTS:
-            content, filename = _render_bytes(spec, school_year, format, db)
+            content, filename = render_report(spec, school_year, format, db)
             zf.writestr(filename, content)
 
     zip_name = f"{school_year.name}-reports-{format}.zip"

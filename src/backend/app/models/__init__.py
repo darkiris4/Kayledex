@@ -1,3 +1,4 @@
+from app.models.archive import ArchivedReport, ReportKind
 from app.models.assessment import Assessment, AssessmentType, AssignmentStatus
 from app.models.attachment import Attachment, AttachmentAssociationType
 from app.models.base import Base
@@ -6,7 +7,7 @@ from app.models.compliance import (
     ComplianceRequirement,
     ComplianceRequirementType,
 )
-from app.models.course_record import CourseRecord, SubjectNote
+from app.models.course_record import CourseRecord, CourseRecordVersion, SubjectNote
 from app.models.curriculum import Curriculum, CurriculumLesson, TrackingMethod
 from app.models.enrollment import (
     Enrollment,
@@ -43,6 +44,9 @@ __all__ = [
     "LessonProgress",
     "LessonStatus",
     "CourseRecord",
+    "CourseRecordVersion",
+    "ArchivedReport",
+    "ReportKind",
     "SubjectNote",
     "SchoolDay",
     "SchoolDayStatus",

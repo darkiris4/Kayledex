@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.archive import archived_of, remove_files
 from app.core.attachments import removing_attachment_files
 from app.core.config import settings as app_config
 from app.core.db import get_db
@@ -81,6 +82,8 @@ def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
         raise HTTPException(404, "Student not found")
 
     day_ids = select(SchoolDay.id).where(SchoolDay.student_id == student_id)
+    archived = archived_of(student_id, db)
+    archived_files = [report.storage_path for report in archived]
     with removing_attachment_files(
         db,
         Attachment.assessment_id.in_(
@@ -98,6 +101,9 @@ def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
             synchronize_session=False
         )
         db.query(SchoolDay).filter(SchoolDay.student_id == student_id).delete()
+        for report in archived:
+            db.delete(report)
+        # Their finalised versions go with them.
         db.query(CourseRecord).filter(CourseRecord.student_id == student_id).delete()
         db.query(SubjectNote).filter(SubjectNote.student_id == student_id).delete()
         enrollments = db.scalars(
@@ -112,6 +118,7 @@ def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
 
         _delete_stored_photo(student)
         db.delete(student)
+    remove_files(archived_files)
 
 
 def _delete_stored_photo(student: Student) -> None:

@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from app.api.enrollment import complete
 from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
-from app.core.grading import active_scale, grade_of
+from app.core.grading import active_scale
+from app.curriculum import official
 from app.curriculum.completion import (
     evidence,
     lesson_state,
@@ -19,7 +20,6 @@ from app.curriculum.completion import (
     outstanding_numbers,
     suggested_course_title,
 )
-from app.curriculum.enrollments import minutes_logged
 from app.curriculum.structure import default_lesson_name
 from app.models import (
     Assessment,
@@ -38,6 +38,9 @@ from app.schemas.course_record import (
     CourseRecordCreate,
     CourseRecordRead,
     CourseRecordUpdate,
+    CourseRecordVersionRead,
+    FinaliseProposal,
+    FinaliseRequest,
     NextCurriculum,
     OutstandingLesson,
     SubjectNoteCreate,
@@ -70,11 +73,12 @@ def _note(note_id: uuid.UUID, db: Session) -> SubjectNote:
     return note
 
 
+def _version_read(version) -> CourseRecordVersionRead | None:
+    return CourseRecordVersionRead.model_validate(version) if version else None
+
+
 def _record_read(record: CourseRecord, db: Session) -> CourseRecordRead:
-    assignments = db.scalars(
-        select(Assessment).where(Assessment.enrollment_id == record.enrollment_id)
-    ).all()
-    grade = grade_of(assignments, active_scale(record.student_id, db))
+    work = official.work_of(record, db)
     return CourseRecordRead(
         **{
             field: getattr(record, field)
@@ -89,9 +93,12 @@ def _record_read(record: CourseRecord, db: Session) -> CourseRecordRead:
             )
         },
         curriculum_name=record.enrollment.name,
-        minutes_logged=minutes_logged(record.enrollment_id, db),
-        grade_percentage=grade.percentage,
-        grade_letter=grade.letter,
+        minutes_logged=work.minutes,
+        grade_percentage=work.grade.percentage,
+        grade_letter=work.grade.letter,
+        official=_version_read(record.official),
+        changed_since_finalised=official.changed_since_finalised(record, work),
+        can_finalise=official.can_finalise(record),
     )
 
 
@@ -218,9 +225,60 @@ def update_course_record(
     return _record_read(record, db)
 
 
+def _require_finishable(record: CourseRecord) -> None:
+    if not official.can_finalise(record):
+        raise HTTPException(409, "Mark the curriculum complete before finalising its record.")
+
+
+@router.get("/course-records/{record_id}/finalise", response_model=FinaliseProposal)
+def propose_finalise(record_id: uuid.UUID, db: Session = Depends(get_db)):
+    record = _record(record_id, db)
+    _require_finishable(record)
+    scale = active_scale(record.student_id, db)
+    work = official.work_of(record, db, scale)
+    return FinaliseProposal(
+        title=record.title,
+        completion_date=work.completion_date,
+        grade_percentage=work.grade.percentage,
+        grade_letter=work.grade.letter,
+        minutes_logged=work.minutes,
+        passing_percentage=official.passing_percentage(scale),
+        bands=[
+            {"letter": band.letter, "min_percentage": float(band.min_percentage)}
+            for band in (scale.bands if scale else [])
+        ],
+        previous=_version_read(record.official),
+    )
+
+
+@router.post(
+    "/course-records/{record_id}/finalise", response_model=CourseRecordRead, status_code=201
+)
+def finalise_course_record(
+    record_id: uuid.UUID, payload: FinaliseRequest, db: Session = Depends(get_db)
+):
+    record = _record(record_id, db)
+    _require_finishable(record)
+    try:
+        official.finalise(record, db, payload.credit, payload.award, payload.grade)
+    except official.GradeNotAllowed as error:
+        raise HTTPException(422, str(error)) from error
+    db.commit()
+    return _record_read(record, db)
+
+
+@router.get(
+    "/course-records/{record_id}/versions", response_model=list[CourseRecordVersionRead]
+)
+def list_versions(record_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Every finalised version, the one in force first."""
+    return [_version_read(v) for v in reversed(_record(record_id, db).versions)]
+
+
 @router.delete("/course-records/{record_id}", status_code=204)
 def delete_course_record(record_id: uuid.UUID, db: Session = Depends(get_db)):
-    """Removes the record only; the curriculum and its work stay."""
+    """Removes the record and its finalised versions; the curriculum, its work and any
+    archived report stay."""
     db.delete(_record(record_id, db))
     db.commit()
 
