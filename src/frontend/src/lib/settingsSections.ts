@@ -4,6 +4,7 @@ import {
   Database,
   GraduationCap,
   Image,
+  KeyRound,
   ListChecks,
   Palette,
   Paintbrush,
@@ -21,6 +22,7 @@ export type SettingsSectionId =
   | "report-branding"
   | "appearance"
   | "calendar-colors"
+  | "sign-in"
   | "data"
   | "delete-everything"
 
@@ -38,6 +40,7 @@ export const SETTINGS_SECTIONS: SettingsSectionInfo[] = [
   { id: "report-branding", label: "Report branding", icon: Image },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "calendar-colors", label: "Calendar colors", icon: Paintbrush },
+  { id: "sign-in", label: "Sign-in", icon: KeyRound },
   { id: "data", label: "Backup and export", icon: Database },
   { id: "delete-everything", label: "Delete everything", icon: Trash2 },
 ]
@@ -55,7 +58,7 @@ function row(id: SettingsSectionId) {
 export const SETTINGS_GROUPS = [
   { title: "Family", rows: [STUDENTS_ROW, row("family")] },
   { title: "Schooling", rows: [ROUTINE_ROW, row("school-year"), row("grading"), row("reporting-periods"), row("report-branding")] },
-  { title: "App", rows: [row("appearance"), row("calendar-colors")] },
+  { title: "App", rows: [row("appearance"), row("calendar-colors"), row("sign-in")] },
   { title: "Data", rows: [row("data")] },
   { title: null, rows: [row("delete-everything")] },
 ]

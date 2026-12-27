@@ -22,6 +22,9 @@ from tests.helpers import PNG, curriculum, enroll, household, post, set_lesson
 # Seeded reference data, the same in every installation of a version. The mappings
 # name the requirements they point at.
 REFERENCE_TABLES = {"compliance_profiles", "compliance_requirements"}
+# The shared password and who is signed in belong to the installation, and a family's
+# export does not carry credentials. Whole-server backups hold them.
+INSTALLATION_TABLES = {"sign_in", "sign_in_sessions"}
 # Bookkeeping of the row or of this installation, not something the family entered.
 UNEXPORTED_COLUMNS = {"created_at", "updated_at"}
 UNEXPORTED_BY_TABLE = {
@@ -191,7 +194,7 @@ def test_every_stored_value_is_exported(client, db, family_data):
 
     missing = []
     for table in Base.metadata.sorted_tables:
-        if table.name in REFERENCE_TABLES:
+        if table.name in REFERENCE_TABLES | INSTALLATION_TABLES:
             continue
         stored = db.execute(select(table)).mappings().all()
         assert stored, f"the test stores nothing in {table.name}"

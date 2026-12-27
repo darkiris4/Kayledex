@@ -29,12 +29,13 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Today** screen with the day's routine and its progress, what is waiting in each curriculum, the last few days and the catch-up tool
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
+- **Optional sign-in**: one shared password for the whole app, off unless turned on (see [Sign-in](#sign-in))
 - **Data export and backup** — a one-click full backup (ZIP: every record plus attachments, student photos, the report logo and archived reports) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)
 - Runs entirely offline: no cloud account, no external APIs, no telemetry — your data stays in your own PostgreSQL database
 
 ## Status
 
-Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, re-importing a JSON/CSV export back into the app, portfolio reports, and multi-family/authenticated deployments — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
+Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, re-importing a JSON/CSV export back into the app, portfolio reports, and separate accounts or roles — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
 
 ## Running it
 
@@ -48,6 +49,64 @@ docker compose up -d
 ```
 
 App will be available at `http://localhost:8080` (health check: `/api/health`; the running version: `/api/version`, also shown at the bottom of Settings).
+
+## Sign-in
+
+As installed, Kayledex asks for no password: anyone who can reach it can read and change every record. Leave it that way only on a network where that is acceptable, and never expose it to the internet as it is. There are two ways to ask for a password, and they can be used together.
+
+### A login at a reverse proxy
+
+A proxy in front of the app can ask for a password before passing anything on. Protect the whole site, not only the pages: the API under `/api` holds the same records. Then stop the app being reached around the proxy, by publishing its port on the server itself only, with `APP_PORT=127.0.0.1:8080` in `.env` when the proxy runs on the same machine.
+
+Caddy, with the password hash made by `caddy hash-password`:
+
+```
+kayledex.home.arpa {
+    basic_auth {
+        family <hash>
+    }
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+nginx, with the password file made by `htpasswd -c /etc/nginx/kayledex.htpasswd family`:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name kayledex.home.arpa;
+    ssl_certificate     /etc/nginx/kayledex.crt;
+    ssl_certificate_key /etc/nginx/kayledex.key;
+    # Larger than the biggest photo or export uploaded.
+    client_max_body_size 200m;
+
+    auth_basic           "Kayledex";
+    auth_basic_user_file /etc/nginx/kayledex.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+### The shared password
+
+**Settings → Sign-in** sets one password for the whole app. From then on every API route and every download asks for a signed-in browser; only the health check stays open. A browser stays signed in for 30 days. After five wrong passwords from one address, more are refused for 15 minutes (behind a proxy all browsers share the proxy's address). Restarting the app clears that count. There are no separate accounts or roles.
+
+Send the password over HTTPS, or anyone on the network can read it as it passes.
+
+**A lost password** is reset from the server:
+
+```bash
+docker compose exec app python -m app.password off   # turns sign-in off
+docker compose exec app python -m app.password set   # or asks for a new password
+```
+
+The password is kept as an scrypt hash. It is part of a whole-server backup, so restoring one brings back the password of that time, and it is not part of a family's export. **Delete everything** leaves it in place.
+
+**Dashboard tiles** cannot sign in. Settings → Sign-in makes a read-only token that reads `GET /api/dashboard/learning` and nothing else; the tile sends it as `Authorization: Bearer <token>`. The token is shown once, can be replaced or removed there, and goes when sign-in is turned off. A proxy login also uses the `Authorization` header, so a tile behind one needs to reach the app without it.
 
 ## Backup & Restore
 
@@ -94,7 +153,7 @@ To go back, set `KAYLEDEX_VERSION` to the old version and restore the backup wit
 
 `scripts/e2e.sh` builds the image from the checkout, starts it with PostgreSQL, and runs the
 browser tests in `e2e/` at desktop and phone widths: first-run setup, logging an activity,
-adding a curriculum and a scored assignment, the daily routine, entering several scores, subject notes, the
+adding a curriculum and a scored assignment, sign-in, the daily routine, entering several scores, subject notes, the
 completion review and course records, the state requirements page, report downloads, row menus,
 the Settings screens, erasing everything, managing and switching students, the calendar day details and touch target
 sizes.

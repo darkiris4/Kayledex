@@ -20,6 +20,9 @@ logger = logging.getLogger("uvicorn.error")
 # not user data — a factory reset wipes everything a family entered, then re-seeds
 # these so the freshly-reset app still has state requirements available immediately.
 _SEEDED_TABLES = {"compliance_profiles", "compliance_requirements"}
+# The sign-in belongs to the installation, so erasing the records does not open it to
+# everyone on the network.
+_KEPT_TABLES = _SEEDED_TABLES | {"sign_in", "sign_in_sessions"}
 
 # The request has to carry this value, so that a stray or mistaken call erases nothing.
 RESET_CONFIRMATION = "RESET"
@@ -92,7 +95,7 @@ def factory_reset(payload: FactoryResetRequest | None = None, db: Session = Depe
         ) from error
 
     table_names = [
-        t.name for t in reversed(Base.metadata.sorted_tables) if t.name not in _SEEDED_TABLES
+        t.name for t in reversed(Base.metadata.sorted_tables) if t.name not in _KEPT_TABLES
     ]
     tables = ", ".join(f'"{name}"' for name in table_names)
     db.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))

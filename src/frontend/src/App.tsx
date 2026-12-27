@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
+import { AuthGate } from "@/context/AuthContext"
 import { StudentProvider, useStudents } from "@/context/StudentContext"
 import { ThemeProvider } from "@/context/ThemeContext"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -76,11 +77,13 @@ function App() {
   return (
     <ThemeProvider>
       <TooltipProvider>
-        <StudentProvider>
-          <BrowserRouter>
-            <AppContent />
-          </BrowserRouter>
-        </StudentProvider>
+        <AuthGate>
+          <StudentProvider>
+            <BrowserRouter>
+              <AppContent />
+            </BrowserRouter>
+          </StudentProvider>
+        </AuthGate>
       </TooltipProvider>
     </ThemeProvider>
   )
