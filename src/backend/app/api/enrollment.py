@@ -82,7 +82,7 @@ def _credit(enrollment: Enrollment, db: Session) -> dict:
         .where(Student.id == enrollment.student_id)
     )
     credit = float(version.credit)
-    return {"credit": credit, "credit_hours": credit * (per_credit or DEFAULT_HOURS_PER_CREDIT)}
+    return {"credit": credit, "credit_hours": round(credit * (per_credit or DEFAULT_HOURS_PER_CREDIT), 2)}
 
 
 def _pace(enrollment: Enrollment, minutes: int, db: Session) -> dict:

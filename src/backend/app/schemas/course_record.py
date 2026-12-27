@@ -91,12 +91,18 @@ class FinaliseProposal(BaseModel):
 
 
 class FinaliseRequest(BaseModel):
-    credit: float | None = Field(default=None, gt=0, le=20)
+    credit: float | None = Field(default=None, ge=0.01, le=20)
     # Left out, full credit is given when the grade reaches the passing cutoff.
     award: bool | None = None
     grade: str | None = Field(default=None, max_length=20)
     level: Literal["honors", "ap"] | None = None
     high_school_credit: bool = False
+
+    @field_validator("credit")
+    @classmethod
+    def _credit(cls, value: float | None) -> float | None:
+        # Kept to two places, as it is stored.
+        return None if value is None else round(value, 2)
 
     @field_validator("grade")
     @classmethod

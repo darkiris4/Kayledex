@@ -7,8 +7,14 @@ from pydantic import BaseModel, Field, field_validator
 
 class CategoryFields(BaseModel):
     name: str = Field(max_length=100)
-    credits: float = Field(gt=0, le=50)
+    credits: float = Field(ge=0.01, le=50)
     subject_ids: list[uuid.UUID] = []
+
+    @field_validator("credits")
+    @classmethod
+    def _credits(cls, value: float) -> float:
+        # Kept to two places, as they are stored.
+        return round(value, 2)
 
     @field_validator("name")
     @classmethod

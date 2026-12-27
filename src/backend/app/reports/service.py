@@ -257,11 +257,13 @@ def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
             percentage = (
                 None if version.grade_percentage is None else float(version.grade_percentage)
             )
-            letter = version.grade_text or version.grade_letter
+            letter = version.grade_letter or version.grade_text
 
         row = {
             "course_name": course_name,
-            "subject_name": subject.name if subject else "",
+            "subject_name": version.subject_name
+            if version
+            else (subject.name if subject else ""),
             "percentage": percentage,
             "letter_grade": letter,
             "assignment_count": len(assessments),
@@ -421,7 +423,7 @@ def period_report(student_id: uuid.UUID, start: date, end: date, db: Session) ->
             percentage = (
                 None if version.grade_percentage is None else float(version.grade_percentage)
             )
-            letter = version.grade_text or version.grade_letter
+            letter = version.grade_letter or version.grade_text
         results.append(
             {
                 "curriculum_name": enrollment.name,

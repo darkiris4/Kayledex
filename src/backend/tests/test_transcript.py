@@ -92,6 +92,12 @@ def test_without_a_level_there_is_no_weighted_average(client, db, house):
     assert averages(client, house[1], db) == (4.0, None, 1.0)
 
 
+def test_a_level_adds_nothing_to_a_course_whose_credit_was_not_earned(client, db, house):
+    course(client, house, "Chemistry", "D", level="ap", award=False)
+
+    assert averages(client, house[1], db) == (1.0, 1.0, 0)
+
+
 def test_work_below_ninth_grade_is_left_off_unless_marked(client, house):
     course(client, house, "Fractions", "A", grade_level="4th")
     course(client, house, "Early Algebra", "A", grade_level="8th", high_school_credit=True)

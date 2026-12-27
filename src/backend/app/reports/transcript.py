@@ -89,8 +89,8 @@ def average(versions: list[CourseRecordVersion]) -> Average:
         any_boost = any_boost or bool(boost)
         credits += credit
         plain += credit * points
-        # A failed course gains nothing from its level.
-        boosted += credit * (points + boost if points else points)
+        # A course whose credit was not earned gains nothing from its level.
+        boosted += credit * (points + boost if version.credit_earned else points)
     if not credits:
         return Average(None, None)
 
@@ -111,7 +111,7 @@ def _row(version: CourseRecordVersion, year: str) -> dict:
         "course_name": version.title,
         "subject_name": version.subject_name,
         "level": LEVEL_LABELS.get(version.level, ""),
-        "grade": version.grade_text or version.grade_letter,
+        "grade": version.grade_letter or version.grade_text,
         "percentage": None if percentage is None else float(percentage),
         "credit": _credit(version.credit),
         "credit_earned": _credit(version.credit_earned),
@@ -132,11 +132,11 @@ def transcript(student_id: uuid.UUID, db: Session) -> dict:
             {
                 "name": name,
                 "courses": rows,
-                "credits": sum(row["credit_earned"] or 0 for row in rows),
+                "credits": round(sum(row["credit_earned"] or 0 for row in rows), 2),
             }
             for name, rows in years.items()
         ],
-        "total_credits": sum(float(v.credit_earned or 0) for v in versions),
+        "total_credits": round(sum(float(v.credit_earned or 0) for v in versions), 2),
         "average": average(versions),
         "key": [
             {

@@ -68,7 +68,7 @@ export function Graduation() {
       ) : (
         <p className="text-sm text-muted-foreground">
           {plan.earned} of {creditText(plan.required)} earned ·{" "}
-          {creditText(plan.required - plan.earned)} remaining
+          {creditText(Math.round((plan.required - plan.earned) * 100) / 100)} remaining
         </p>
       )}
 
