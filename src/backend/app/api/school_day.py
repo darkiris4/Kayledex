@@ -5,10 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
 from app.curriculum.structure import DONE_STATUSES
 from app.models import (
     Assessment,
+    Attachment,
     Enrollment,
     InstructionRecord,
     LessonProgress,
@@ -194,5 +196,6 @@ def delete_school_day(school_day_id: uuid.UUID, db: Session = Depends(get_db)):
     school_day = db.get(SchoolDay, school_day_id)
     if not school_day:
         raise HTTPException(404, "School day not found")
-    db.delete(school_day)
-    db.commit()
+    records = select(InstructionRecord.id).where(InstructionRecord.school_day_id == school_day_id)
+    with removing_attachment_files(db, Attachment.instruction_record_id.in_(records)):
+        db.delete(school_day)

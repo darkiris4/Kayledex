@@ -3,6 +3,9 @@
 import uuid
 from datetime import date, timedelta
 
+from sqlalchemy import event
+
+from tests.conftest import engine
 from tests.helpers import curriculum, enroll, household, post, set_lesson
 
 TODAY = date.today()
@@ -146,3 +149,28 @@ def test_unknown_student_is_404_and_the_old_summary_is_gone(client):
     assert client.get(f"/api/dashboard/learning?student_id={uuid.uuid4()}").status_code == 404
     paths = client.get("/openapi.json").json()["paths"]
     assert "/api/dashboard/grades" not in paths
+
+
+def test_the_query_count_does_not_grow_with_the_curricula(client):
+    family, student, subject, _ = household(client)
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    def queries() -> int:
+        statements.clear()
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            response = client.get(f"/api/dashboard/learning?student_id={student['id']}")
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+        assert response.status_code == 200
+        return len(statements)
+
+    enroll(client, student, curriculum(client, family, subject, name="One", lesson_count=2))
+    one = queries()
+    for name in ("Two", "Three"):
+        enroll(client, student, curriculum(client, family, subject, name=name, lesson_count=2))
+
+    assert queries() == one

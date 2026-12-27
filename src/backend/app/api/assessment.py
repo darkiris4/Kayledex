@@ -4,12 +4,12 @@ from datetime import date as date_type
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.attachment import delete_attachments_for
 from app.api.school_day import get_or_create_school_day
+from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
 from app.core.grading import active_scale, score_of
 from app.curriculum.links import check_link
-from app.models import Assessment, AssignmentStatus, AttachmentAssociationType, GradeScale
+from app.models import Assessment, AssignmentStatus, Attachment, GradeScale
 from app.schemas.assessment import AssessmentCreate, AssessmentRead, AssessmentUpdate
 
 router = APIRouter(prefix="/api/assessments", tags=["assessments"])
@@ -161,6 +161,5 @@ def delete_assessment(assessment_id: uuid.UUID, db: Session = Depends(get_db)):
     assessment = db.get(Assessment, assessment_id)
     if not assessment:
         raise HTTPException(404, "Assignment not found")
-    delete_attachments_for(AttachmentAssociationType.assessment, assessment_id, db)
-    db.delete(assessment)
-    db.commit()
+    with removing_attachment_files(db, Attachment.assessment_id == assessment_id):
+        db.delete(assessment)

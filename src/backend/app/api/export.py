@@ -16,7 +16,7 @@ from datetime import date
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from sqlalchemy import and_, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.assessment import to_read
@@ -26,7 +26,6 @@ from app.core.grading import active_scale
 from app.models import (
     Assessment,
     Attachment,
-    AttachmentAssociationType,
     Base,
     ComplianceProfile,
     ComplianceRequirement,
@@ -85,24 +84,13 @@ def _family_attachments(
     note_ids: list[uuid.UUID],
     db: Session,
 ) -> list[Attachment]:
-    if not instruction_record_ids and not assessment_ids and not note_ids:
-        return []
     return (
         db.query(Attachment)
         .filter(
             or_(
-                and_(
-                    Attachment.associated_type == AttachmentAssociationType.instruction_record,
-                    Attachment.associated_id.in_(instruction_record_ids),
-                ),
-                and_(
-                    Attachment.associated_type == AttachmentAssociationType.assessment,
-                    Attachment.associated_id.in_(assessment_ids),
-                ),
-                and_(
-                    Attachment.associated_type == AttachmentAssociationType.subject_note,
-                    Attachment.associated_id.in_(note_ids),
-                ),
+                Attachment.instruction_record_id.in_(instruction_record_ids),
+                Attachment.assessment_id.in_(assessment_ids),
+                Attachment.subject_note_id.in_(note_ids),
             )
         )
         .all()

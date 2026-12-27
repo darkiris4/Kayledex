@@ -3,12 +3,12 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.attachment import delete_attachments_for
 from app.api.enrollment import complete_from_activity
+from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
 from app.curriculum.activity import linkable_records
 from app.curriculum.links import resolve_activity_link
-from app.models import AttachmentAssociationType, InstructionRecord, SchoolDay
+from app.models import Attachment, InstructionRecord, SchoolDay
 from app.schemas.instruction_record import (
     InstructionRecordCreate,
     InstructionRecordRead,
@@ -143,6 +143,5 @@ def delete_instruction_record(record_id: uuid.UUID, db: Session = Depends(get_db
     record = db.get(InstructionRecord, record_id)
     if not record:
         raise HTTPException(404, "Instruction record not found")
-    delete_attachments_for(AttachmentAssociationType.instruction_record, record_id, db)
-    db.delete(record)
-    db.commit()
+    with removing_attachment_files(db, Attachment.instruction_record_id == record_id):
+        db.delete(record)

@@ -6,12 +6,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.attachment import delete_attachments_for
+from app.core.attachments import removing_attachment_files
 from app.core.config import settings as app_config
 from app.core.db import get_db
 from app.models import (
     Assessment,
-    AttachmentAssociationType,
+    Attachment,
     CourseRecord,
     Enrollment,
     InstructionRecord,
@@ -73,42 +73,44 @@ def update_student(student_id: uuid.UUID, payload: StudentUpdate, db: Session = 
 def delete_student(student_id: uuid.UUID, db: Session = Depends(get_db)):
     """Deletes the student and everything recorded for them. School years go through the
     ORM relationship; assessments, activities, school days and enrollments are not owned
-    by one and are removed here, as are attachments, which have no foreign key at all.
+    by one and are removed here. Attachment rows go with their owners.
     """
     student = db.get(Student, student_id)
     if not student:
         raise HTTPException(404, "Student not found")
 
-    for assessment_id in db.scalars(
-        select(Assessment.id).where(Assessment.student_id == student_id)
-    ).all():
-        delete_attachments_for(AttachmentAssociationType.assessment, assessment_id, db)
-    db.query(Assessment).filter(Assessment.student_id == student_id).delete()
+    day_ids = select(SchoolDay.id).where(SchoolDay.student_id == student_id)
+    with removing_attachment_files(
+        db,
+        Attachment.assessment_id.in_(
+            select(Assessment.id).where(Assessment.student_id == student_id)
+        ),
+        Attachment.instruction_record_id.in_(
+            select(InstructionRecord.id).where(InstructionRecord.school_day_id.in_(day_ids))
+        ),
+        Attachment.subject_note_id.in_(
+            select(SubjectNote.id).where(SubjectNote.student_id == student_id)
+        ),
+    ):
+        db.query(Assessment).filter(Assessment.student_id == student_id).delete()
+        db.query(InstructionRecord).filter(InstructionRecord.school_day_id.in_(day_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(SchoolDay).filter(SchoolDay.student_id == student_id).delete()
+        db.query(CourseRecord).filter(CourseRecord.student_id == student_id).delete()
+        db.query(SubjectNote).filter(SubjectNote.student_id == student_id).delete()
+        enrollments = db.scalars(
+            select(Enrollment).where(Enrollment.student_id == student_id)
+        ).all()
+        for enrollment in enrollments:
+            enrollment.predecessor_id = None
+        db.flush()
+        for enrollment in enrollments:
+            db.delete(enrollment)
+        db.flush()
 
-    day_ids = db.scalars(select(SchoolDay.id).where(SchoolDay.student_id == student_id)).all()
-    for record_id in db.scalars(
-        select(InstructionRecord.id).where(InstructionRecord.school_day_id.in_(day_ids))
-    ).all():
-        delete_attachments_for(AttachmentAssociationType.instruction_record, record_id, db)
-    db.query(InstructionRecord).filter(InstructionRecord.school_day_id.in_(day_ids)).delete()
-    db.query(SchoolDay).filter(SchoolDay.student_id == student_id).delete()
-
-    db.query(CourseRecord).filter(CourseRecord.student_id == student_id).delete()
-    for note_id in db.scalars(
-        select(SubjectNote.id).where(SubjectNote.student_id == student_id)
-    ).all():
-        delete_attachments_for(AttachmentAssociationType.subject_note, note_id, db)
-    db.query(SubjectNote).filter(SubjectNote.student_id == student_id).delete()
-    for enrollment in db.scalars(select(Enrollment).where(Enrollment.student_id == student_id)).all():
-        enrollment.predecessor_id = None
-    db.flush()
-    for enrollment in db.scalars(select(Enrollment).where(Enrollment.student_id == student_id)).all():
-        db.delete(enrollment)
-    db.flush()
-
-    _delete_stored_photo(student)
-    db.delete(student)
-    db.commit()
+        _delete_stored_photo(student)
+        db.delete(student)
 
 
 def _delete_stored_photo(student: Student) -> None:
