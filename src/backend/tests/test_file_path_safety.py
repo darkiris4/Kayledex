@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.config import settings as app_config
-from app.core.files import entry_filename, stored_file
+from app.core.files import entry_filename, static_file, stored_file
 from app.models import Base
 from app.reports.service import _resolve_logo_data_uri
 from tests.helpers import PNG, household, post
@@ -138,3 +138,15 @@ def test_backup_entries_stay_inside_their_folder(client, db):
     attachment_id = db.scalar(select(Base.metadata.tables["attachments"].c.id))
     assert entry == f"attachments/{attachment_id}_escape.png"
     assert ".." not in PurePosixPath(entry).parts
+
+
+def test_only_files_of_the_frontend_are_served_from_a_requested_path(tmp_path):
+    root = tmp_path / "static"
+    (root / "vendor").mkdir(parents=True)
+    (root / "vendor" / "lib.js").write_text("x")
+    (tmp_path / "secret").write_text("x")
+    (root / "link").symlink_to(tmp_path / "secret")
+
+    assert static_file(root, "vendor/lib.js") == root / "vendor" / "lib.js"
+    for path in ["../secret", "vendor/../../secret", str(tmp_path / "secret"), "link", "a\0b", "x" * 5000, ""]:
+        assert static_file(root, path) is None
