@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppShell } from "@/components/AppShell"
 import { RecordsLayout } from "@/components/RecordsLayout"
 import { Onboarding } from "@/pages/Onboarding"
-import { Dashboard } from "@/pages/Dashboard"
+import { Today } from "@/pages/Today"
 import { Calendar } from "@/pages/Calendar"
 import { Academics } from "@/pages/Academics"
 import { Curriculum } from "@/pages/Curriculum"
@@ -37,7 +37,7 @@ function AppContent() {
   return (
     <AppShell>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Today />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/academics" element={<Academics />} />
         <Route path="/academics/:enrollmentId" element={<Curriculum />} />

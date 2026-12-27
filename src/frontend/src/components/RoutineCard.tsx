@@ -5,6 +5,7 @@ import { api, type RoutineDay, type RoutineDayItem } from "@/lib/api"
 import { formatMinutes, formatTime } from "@/lib/format"
 import { nowAndNext } from "@/lib/routine"
 import { ActionMenu } from "@/components/ActionMenu"
+import { ProgressRing } from "@/components/ProgressRing"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -83,11 +84,22 @@ export function RoutineCard({ studentId, date, reloadKey, onLogged }: RoutineCar
   if (!day || day.date !== date || !day.has_routine || day.day_off) return null
 
   const { now, next } = nowAndNext(day.items, time)
+  const logged = day.items.filter((e) => e.record_id !== null).length
+  const expected = day.items.filter((e) => !e.skipped).length
 
   return (
     <Card role="region" aria-label="Routine">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle>Routine</CardTitle>
+        <div className="flex items-center gap-3">
+          {expected > 0 && (
+            <ProgressRing
+              done={logged}
+              total={expected}
+              label={`${logged} of ${expected} routine items logged`}
+            />
+          )}
+          <CardTitle>Routine</CardTitle>
+        </div>
         <Link
           to="/settings/routine"
           className="flex min-h-11 items-center text-sm text-muted-foreground underline"

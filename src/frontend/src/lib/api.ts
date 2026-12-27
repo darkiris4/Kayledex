@@ -118,6 +118,14 @@ export interface RoutineDay {
   repeat_from: string | null
 }
 
+export interface HistoryDay {
+  date: string
+  status: SchoolDayStatus
+  activity_count: number
+  total_minutes: number
+  subjects: string[]
+}
+
 export interface PastLink {
   record_id: string
   date: string
@@ -140,6 +148,7 @@ export interface DashboardSummary {
   active_school_year: SchoolYear | null
   today: {
     date: string
+    status: SchoolDayStatus | null
     records: DashboardTodayRecord[]
     total_minutes: number
   }
@@ -542,6 +551,8 @@ export const api = {
   },
   dashboard: {
     get: (studentId: string) => request<DashboardSummary>(`/dashboard?student_id=${studentId}`),
+    history: (studentId: string) =>
+      request<HistoryDay[]>(`/dashboard/history?student_id=${studentId}`),
   },
   curricula: {
     list: (familyId: string) =>

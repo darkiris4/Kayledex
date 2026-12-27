@@ -5,6 +5,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.models import SchoolDayStatus
 from app.schemas.school_year import SchoolYearRead
 from app.schemas.student import StudentRead
 
@@ -19,6 +20,7 @@ class DashboardTodayRecord(BaseModel):
 
 class DashboardToday(BaseModel):
     date: date
+    status: SchoolDayStatus | None  # as the calendar marks the day
     records: list[DashboardTodayRecord]
     total_minutes: int
 
@@ -40,6 +42,14 @@ class DashboardSummary(BaseModel):
     today: DashboardToday
     this_week: DashboardWeek
     this_year: DashboardYear
+
+
+class DashboardHistoryDay(BaseModel):
+    date: date
+    status: SchoolDayStatus
+    activity_count: int
+    total_minutes: int
+    subjects: list[str]  # each once, by name
 
 
 class DashboardCurriculum(BaseModel):

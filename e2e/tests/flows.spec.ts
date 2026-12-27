@@ -46,7 +46,7 @@ test("first run sets up a household, a student and subjects", async ({ page }) =
   await page.getByRole("button", { name: "No, I'll start from today" }).click()
   await page.getByRole("button", { name: "Go to Today" }).click()
 
-  await expect(page.getByRole("heading", { name: /School Year$/ })).toBeVisible()
+  await expect(page.getByRole("main").getByText(/School Year$/)).toBeVisible()
   await expect(page.getByText("Nothing logged yet today.")).toBeVisible()
 })
 
