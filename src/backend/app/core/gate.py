@@ -68,7 +68,9 @@ class SignInGate:
             if current is None:
                 return False, None
 
-            method, path = request.method, request.url.path
+            # The path the routes are matched on. The request's URL is also built from
+            # the Host header, which the sender chooses.
+            method, path = request.method, request.scope["path"]
             scheme, _, token = request.headers.get("authorization", "").partition(" ")
             if (
                 scheme.lower() == "bearer"

@@ -189,6 +189,29 @@ def test_the_read_token_reads_the_dashboard_summary_only(client):
     assert tile.get(summary, headers=bearer).status_code == 401
 
 
+def test_the_read_token_is_not_widened_by_the_host_header(client):
+    _turn_on(client)
+    token = client.post("/api/auth/read-token").json()["token"]
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Host": "testserver/api/dashboard/learning?",
+    }
+
+    assert _stranger().get("/api/families", headers=headers).status_code == 401
+
+
+def test_a_password_that_is_not_valid_text_is_only_wrong(client):
+    _turn_on(client)
+
+    response = _stranger().post(
+        "/api/auth/login",
+        content=b'{"password": "\\ud800 not text"}',
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 403
+
+
 def test_the_server_command_recovers_a_lost_password(client, monkeypatch):
     _turn_on(client)
     monkeypatch.setattr(recover.getpass, "getpass", lambda prompt: "a new password")

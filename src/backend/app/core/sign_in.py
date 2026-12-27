@@ -26,7 +26,9 @@ _N, _R, _P = 2**14, 8, 5
 
 
 def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
-    return hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, dklen=32)
+    # JSON can carry half of a surrogate pair, which strict encoding rejects.
+    encoded = password.encode(errors="surrogatepass")
+    return hashlib.scrypt(encoded, salt=salt, n=n, r=r, p=p, dklen=32)
 
 
 def hash_password(password: str) -> str:
