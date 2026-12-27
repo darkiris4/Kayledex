@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
+import { ApiError } from "@/lib/api"
 
 // Deleting a single record with undo. The record leaves the screen at once, and the
 // request is held for a few seconds, during which it can be cancelled. Nothing is deleted
@@ -56,7 +57,10 @@ async function send(key: string) {
   entry.state = "sending"
   publish()
   try {
-    await entry.remove()
+    await entry.remove().catch((err) => {
+      // Already gone, with whatever it belonged to.
+      if (!(err instanceof ApiError && err.status === 404)) throw err
+    })
     if (!entry.reusableKey) gone.add(key)
     entries.delete(key)
     deletedListeners.forEach((listener) => listener())
@@ -93,7 +97,10 @@ export function undo(key: string) {
 
 // The countdown stops while the notice is pointed at or focused, and starts over after.
 export function holdDelete(key: string) {
-  window.clearTimeout(entries.get(key)?.timer)
+  const entry = entries.get(key)
+  if (!entry) return
+  window.clearTimeout(entry.timer)
+  entry.timer = undefined
 }
 
 export function resumeDelete(key: string) {
@@ -137,6 +144,11 @@ export function useNotices(): Notice[] {
     publish()
     return () => {
       hosts = hosts.filter((host) => host !== id)
+      // A notice that goes with its dialog while pointed at or focused is never left, so
+      // the countdown starts over here.
+      for (const [key, entry] of entries) {
+        if (entry.timer === undefined) resumeDelete(key)
+      }
       publish()
     }
   }, [id])
