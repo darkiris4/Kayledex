@@ -56,6 +56,21 @@ export async function rowAction(page: Page, row: string, action: string) {
   await page.getByRole("menuitem", { name: action, exact: true }).click()
 }
 
+// A day of the calendar is shown in a panel beside the month on wide screens, and in a
+// dialog on narrow ones.
+export function dayDetail(page: Page, date: string): Locator {
+  return page
+    .getByRole("dialog", { name: date, exact: true })
+    .or(page.getByRole("region", { name: date, exact: true }))
+}
+
+export async function closeDay(page: Page, date: string) {
+  const dialog = page.getByRole("dialog", { name: date, exact: true })
+  if (!(await dialog.count())) return
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(dialog).toBeHidden()
+}
+
 // The wrapper holding a field's label and its control. Many labels are not tied to
 // their control, so the control is found next to the label text.
 function field(scope: Page | Locator, label: string): Locator {

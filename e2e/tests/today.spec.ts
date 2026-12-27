@@ -1,4 +1,4 @@
-import { daysFromToday, expect, openSection, test } from "./helpers"
+import { dayDetail, daysFromToday, expect, openSection, test } from "./helpers"
 
 // Builds on the routine and curricula of the earlier files.
 test("the Today page shows the day's progress and what is waiting", async ({ page }) => {
@@ -50,6 +50,5 @@ test("a recent day can be repeated and opens on the calendar", async ({ page }) 
   await expect(page.getByText(/✓ .* — Yesterday's work/)).toBeVisible()
 
   await page.getByRole("region", { name: "Recent days" }).getByRole("link").first().click()
-  const dialog = page.getByRole("dialog")
-  await expect(dialog.getByText("Yesterday's work")).toBeVisible()
+  await expect(dayDetail(page, yesterday).getByText("Yesterday's work")).toBeVisible()
 })
