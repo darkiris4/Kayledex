@@ -34,6 +34,8 @@ class InstructionRecordUpdate(BaseModel):
     end_time: time | None = None
     completed: bool | None = None
     notes: str | None = None
+    # Moves the activity to this day.
+    date: date_type | None = None
 
 
 class InstructionRecordRead(InstructionRecordBase):

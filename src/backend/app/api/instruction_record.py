@@ -1,9 +1,11 @@
 import uuid
+from datetime import date as date_type
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.enrollment import complete_from_activity
+from app.api.school_day import get_or_create_school_day
 from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
 from app.curriculum.activity import linkable_records
@@ -110,6 +112,7 @@ def update_instruction_record(
         for key, value in payload.model_dump(exclude_unset=True).items()
         if value is not None or key not in REQUIRED_FIELDS
     }
+    move_to = updates.pop("date", None)
     old_link = (record.enrollment_id, record.lesson_number)
     # A lesson number means nothing under another curriculum.
     if updates.get("enrollment_id", old_link[0]) != old_link[0]:
@@ -133,9 +136,30 @@ def update_instruction_record(
 
     for key, value in updates.items():
         setattr(record, key, value)
+    if move_to is not None:
+        _move(record, move_to, db)
     db.commit()
     db.refresh(record)
     return record
+
+
+def _move(record: InstructionRecord, to: date_type, db: Session) -> None:
+    """Puts the activity on another of the student's days, adding the day if need be.
+    Notes and attachments belong to the activity and go with it. The day it leaves keeps
+    its status, as it does when an activity is removed."""
+    old = record.school_day.date
+    if to == old:
+        return
+    school_day = get_or_create_school_day(record.school_day.student_id, to, db)
+    if school_day is None:
+        raise HTTPException(422, "No school year covers that date")
+    record.school_day = school_day
+
+    # A lesson dated by this activity is redated with it.
+    if record.completed and record.enrollment and record.lesson_number is not None:
+        for progress in record.enrollment.progress:
+            if progress.number == record.lesson_number and progress.completed_date == old:
+                progress.completed_date = to
 
 
 @router.delete("/{record_id}", status_code=204)
