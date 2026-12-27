@@ -39,6 +39,7 @@ from app.models import (
     EnrollmentStatusEvent,
     Family,
     GradeScale,
+    GraduationCategory,
     InstructionRecord,
     LessonProgress,
     ReportingPeriod,
@@ -50,6 +51,7 @@ from app.models import (
     Student,
     Subject,
     SubjectNote,
+    graduation_category_subjects,
     subject_compliance_mappings,
 )
 from app.reports.csv_export import rows_to_csv
@@ -185,6 +187,17 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
     )
     archived = db.query(ArchivedReport).filter(ArchivedReport.student_id.in_(student_ids)).all()
 
+    categories = (
+        db.query(GraduationCategory)
+        .filter(GraduationCategory.student_id.in_(student_ids))
+        .all()
+    )
+    category_subjects = db.execute(
+        select(graduation_category_subjects).where(
+            graduation_category_subjects.c.category_id.in_([c.id for c in categories])
+        )
+    ).all()
+
     attachments = _family_attachments(
         [r.id for r in instruction_records], assessment_ids, [n.id for n in subject_notes], db
     )
@@ -211,6 +224,11 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
             for p in db.query(ReportingPeriod).filter(ReportingPeriod.family_id == family_id)
         ],
         "subject_notes": [_row(n) for n in subject_notes],
+        "graduation_categories": [_row(c) for c in categories],
+        "graduation_category_subjects": [
+            {"category_id": str(category_id), "subject_id": str(subject_id)}
+            for category_id, subject_id in category_subjects
+        ],
         "routine_items": [_row(i) for i in routine_items],
         "routine_skips": [_row(s) for s in routine_skips],
         "school_days": [SchoolDayRead.model_validate(d).model_dump(mode="json") for d in school_days],
@@ -247,6 +265,8 @@ CSV_ENTITIES = {
     "course_records",
     "course_record_versions",
     "reporting_periods",
+    "graduation_categories",
+    "graduation_category_subjects",
     "subject_notes",
     "assessments",
     "instruction_records",

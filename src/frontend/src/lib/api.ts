@@ -316,6 +316,34 @@ export interface FinaliseFields {
 
 export type ReportKind = "report_card" | "transcript" | "progress"
 
+export interface PlanCourse {
+  title: string
+  year: string
+  credit_earned: number
+}
+
+export interface CategoryFields {
+  name: string
+  credits: number
+  subject_ids: string[]
+}
+
+export interface PlanCategory extends CategoryFields {
+  id: string
+  earned: number
+  remaining: number
+  courses: PlanCourse[]
+  in_progress: string[]
+}
+
+export interface GraduationPlan {
+  categories: PlanCategory[]
+  required: number
+  earned: number
+  years: { name: string; earned: number }[]
+  unplanned: PlanCourse[]
+}
+
 export interface ReportingPeriodFields {
   name: string
   start_date: string
@@ -900,6 +928,22 @@ export const api = {
     },
     deleteReportLogo: (familyId: string) =>
       request<Settings>(`/settings/report-logo?family_id=${familyId}`, { method: "DELETE" }),
+  },
+  graduationPlan: {
+    get: (studentId: string) =>
+      request<GraduationPlan>(`/graduation-plan?student_id=${studentId}`),
+    addCategory: (studentId: string, data: CategoryFields) =>
+      request<GraduationPlan>("/graduation-plan/categories", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, ...data }),
+      }),
+    updateCategory: (id: string, data: CategoryFields) =>
+      request<GraduationPlan>(`/graduation-plan/categories/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    deleteCategory: (id: string) =>
+      request<void>(`/graduation-plan/categories/${id}`, { method: "DELETE" }),
   },
   reportingPeriods: {
     list: (familyId: string) =>
