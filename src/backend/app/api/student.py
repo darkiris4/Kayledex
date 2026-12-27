@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.attachments import removing_attachment_files
 from app.core.config import settings as app_config
 from app.core.db import get_db
+from app.core.patch import changes_to
 from app.models import (
     Assessment,
     Attachment,
@@ -62,7 +63,7 @@ def update_student(student_id: uuid.UUID, payload: StudentUpdate, db: Session = 
     student = db.get(Student, student_id)
     if not student:
         raise HTTPException(404, "Student not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in changes_to(student, payload).items():
         setattr(student, key, value)
     db.commit()
     db.refresh(student)

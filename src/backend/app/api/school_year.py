@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.patch import changes_to
 from app.models import SchoolDay, SchoolYear
 from app.schemas.school_year import SchoolYearCreate, SchoolYearRead, SchoolYearUpdate
 
@@ -109,7 +110,7 @@ def update_school_year(
     if not school_year:
         raise HTTPException(404, "School year not found")
 
-    updates = payload.model_dump(exclude_unset=True)
+    updates = changes_to(school_year, payload)
     new_start = updates.get("start_date", school_year.start_date)
     new_end = updates.get("end_date", school_year.end_date)
     if "start_date" in updates or "end_date" in updates:

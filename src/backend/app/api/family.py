@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.patch import changes_to
 from app.grading.seed import ensure_default_scale
 from app.models import Family
 from app.schemas.family import FamilyCreate, FamilyRead, FamilyUpdate
@@ -40,7 +41,7 @@ def update_family(family_id: uuid.UUID, payload: FamilyUpdate, db: Session = Dep
     family = db.get(Family, family_id)
     if not family:
         raise HTTPException(404, "Family not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in changes_to(family, payload).items():
         setattr(family, key, value)
     db.commit()
     db.refresh(family)

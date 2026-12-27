@@ -1,3 +1,4 @@
+import logging
 import shutil
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from app.core.db import get_db
 from app.models import Base
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+logger = logging.getLogger("uvicorn.error")
 
 # Compliance profiles/requirements are reference data seeded from compliance/*.yaml,
 # not user data — a factory reset wipes everything a family entered, then re-seeds
@@ -82,8 +84,11 @@ def factory_reset(payload: FactoryResetRequest | None = None, db: Session = Depe
     try:
         backup = write_backup("kayledex-before-reset")
     except BackupError as error:
+        # The reason can name the database server and its paths, so it stays in the log.
+        logger.error("Factory reset not run: the backup failed: %s", error)
         raise HTTPException(
-            500, f"Factory reset not run: the backup could not be written ({error})"
+            500,
+            "Factory reset not run: the backup could not be written. The app log says why.",
         ) from error
 
     table_names = [
