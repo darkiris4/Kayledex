@@ -66,6 +66,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The drag library is before 1.0 and pinned exactly, so a newer release is only
+      # reported.
+      - name: Report newer releases of the drag library
+        working-directory: src/frontend
+        run: |
+          for name in @dnd-kit/dom @dnd-kit/react; do
+            pinned="$(node -p "require('./package.json').dependencies['$name']")"
+            latest="$(npm view "$name" version)"
+            if [ "$pinned" != "$latest" ]; then
+              echo "::warning::$name $latest is available; $pinned is pinned"
+            fi
+          done
+
       # Full report (all severities) uploaded to the Security tab — informational,
       # never fails the job, so it stays useful even when there's nothing actionable
       # yet to fix.
