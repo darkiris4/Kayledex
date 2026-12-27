@@ -26,6 +26,7 @@ from app.models.routine import RoutineItem, RoutineSkip
 from app.models.school_day import SchoolDay, SchoolDayStatus
 from app.models.school_year import SchoolYear
 from app.models.settings import PartialDayCount, Settings, TimeTrackingMode
+from app.models.sign_in import SignIn, SignInSession
 from app.models.student import Student
 from app.models.subject import Subject, subject_compliance_mappings
 
@@ -72,4 +73,6 @@ __all__ = [
     "RoutineSkip",
     "TimeTrackingMode",
     "PartialDayCount",
+    "SignIn",
+    "SignInSession",
 ]

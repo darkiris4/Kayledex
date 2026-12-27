@@ -24,6 +24,7 @@ import { ActionMenu } from "@/components/ActionMenu"
 import { DeleteEverythingCard } from "@/components/DeleteEverythingCard"
 import { PastActivitiesCard } from "@/components/PastActivitiesCard"
 import { HoursPerCreditCard } from "@/components/HoursPerCreditCard"
+import { SignInCards } from "@/components/SignInCards"
 import { ReportingPeriodsCard } from "@/components/ReportingPeriodsCard"
 import { BackToSettings } from "@/pages/SettingsHome"
 import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/settingsSections"
@@ -796,6 +797,8 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
           </CardContent>
         </Card>
       )}
+
+      {section === "sign-in" && <SignInCards />}
 
       {section === "delete-everything" && <DeleteEverythingCard />}
     </div>

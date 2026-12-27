@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
-import { ChevronsUpDown, GraduationCap, Moon, Settings, Sun } from "lucide-react"
+import { ChevronsUpDown, GraduationCap, LogOut, Moon, Settings, Sun } from "lucide-react"
+import { useAuth } from "@/context/AuthContext"
 import { useStudents } from "@/context/StudentContext"
 import { useTheme } from "@/context/ThemeContext"
 import { api, type Student } from "@/lib/api"
@@ -35,6 +36,7 @@ function Avatar({ student }: { student: Student }) {
 export function AccountMenu({ variant }: { variant: "header" | "sidebar" }) {
   const { students, activeStudent, setActiveStudentId } = useStudents()
   const { theme, toggleTheme } = useTheme()
+  const { status, signOut } = useAuth()
 
   if (!activeStudent) return null
 
@@ -85,6 +87,12 @@ export function AccountMenu({ variant }: { variant: "header" | "sidebar" }) {
           {theme === "dark" ? <Sun /> : <Moon />}
           {theme === "dark" ? "Light mode" : "Dark mode"}
         </DropdownMenuItem>
+        {status.enabled && (
+          <DropdownMenuItem onSelect={signOut}>
+            <LogOut />
+            Sign out
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -10,6 +10,7 @@ from app.api import (
     archive,
     assessment,
     attachment,
+    auth,
     compliance,
     course_record,
     curriculum,
@@ -32,8 +33,10 @@ from app.api import (
 )
 from app.core.config import settings as app_config
 from app.core.files import static_file
+from app.core.gate import SignInGate
 
 app = FastAPI(title="Homeschool Recordkeeping Platform")
+app.add_middleware(SignInGate, application=app)
 
 
 @app.exception_handler(IntegrityError)
@@ -47,6 +50,7 @@ def handle_integrity_error(request: Request, exc: IntegrityError) -> JSONRespons
     )
 
 
+app.include_router(auth.router)
 app.include_router(family.router)
 app.include_router(student.router)
 app.include_router(school_year.router)

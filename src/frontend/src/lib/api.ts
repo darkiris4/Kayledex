@@ -1,5 +1,11 @@
 import { reportLoadError } from "@/lib/loadErrors"
 
+export interface AuthStatus {
+  enabled: boolean
+  signed_in: boolean
+  has_read_token: boolean
+}
+
 export interface Family {
   id: string
   name: string
@@ -547,11 +553,38 @@ class ApiError extends Error {
   }
 }
 
+// Every change carries back the token the server set in a cookie at sign-in, which a
+// page of another site cannot read.
+function csrfToken(): string | null {
+  const match = document.cookie.match(/(?:^|; )kayledex_csrf=([^;]*)/)
+  return match ? match[1] : null
+}
+
+async function signedOut(): Promise<boolean> {
+  try {
+    const status = await (await fetch("/api/auth/status")).json()
+    return status.enabled && !status.signed_in
+  } catch {
+    return false
+  }
+}
+
+async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers)
+  const token = csrfToken()
+  if (token && init?.method) headers.set("X-Kayledex-CSRF", token)
+  const res = await fetch(url, { ...init, headers })
+  // A session that has ended is answered by loading the app again, which asks for the
+  // password.
+  if (res.status === 401 && (await signedOut())) window.location.reload()
+  return res
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const reading = !options?.method
   let res: Response
   try {
-    res = await fetch(`/api${path}`, {
+    res = await apiFetch(`/api${path}`, {
       headers: { "Content-Type": "application/json" },
       // A deletion held for undo is sent as the page closes, and has to outlive it.
       keepalive: options?.method === "DELETE",
@@ -588,7 +621,7 @@ export const api = {
     uploadPhoto: async (studentId: string, file: File): Promise<Student> => {
       const formData = new FormData()
       formData.append("file", file)
-      const res = await fetch(`/api/students/${studentId}/photo`, { method: "POST", body: formData })
+      const res = await apiFetch(`/api/students/${studentId}/photo`, { method: "POST", body: formData })
       if (!res.ok) {
         const body = await res.json().catch(() => ({ detail: res.statusText }))
         throw new ApiError(res.status, body.detail ?? res.statusText)
@@ -721,7 +754,7 @@ export const api = {
       }),
     csvUrl: (id: string) => `/api/curricula/${id}/csv`,
     csv: async (id: string) => {
-      const res = await fetch(`/api/curricula/${id}/csv`)
+      const res = await apiFetch(`/api/curricula/${id}/csv`)
       if (!res.ok) throw new ApiError(res.status, res.statusText)
       return res.text()
     },
@@ -900,7 +933,7 @@ export const api = {
       formData.append("associated_type", associatedType)
       formData.append("associated_id", associatedId)
       formData.append("file", file)
-      const res = await fetch("/api/attachments", { method: "POST", body: formData })
+      const res = await apiFetch("/api/attachments", { method: "POST", body: formData })
       if (!res.ok) {
         const body = await res.json().catch(() => ({ detail: res.statusText }))
         throw new ApiError(res.status, body.detail ?? res.statusText)
@@ -921,7 +954,7 @@ export const api = {
     uploadReportLogo: async (familyId: string, file: File): Promise<Settings> => {
       const formData = new FormData()
       formData.append("file", file)
-      const res = await fetch(`/api/settings/report-logo?family_id=${familyId}`, {
+      const res = await apiFetch(`/api/settings/report-logo?family_id=${familyId}`, {
         method: "POST",
         body: formData,
       })
@@ -964,6 +997,24 @@ export const api = {
         body: JSON.stringify(data),
       }),
     delete: (id: string) => request<void>(`/reporting-periods/${id}`, { method: "DELETE" }),
+  },
+  auth: {
+    status: () => request<AuthStatus>("/auth/status"),
+    login: (password: string) =>
+      request<void>("/auth/login", { method: "POST", body: JSON.stringify({ password }) }),
+    logout: () => request<void>("/auth/logout", { method: "POST" }),
+    setPassword: (password: string, currentPassword?: string) =>
+      request<void>("/auth/password", {
+        method: "POST",
+        body: JSON.stringify({ password, current_password: currentPassword }),
+      }),
+    disable: (currentPassword: string) =>
+      request<void>("/auth/disable", {
+        method: "POST",
+        body: JSON.stringify({ current_password: currentPassword }),
+      }),
+    createReadToken: () => request<{ token: string }>("/auth/read-token", { method: "POST" }),
+    deleteReadToken: () => request<void>("/auth/read-token", { method: "DELETE" }),
   },
   version: {
     get: () => request<{ version: string }>("/version"),
