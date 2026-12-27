@@ -61,8 +61,13 @@ def match_logged(
     take(lambda i, r: same_curriculum(i, r) and same_time(i, r))
     take(same_curriculum)
     take(same_time)
-    # A different curriculum of the subject does not stand in for a named one.
-    take(lambda i, r: i.enrollment_id is None or r.enrollment_id is None)
+
+    # A different curriculum of the subject does not stand in for a named one while it
+    # is active. After that, a tap logs another, which has to count.
+    def open_to_any(item: RoutineItem) -> bool:
+        return item.enrollment is None or item.enrollment.status != EnrollmentStatus.active
+
+    take(lambda i, r: open_to_any(i) or r.enrollment_id is None)
     return matched
 
 

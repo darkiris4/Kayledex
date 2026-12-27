@@ -43,20 +43,23 @@ export function RoutineCard({ studentId, date, reloadKey, onLogged }: RoutineCar
   const [adjusting, setAdjusting] = useState<RoutineDayItem | null>(null)
   const time = useClock()
 
-  const load = useCallback(() => {
-    api.routine.day(studentId, date).then(setDay)
-  }, [studentId, date])
+  const load = useCallback(
+    () => api.routine.day(studentId, date).then(setDay),
+    [studentId, date],
+  )
 
   useEffect(() => {
     load()
   }, [load, reloadKey])
 
-  async function run(action: () => Promise<unknown>, after: () => void) {
+  // Taps stay off until the day has been read again, so an item cannot be logged twice.
+  async function run(action: () => Promise<unknown>, after?: () => void) {
     setBusy(true)
     setError(null)
     try {
       await action()
-      after()
+      after?.()
+      await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save")
     } finally {
@@ -144,14 +147,14 @@ export function RoutineCard({ studentId, date, reloadKey, onLogged }: RoutineCar
                             {
                               label: "Undo skip",
                               onSelect: () =>
-                                run(() => api.routine.unskip(item.id, date), load),
+                                run(() => api.routine.unskip(item.id, date)),
                             },
                           ]
                         : [
                             { label: "Edit before logging", onSelect: () => setAdjusting(entry) },
                             {
                               label: "Skip today",
-                              onSelect: () => run(() => api.routine.skip(item.id, date), load),
+                              onSelect: () => run(() => api.routine.skip(item.id, date)),
                             },
                           ]
                     }

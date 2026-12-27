@@ -164,6 +164,20 @@ def test_an_item_follows_the_curriculum_used_last_and_links_no_lesson(client, ho
     assert get_enrollment(client, older)["lessons_completed"] == 0
 
 
+def test_an_item_whose_curriculum_is_set_aside_is_covered_by_its_fallback(client, home):
+    family, student = home["family"], home["student"]
+    other = enroll(client, student, curriculum(client, family, home["math"], name="Other", lesson_count=3))
+    named = enroll(client, student, curriculum(client, family, home["math"], name="Named", lesson_count=3))
+    item(client, home, enrollment_id=named["id"])
+    client.patch(f"/api/enrollments/{named['id']}", json={"status": "set_aside"})
+    (entry,) = day(client, home)["items"]
+    assert entry["enrollment_id"] == other["id"]
+
+    record = log(client, home, enrollment_id=entry["enrollment_id"])
+
+    assert day(client, home)["items"][0]["record_id"] == record["id"]
+
+
 def test_skipping_is_for_one_day_and_records_nothing(client, home):
     entry = item(client, home)
     url = f"/api/routine/items/{entry['id']}/skips/{MONDAY}"
