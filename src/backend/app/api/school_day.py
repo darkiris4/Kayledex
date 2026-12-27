@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
+from app.core.patch import changes_to
 from app.curriculum.structure import DONE_STATUSES
 from app.models import (
     Assessment,
@@ -184,7 +185,7 @@ def update_school_day(
     school_day = db.get(SchoolDay, school_day_id)
     if not school_day:
         raise HTTPException(404, "School day not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in changes_to(school_day, payload).items():
         setattr(school_day, key, value)
     db.commit()
     db.refresh(school_day)

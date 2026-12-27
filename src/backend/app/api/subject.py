@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.patch import changes_to
 from app.models import (
     Assessment,
     CourseRecord,
@@ -49,7 +50,7 @@ def update_subject(subject_id: uuid.UUID, payload: SubjectUpdate, db: Session = 
     subject = db.get(Subject, subject_id)
     if not subject:
         raise HTTPException(404, "Subject not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in changes_to(subject, payload).items():
         setattr(subject, key, value)
     db.commit()
     db.refresh(subject)

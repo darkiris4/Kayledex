@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings as app_config
 from app.core.db import get_db
 from app.core.files import is_readable_image, is_report_logo_name, stored_file
+from app.core.patch import changes_to
 from app.models import Settings
 from app.schemas.settings import SettingsRead, SettingsUpdate
 
@@ -40,7 +41,7 @@ def get_settings(family_id: uuid.UUID, db: Session = Depends(get_db)):
 @router.patch("", response_model=SettingsRead)
 def update_settings(family_id: uuid.UUID, payload: SettingsUpdate, db: Session = Depends(get_db)):
     settings = _get_or_create(family_id, db)
-    changes = payload.model_dump(exclude_unset=True)
+    changes = changes_to(settings, payload)
     logo = changes.get("report_branding_logo_path")
     if logo is not None and logo != settings.report_branding_logo_path:
         _require_own_logo(logo, settings, db)

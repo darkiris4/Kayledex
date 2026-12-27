@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import stat
 import subprocess
@@ -153,3 +154,16 @@ def test_factory_reset_needs_a_backup_directory_that_is_kept(
 
     assert resp.status_code == 409
     assert _family_names(client) == ["The Test Family"]
+
+
+def test_a_failed_backup_logs_the_reason_without_returning_it(
+    client, backups, monkeypatch, caplog
+):
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://u:p@db.invalid/x")
+
+    with caplog.at_level(logging.ERROR, logger="uvicorn.error"):
+        resp = _reset(client)
+
+    assert resp.status_code == 500
+    assert "db.invalid" not in resp.text and "pg_dump" not in resp.text
+    assert "db.invalid" in caplog.text
