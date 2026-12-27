@@ -1,15 +1,14 @@
 import { useState } from "react"
-import { api, type Subject } from "@/lib/api"
+import type { Subject } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface MapSubjectPickerProps {
-  requirementId: string
   subjects: Subject[]
-  onMapped: () => void
+  onMap: (subjectId: string) => Promise<void>
 }
 
-export function MapSubjectPicker({ requirementId, subjects, onMapped }: MapSubjectPickerProps) {
+export function MapSubjectPicker({ subjects, onMap }: MapSubjectPickerProps) {
   const [subjectId, setSubjectId] = useState("")
   const [saving, setSaving] = useState(false)
 
@@ -17,8 +16,8 @@ export function MapSubjectPicker({ requirementId, subjects, onMapped }: MapSubje
     if (!subjectId) return
     setSaving(true)
     try {
-      await api.compliance.mapSubject(requirementId, subjectId)
-      onMapped()
+      await onMap(subjectId)
+      setSubjectId("")
     } finally {
       setSaving(false)
     }
@@ -27,7 +26,7 @@ export function MapSubjectPicker({ requirementId, subjects, onMapped }: MapSubje
   return (
     <div className="flex items-center gap-2">
       <Select value={subjectId} onValueChange={setSubjectId}>
-        <SelectTrigger size="sm" className="h-8 w-[160px]">
+        <SelectTrigger size="sm" className="h-8 w-[160px] pointer-coarse:h-11">
           <SelectValue placeholder="Map a subject…" />
         </SelectTrigger>
         <SelectContent>

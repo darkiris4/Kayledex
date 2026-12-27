@@ -702,6 +702,10 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ subject_id: subjectId }),
       }),
+    unmapSubject: (requirementId: string, subjectId: string) =>
+      request<void>(`/compliance/requirements/${requirementId}/subjects/${subjectId}`, {
+        method: "DELETE",
+      }),
   },
   attachments: {
     list: (associatedType: AttachmentAssociationType, associatedId: string) =>
