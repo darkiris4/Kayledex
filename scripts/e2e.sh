@@ -61,7 +61,8 @@ start() {
   # only open over HTTPS.
   docker run -d --name "$app" --network "$network" --network-alias kayledex \
     -e DATABASE_URL="postgresql+psycopg://kayledex:e2e@$db:5432/kayledex" \
-    -e ATTACHMENTS_DIR=/data/attachments -e TZ=UTC "$image" > /dev/null
+    -e ATTACHMENTS_DIR=/data/attachments -e TZ=UTC \
+    -e ALLOW_FACTORY_RESET=true --tmpfs /data/backups "$image" > /dev/null
 
   for _ in $(seq 1 90); do
     docker exec "$app" python -c \

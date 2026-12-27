@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.compliance.seed import seed_all
+from app.core.backup import BackupError, write_backup
 from app.core.config import settings as app_config
 from app.core.db import get_db
 from app.models import Base
@@ -26,18 +27,64 @@ class FactoryResetRequest(BaseModel):
     confirm: str = ""
 
 
-@router.post("/factory-reset", status_code=204)
+class FactoryResetStatus(BaseModel):
+    enabled: bool
+
+
+class FactoryResetResult(BaseModel):
+    # The name of the archive written to the backup directory before erasing.
+    backup: str
+
+
+def _require_backup_dir() -> None:
+    """The backup has to go to an existing directory that the reset does not empty."""
+    backups = Path(app_config.backup_dir)
+    if not backups.is_dir():
+        raise HTTPException(
+            409,
+            f"Factory reset not run: the backup directory {backups} does not exist. "
+            "Mount a volume there.",
+        )
+    if backups.resolve().is_relative_to(Path(app_config.attachments_dir).resolve()):
+        raise HTTPException(
+            409,
+            "Factory reset not run: the backup directory must be outside the attachments "
+            "directory.",
+        )
+
+
+@router.get("/factory-reset", response_model=FactoryResetStatus)
+def factory_reset_status():
+    return FactoryResetStatus(enabled=app_config.allow_factory_reset)
+
+
+@router.post("/factory-reset", response_model=FactoryResetResult)
 def factory_reset(payload: FactoryResetRequest | None = None, db: Session = Depends(get_db)):
     """Irreversibly deletes every family's data, resetting the app to a fresh-install
-    state. The request body must be {"confirm": "RESET"}. The frontend requires two
-    separate confirmations before sending it — there is no undo once it runs.
+    state. It is refused unless ALLOW_FACTORY_RESET is set, and the request body must be
+    {"confirm": "RESET"}. A backup of the database and the stored files is written first,
+    and nothing is erased if it cannot be.
     """
+    if not app_config.allow_factory_reset:
+        raise HTTPException(
+            403,
+            "Factory reset is turned off. Set ALLOW_FACTORY_RESET=true and restart the app "
+            "to allow it.",
+        )
     if payload is None or payload.confirm != RESET_CONFIRMATION:
         raise HTTPException(
             400,
             f'Factory reset not run: send {{"confirm": "{RESET_CONFIRMATION}"}} '
             "in the request body to confirm it.",
         )
+
+    _require_backup_dir()
+    try:
+        backup = write_backup("kayledex-before-reset")
+    except BackupError as error:
+        raise HTTPException(
+            500, f"Factory reset not run: the backup could not be written ({error})"
+        ) from error
 
     table_names = [
         t.name for t in reversed(Base.metadata.sorted_tables) if t.name not in _SEEDED_TABLES
@@ -54,3 +101,5 @@ def factory_reset(payload: FactoryResetRequest | None = None, db: Session = Depe
                 entry.unlink()
             elif entry.is_dir():
                 shutil.rmtree(entry)
+
+    return FactoryResetResult(backup=backup.name)
