@@ -28,7 +28,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **File attachments** on activities, assignments and subject notes (photos of worksheets, scanned assignments, PDFs)
 - **PDF and CSV reports** — attendance, subject activity, academic report card, curriculum progress, daily activity log — each PDF branded with your own logo or the Kayledex mark by default (configurable in Settings)
 - **Today** screen with the day's routine and its progress, what is waiting in each curriculum, the last few days and the catch-up tool
-- **Search** across activities, notes, lessons, assignments and curricula, with student and date filters; `/` or Ctrl/⌘ K opens it
+- **Search** across activities, notes, lessons, assignments, books and curricula, with student and date filters; `/` or Ctrl/⌘ K opens it
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
 - **Installable** on a phone or computer's home screen, once served over HTTPS (see [HTTPS and installing the app](#https-and-installing-the-app))
@@ -96,7 +96,7 @@ server {
 
 ### The shared password
 
-**Settings → Sign-in** sets one password for the whole app. From then on every API route and every download asks for a signed-in browser; only the health check stays open. A browser stays signed in for 30 days. After five wrong passwords from one address, more are refused for 15 minutes (behind a proxy all browsers share the proxy's address). Restarting the app clears that count. There are no separate accounts or roles.
+**Settings → Sign-in** sets one password for the whole app. From then on every API route and every download asks for a signed-in browser; only the health check, the sign-in form and its status stay open. A browser stays signed in for 30 days. After five wrong passwords from one address, more are refused for 15 minutes (behind a proxy all browsers share the proxy's address). Restarting the app clears that count. There are no separate accounts or roles.
 
 Send the password over HTTPS, or anyone on the network can read it as it passes.
 

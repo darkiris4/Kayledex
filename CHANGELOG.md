@@ -16,6 +16,12 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - Feature: a transcript of official course records with credit earned, GPA, a grading key, and optional course descriptions and signature line.
 - Feature: an optional graduation plan of credits by subject for each student.
 - Feature: a curriculum shows about when it would be finished at the recent pace, against an optional target date. Pace can be turned off.
+- Feature: an optional shared password for the whole app, set under Settings, off until set. A forgotten one is reset on the server with `python -m app.password`, and a read-only token lets a dashboard tile read the learning summary.
+- Feature: a family's backup ZIP or JSON export can be imported into another installation as a new family. Exports from 0.1 cannot be imported.
+- Feature: search across activities, day notes, assignments, lessons, subject notes, the reading log and curricula, with student and date filters.
+- Feature: a reading log for each student, under Records.
+- Feature: the app can be installed on a home screen when served over HTTPS. Records are not kept on the device, and nothing is logged offline.
+- Feature: guided setup has a Back step.
 - Change: the Today screen replaces the dashboard, with progress through the day's routine, what is waiting in each curriculum, recent days and the catch-up tool.
 - Feature: a family setting for whether a partial day counts as a full day, half a day or not at all. It starts as a full day, as before.
 - Change: removing an activity, assignment, attachment, note, lesson or routine item takes effect at once with a few seconds to undo, in place of a confirmation.
@@ -27,9 +33,13 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - API: `GET /api/admin/factory-reset` reports whether erasing is allowed, and `POST` returns the name of the backup, or `403` while it is turned off.
 - API: day counts can be fractions where a partial day counts as half, and `week_days` in `GET /api/dashboard/learning` counts attendance days only.
 - API: `/api/archived-reports`, `/api/reporting-periods`, `/api/graduation-plan`, `/api/reports/transcript`, `/api/reports/progress` and finalising under `/api/course-records` are added, enrollments carry their credit, target date and projected date, and the exports carry the new records.
+- API: `/api/auth`, `/api/import`, `/api/search` and `/api/reading-log` are added, and the exports carry `format_version`, `compliance_profiles` and `reading_log_entries`. While sign-in is on, other routes answer `401` without a session.
 - API: `PUT /api/school-days/range` and `PUT /api/enrollments/{id}/lessons/order` are added, `PATCH /api/instruction-records/{id}` accepts `date`, lessons carry a `key`, and deleting a lesson accepts `key`.
+- Deploy: `IMPORT_MAX_MB` in `.env` limits the size of an import, 512 by default, and is passed through by the updated `docker-compose.yml`.
 - Deploy: forward-only database migrations run when the app starts, so take a backup with `scripts/backup.sh` before upgrading. An attachment whose activity, assignment or note no longer exists is dropped from the database and named in the app log; its file is kept.
 - Deploy: to use "Delete everything", update `docker-compose.yml`, which now mounts `./backups` and passes `ALLOW_FACTORY_RESET`. The app starts without either.
+- Fix: a request path could read any file the app could read. Only files of the built frontend are served.
+- Fix: text that looks like a formula is written to CSV files as text.
 - Fix: typed text in a PDF report is printed as written instead of being read as markup, and the PDF renderer loads no file or address.
 - Fix: a failed read or save is reported instead of leaving an empty or unchanged screen, and a null for a required field in an update is ignored instead of failing.
 - Fix: the stale `Dockerfile` at the repository root, which built an image without migrations, is removed.
