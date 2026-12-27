@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react"
-import { api, type CourseRecord, type FinaliseProposal } from "@/lib/api"
+import { api, type CourseLevel, type CourseRecord, type FinaliseProposal } from "@/lib/api"
 import { formatMinutes } from "@/lib/format"
-import { passes } from "@/lib/records"
+import { LEVEL_LABELS, passes } from "@/lib/records"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -27,6 +34,8 @@ export function FinaliseDialog({ record, onSaved, onClose }: FinaliseDialogProps
   const [grade, setGrade] = useState("")
   // Null follows the proposal.
   const [award, setAward] = useState<boolean | null>(null)
+  const [level, setLevel] = useState<CourseLevel | "standard">("standard")
+  const [highSchool, setHighSchool] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -39,6 +48,8 @@ export function FinaliseDialog({ record, onSaved, onClose }: FinaliseDialogProps
         setCredit(previous?.credit != null ? String(previous.credit) : "")
         const typed = previous?.grade_text
         setGrade(typed && typed !== "Completed" ? typed : "")
+        setLevel(previous?.level ?? "standard")
+        setHighSchool(previous?.high_school_credit ?? false)
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"))
   }, [record.id])
@@ -55,6 +66,8 @@ export function FinaliseDialog({ record, onSaved, onClose }: FinaliseDialogProps
         credit: credit === "" ? null : Number(credit),
         award,
         grade: scored ? null : grade.trim() || null,
+        level: level === "standard" ? null : level,
+        high_school_credit: proposal?.before_high_school === true && highSchool,
       })
       onSaved()
       onClose()
@@ -134,6 +147,40 @@ export function FinaliseDialog({ record, onSaved, onClose }: FinaliseDialogProps
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Proposed from a passing grade of {proposal.passing_percentage}% or more.
+                </p>
+              </div>
+            )}
+            <div className="flex flex-col gap-2">
+              <Label>Level</Label>
+              <Select
+                value={level}
+                onValueChange={(value) => setLevel(value as CourseLevel | "standard")}
+              >
+                <SelectTrigger aria-label="Level" className="w-[200px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standard">Standard</SelectItem>
+                  {Object.entries(LEVEL_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {proposal.before_high_school && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2 pointer-coarse:min-h-11">
+                  <Checkbox
+                    id="finalise-high-school"
+                    checked={highSchool}
+                    onCheckedChange={(checked) => setHighSchool(checked === true)}
+                  />
+                  <Label htmlFor="finalise-high-school">Count as a high school course</Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Courses below ninth grade are otherwise left off the transcript.
                 </p>
               </div>
             )}

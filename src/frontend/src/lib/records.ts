@@ -1,4 +1,6 @@
-import type { CourseRecordVersion, FinaliseProposal } from "@/lib/api"
+import type { CourseLevel, CourseRecordVersion, FinaliseProposal } from "@/lib/api"
+
+export const LEVEL_LABELS: Record<CourseLevel, string> = { honors: "Honors", ap: "AP" }
 
 export function creditText(credit: number): string {
   return `${credit} ${credit === 1 ? "credit" : "credits"}`

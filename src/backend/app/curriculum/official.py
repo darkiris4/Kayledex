@@ -117,6 +117,8 @@ def finalise(
     credit: float | None,
     award: bool | None,
     grade_text: str | None,
+    level: str | None = None,
+    high_school_credit: bool = False,
 ) -> CourseRecordVersion:
     """Adds a version holding the record as it stands. Earlier versions are kept."""
     scale = active_scale(record.student_id, db)
@@ -155,6 +157,8 @@ def finalise(
         if scale
         else None,
         passing_percentage=passing_percentage(scale),
+        level=level,
+        high_school_credit=high_school_credit,
         fingerprint=work.fingerprint,
     )
     record.versions.append(version)

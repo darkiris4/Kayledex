@@ -76,7 +76,15 @@ def student_header(student_id: uuid.UUID, db: Session) -> dict:
         "grade": student.grade_level if student else None,
         "generated_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "logo_data_uri": _resolve_logo_data_uri(family.id, db) if family else None,
+        "date_of_birth": student.date_of_birth if student else None,
+        "educator_name": _educator_name(family.id, db) if family else None,
     }
+
+
+def _educator_name(family_id: uuid.UUID, db: Session) -> str | None:
+    return db.scalar(
+        select(FamilySettings.parent_educator_name).where(FamilySettings.family_id == family_id)
+    )
 
 
 def attendance_report(school_year: SchoolYear, db: Session) -> dict:

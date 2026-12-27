@@ -15,6 +15,7 @@ from app.models import ReportingPeriod, SchoolYear, Student
 from app.reports import service
 from app.reports.csv_export import rows_to_csv
 from app.reports.pdf import render_pdf
+from app.reports.transcript import transcript, transcript_rows
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -206,6 +207,38 @@ def get_progress_report(
 ):
     period = period_applies(reporting_period_id, student_id, db)
     content, filename = render_period_report(period, student_id, format, db)
+    if format == "csv":
+        return _csv_response(content, filename)
+    return _pdf_response(content, filename)
+
+
+def render_transcript(
+    student_id: uuid.UUID, format: str, db: Session, signature: bool, descriptions: bool
+) -> tuple[bytes, str]:
+    data = transcript(student_id, db)
+    if format == "csv":
+        return rows_to_csv(transcript_rows(data)), "transcript.csv"
+    context = {
+        "title": "Transcript",
+        **service.student_header(student_id, db),
+        "data": data,
+        "signature": signature,
+        "descriptions": descriptions,
+    }
+    return render_pdf("transcript.html", context), "transcript.pdf"
+
+
+@router.get("/transcript")
+def get_transcript(
+    student_id: uuid.UUID,
+    signature: bool = False,
+    descriptions: bool = False,
+    format: str = Query("pdf", pattern="^(pdf|csv)$"),
+    db: Session = Depends(get_db),
+):
+    if not db.get(Student, student_id):
+        raise HTTPException(404, "Student not found")
+    content, filename = render_transcript(student_id, format, db, signature, descriptions)
     if format == "csv":
         return _csv_response(content, filename)
     return _pdf_response(content, filename)

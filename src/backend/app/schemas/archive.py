@@ -15,6 +15,9 @@ class ArchiveRequest(BaseModel):
     school_year_id: uuid.UUID | None = None
     # The period of a progress report.
     reporting_period_id: uuid.UUID | None = None
+    # What a transcript carries besides its courses.
+    signature: bool = False
+    descriptions: bool = False
 
 
 class ArchivedReportRead(BaseModel):

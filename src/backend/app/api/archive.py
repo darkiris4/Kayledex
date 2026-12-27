@@ -11,6 +11,7 @@ from app.api.reports import (
     period_applies,
     render_period_report,
     render_report,
+    render_transcript,
 )
 from app.core.archive import archive_pdf, archived_of, remove_files
 from app.core.db import get_db
@@ -43,7 +44,10 @@ def create_archived(payload: ArchiveRequest, db: Session = Depends(get_db)):
     elif payload.kind == ReportKind.progress:
         title, content, filename = _progress(payload, db)
     else:
-        raise HTTPException(422, "This report cannot be archived")
+        content, filename = render_transcript(
+            payload.student_id, "pdf", db, payload.signature, payload.descriptions
+        )
+        title = "Transcript"
     return archive_pdf(
         db,
         student_id=payload.student_id,

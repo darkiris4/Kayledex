@@ -13,6 +13,7 @@ from app.core.attachments import removing_attachment_files
 from app.core.db import get_db
 from app.core.grading import active_scale
 from app.curriculum import official
+from app.reports.transcript import before_high_school, default_year
 from app.curriculum.completion import (
     evidence,
     lesson_state,
@@ -99,6 +100,8 @@ def _record_read(record: CourseRecord, db: Session) -> CourseRecordRead:
         official=_version_read(record.official),
         changed_since_finalised=official.changed_since_finalised(record, work),
         can_finalise=official.can_finalise(record),
+        transcript_year=record.transcript_year,
+        default_transcript_year=default_year(record, db),
     )
 
 
@@ -220,7 +223,9 @@ def update_course_record(
     record_id: uuid.UUID, payload: CourseRecordUpdate, db: Session = Depends(get_db)
 ):
     record = _record(record_id, db)
-    record.title = payload.title
+    record.title = payload.title or record.title
+    if "transcript_year" in payload.model_fields_set:
+        record.transcript_year = payload.transcript_year
     db.commit()
     return _record_read(record, db)
 
@@ -248,6 +253,7 @@ def propose_finalise(record_id: uuid.UUID, db: Session = Depends(get_db)):
             for band in (scale.bands if scale else [])
         ],
         previous=_version_read(record.official),
+        before_high_school=before_high_school(record.grade_level),
     )
 
 
@@ -260,7 +266,15 @@ def finalise_course_record(
     record = _record(record_id, db)
     _require_finishable(record)
     try:
-        official.finalise(record, db, payload.credit, payload.award, payload.grade)
+        official.finalise(
+            record,
+            db,
+            payload.credit,
+            payload.award,
+            payload.grade,
+            payload.level,
+            payload.high_school_credit,
+        )
     except official.GradeNotAllowed as error:
         raise HTTPException(422, str(error)) from error
     db.commit()
