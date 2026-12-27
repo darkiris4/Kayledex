@@ -27,6 +27,7 @@ class EnrollmentUpdate(BaseModel):
     end_reason: str | None = Field(default=None, max_length=500)
     started_date: date_type | None = None
     completed_date: date_type | None = None
+    target_date: date_type | None = None  # null removes it
 
 
 class StatusEventRead(BaseModel):
@@ -86,6 +87,10 @@ class EnrollmentRead(BaseModel):
     # The credit of its official course record, and the hours that stand for it.
     credit: float | None
     credit_hours: float | None
+    target_date: date_type | None
+    pace_shown: bool  # the family has not turned pace off
+    # When recent work would finish it; empty when there is too little to say.
+    projected_date: date_type | None
     # Kept when a completion is confirmed in the completion review.
     completion_summary: CompletionSummary | None
     # Full progress has been reached and the review has not been dismissed since.

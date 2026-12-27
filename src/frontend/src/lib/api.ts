@@ -230,6 +230,10 @@ export interface Enrollment {
   // The credit of its official course record, and the hours that stand for it.
   credit: number | null
   credit_hours: number | null
+  target_date: string | null
+  // False once the family turns pace off.
+  pace_shown: boolean
+  projected_date: string | null
 }
 
 export interface CompletionSummary {
@@ -476,6 +480,7 @@ export interface Settings {
   partial_day_count: PartialDayCount
   active_grade_scale_id: string | null
   hours_per_credit: number
+  pace_shown: boolean
   report_branding_logo_path: string | null
   report_branding_enabled: boolean
   report_footer_text: string | null
@@ -730,7 +735,7 @@ export const api = {
       start_at_lesson?: number
       predecessor_id?: string
     }) => request<Enrollment>("/enrollments", { method: "POST", body: JSON.stringify(data) }),
-    update: (id: string, data: { status?: EnrollmentStatus }) =>
+    update: (id: string, data: { status?: EnrollmentStatus; target_date?: string | null }) =>
       request<Enrollment>(`/enrollments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     delete: (id: string) => request<void>(`/enrollments/${id}`, { method: "DELETE" }),
     lessons: (id: string) => request<Lesson[]>(`/enrollments/${id}/lessons`),

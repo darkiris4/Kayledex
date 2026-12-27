@@ -202,3 +202,56 @@ test("a graduation plan fills from the official records", async ({ page }, testI
   await expect(category.getByText(`${COURSE} · 1 credit · Freshman year`)).toBeVisible()
   await snapshot(page, testInfo, "graduation-plan")
 })
+
+test("recent work gives a pace, read against a target date", async ({ page }, testInfo) => {
+  const [student] = await (await page.request.get("/api/students")).json()
+  const subjects = await (await page.request.get("/api/subjects")).json()
+  const math = subjects.find((s: { name: string }) => s.name === "Mathematics")
+  const entry = await create(page, "/api/curricula", {
+    family_id: student.family_id,
+    subject_id: math.id,
+    name: "Steady Practice",
+    lesson_count: 40,
+  })
+  const enrollment = await create(page, "/api/enrollments", {
+    student_id: student.id,
+    curriculum_id: entry.id,
+    started_date: daysFromToday(-40),
+  })
+  await page.goto(`/academics/${enrollment.id}`)
+  await expect(page.getByText("0/40 · 0%")).toBeVisible()
+  await expect(page.getByText(/At this pace/)).toHaveCount(0)
+
+  for (let lesson = 1; lesson <= 10; lesson++) {
+    const done = await page.request.patch(
+      `/api/enrollments/${enrollment.id}/lessons/${lesson}`,
+      { data: { status: "completed", completed_date: daysFromToday(-28 + lesson * 2) } },
+    )
+    expect(done.status()).toBe(200)
+  }
+  await page.reload()
+  await expect(page.getByText(/^At this pace, about \w+( \d{4})?$/)).toBeVisible()
+
+  await rowAction(page, "Steady Practice", "Target date…")
+  const dialog = page.getByRole("dialog", { name: "Target date: Steady Practice" })
+  await dialog.getByLabel("Finish by").fill(daysFromToday(700))
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText(/^Aim: finish by .* · about .* ahead$/)).toBeVisible()
+  await snapshot(page, testInfo, "curriculum-pace")
+
+  await page.goto("/settings/school-year")
+  const shown = page.getByRole("checkbox", { name: "Show pace on curricula" })
+  await expect(shown).toBeChecked()
+  await snapshot(page, testInfo, "settings-pace")
+  await shown.click()
+  await page
+    .getByRole("main")
+    .locator("[data-slot=card]")
+    .filter({ hasText: "Preferences" })
+    .getByRole("button", { name: "Save" })
+    .click()
+  await page.goto(`/academics/${enrollment.id}`)
+  await expect(page.getByText("10/40 · 25%")).toBeVisible()
+  await expect(page.getByText(/At this pace|^Aim:/)).toHaveCount(0)
+})

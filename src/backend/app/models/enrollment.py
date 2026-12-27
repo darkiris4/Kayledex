@@ -49,6 +49,8 @@ class Enrollment(Base, UUIDPKMixin, TimestampMixin, StructureMixin):
     # The end date a curriculum was planned with, where one was recorded.
     planned_end_date: Mapped[date | None] = mapped_column(Date, default=None)
     end_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    # A date the family would like to finish by. It schedules nothing.
+    target_date: Mapped[date | None] = mapped_column(Date, default=None)
     predecessor_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("enrollments.id", ondelete="SET NULL"), default=None
     )

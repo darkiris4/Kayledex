@@ -13,6 +13,8 @@ import {
   timeLogged,
 } from "@/lib/enrollments"
 import { useCompletionReview } from "@/lib/useCompletionReview"
+import { projectionText, targetText } from "@/lib/pace"
+import { TargetDateDialog } from "@/components/TargetDateDialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -39,6 +41,7 @@ export function Curriculum() {
   const [assignments, setAssignments] = useState<Assessment[]>([])
   const [logging, setLogging] = useState(false)
   const [scoring, setScoring] = useState(false)
+  const [targeting, setTargeting] = useState(false)
   const [moving, setMoving] = useState<Assessment | null>(null)
   const [notice, setNotice] = useState<{ on: string; text: string } | null>(null)
 
@@ -76,6 +79,14 @@ export function Curriculum() {
   const subjectName = subjects.find((s) => s.id === enrollment.subject_id)?.name
   const grade = gradeText(enrollment)
   const nextLesson = nextLessonText(enrollment)
+  const projection = projectionText(enrollment)
+  const target = targetText(enrollment)
+  // A curriculum with no fixed end has nothing to finish.
+  const canTarget =
+    enrollment.pace_shown &&
+    enrollment.tracking !== "open" &&
+    enrollment.status !== "completed" &&
+    enrollment.status !== "set_aside"
 
   async function run(action: () => Promise<unknown>) {
     try {
@@ -167,6 +178,9 @@ export function Curriculum() {
             label={`Actions for ${enrollment.name}`}
             actions={[
               ...reviewAction(enrollment, () => review(enrollment)),
+              ...(canTarget
+                ? [{ label: "Target date…", onSelect: () => setTargeting(true) }]
+                : []),
               { label: "Remove", onSelect: () => remove(enrollment), destructive: true },
             ]}
           />
@@ -177,6 +191,12 @@ export function Curriculum() {
         <CardContent className="flex flex-col gap-3">
           <CurriculumProgress enrollment={enrollment} />
           {nextLesson && <p>{nextLesson}</p>}
+          {(projection || target) && (
+            <div className="text-sm text-muted-foreground">
+              {projection && <p>{projection}</p>}
+              {target && <p>{target}</p>}
+            </div>
+          )}
           {grade && enrollment.grade_percentage != null && (
             <p className="font-medium">
               <SettledNumber
@@ -267,6 +287,14 @@ export function Curriculum() {
           curricula={others}
           onClose={() => setMoving(null)}
           onMoved={(target) => moved(moving, target)}
+        />
+      )}
+
+      {targeting && (
+        <TargetDateDialog
+          enrollment={enrollment}
+          onSaved={reload}
+          onClose={() => setTargeting(false)}
         />
       )}
 
