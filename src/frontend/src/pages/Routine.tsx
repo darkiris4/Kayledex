@@ -8,6 +8,7 @@ import { ActionMenu } from "@/components/ActionMenu"
 import { RoutineItemDialog } from "@/components/RoutineItemDialog"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 export function Routine() {
   const { activeStudent } = useStudents()
@@ -45,17 +46,25 @@ function StudentRoutine({
     api.subjects.list(familyId).then(setSubjects)
   }, [reload, familyId])
 
+  const deleted = useDeleted()
+  useOnDeleted(reload)
+  const shown = items?.filter((i) => !deleted(`routine:${i.id}`))
+
   async function move(index: number, by: number) {
-    if (!items) return
-    const ids = items.map((i) => i.id)
+    if (!items || !shown) return
+    const ids = shown.map((i) => i.id)
     ids.splice(index + by, 0, ...ids.splice(index, 1))
+    // The order covers every item, so one waiting to be removed goes last.
+    ids.push(...items.filter((i) => !shown.includes(i)).map((i) => i.id))
     setItems(await api.routine.reorder(studentId, ids))
   }
 
-  async function remove(item: RoutineItem, subject: string) {
-    if (!window.confirm(`Remove ${subject} from the routine? Logged activities are kept.`)) return
-    await api.routine.delete(item.id)
-    reload()
+  function remove(item: RoutineItem, subject: string) {
+    deleteWithUndo({
+      key: `routine:${item.id}`,
+      message: `Removed ${subject} from the routine. Logged activities are kept.`,
+      remove: () => api.routine.delete(item.id),
+    })
   }
 
   return (
@@ -72,12 +81,12 @@ function StudentRoutine({
         what is logged counts. Items with a start time show in time order, ahead of the rest.
       </p>
 
-      {items?.length === 0 && (
+      {shown?.length === 0 && (
         <p className="text-sm text-muted-foreground">Nothing in the routine yet.</p>
       )}
-      {items && items.length > 0 && (
+      {shown && shown.length > 0 && (
         <Card className="gap-0 divide-y py-0">
-          {items.map((item, index) => {
+          {shown.map((item, index) => {
             const subject = subjects.find((s) => s.id === item.subject_id)?.name ?? ""
             const details = [
               describeDays(item.weekdays),
@@ -102,7 +111,7 @@ function StudentRoutine({
                   actions={[
                     { label: "Edit", onSelect: () => setEditing(item) },
                     ...(index > 0 ? [{ label: "Move up", onSelect: () => move(index, -1) }] : []),
-                    ...(index < items.length - 1
+                    ...(index < shown.length - 1
                       ? [{ label: "Move down", onSelect: () => move(index, 1) }]
                       : []),
                     { label: "Delete", onSelect: () => remove(item, subject), destructive: true },

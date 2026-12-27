@@ -23,6 +23,8 @@ import { CurriculumProgress } from "@/components/CurriculumProgress"
 import { LessonCard } from "@/components/LessonCard"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
 import { ScoreSheet } from "@/components/ScoreSheet"
+import { useDeleted, useOnDeleted } from "@/lib/undo"
+import { SettledNumber } from "@/components/SettledNumber"
 
 // One curriculum of the active student: progress, time, grade, assignments and lessons.
 export function Curriculum() {
@@ -50,6 +52,9 @@ export function Curriculum() {
     if (activeStudent) api.subjects.list(activeStudent.family_id).then(setSubjects)
   }, [activeStudent])
 
+  const deleted = useDeleted()
+  useOnDeleted(reload)
+
   const current = loaded && loaded.studentId === activeStudent?.id ? loaded.enrollments : null
   const enrollment = current?.find((e) => e.id === enrollmentId)
   const { reviewing, review, close } = useCompletionReview(enrollment ? [enrollment] : [])
@@ -58,7 +63,9 @@ export function Curriculum() {
   // Removed, or another student's.
   if (!enrollment) return <Navigate to="/academics" replace />
 
-  const own = assignments.filter((a) => a.enrollment_id === enrollment.id)
+  const own = assignments.filter(
+    (a) => a.enrollment_id === enrollment.id && !deleted(`assignment:${a.id}`),
+  )
   const unscored = own.filter((a) => a.points_earned == null)
   const subjectName = subjects.find((s) => s.id === enrollment.subject_id)?.name
   const grade = gradeText(enrollment)
@@ -133,7 +140,14 @@ export function Curriculum() {
         <CardContent className="flex flex-col gap-3">
           <CurriculumProgress enrollment={enrollment} />
           {nextLesson && <p>{nextLesson}</p>}
-          {grade && <p className="font-medium">{grade}</p>}
+          {grade && enrollment.grade_percentage != null && (
+            <p className="font-medium">
+              <SettledNumber
+                value={enrollment.grade_percentage}
+                format={(value) => gradeText({ ...enrollment, grade_percentage: value }) ?? ""}
+              />
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>{timeLogged(enrollment)}</p>
             <Button size="sm" variant="outline" onClick={() => setLogging(true)}>

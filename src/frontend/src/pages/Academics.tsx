@@ -17,6 +17,7 @@ import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { CurriculumLibrary } from "@/components/CurriculumLibrary"
 import { CurriculumRow } from "@/components/CurriculumRow"
 import { SubjectNotes } from "@/components/SubjectNotes"
+import { useOnDeleted } from "@/lib/undo"
 
 const OTHER_STATUSES: EnrollmentStatus[] = ["planned", "paused", "completed", "set_aside"]
 
@@ -44,6 +45,8 @@ export function Academics() {
   useEffect(() => {
     reload()
   }, [reload])
+
+  useOnDeleted(reload)
 
   const reloadNotes = useCallback(() => {
     if (activeStudent) api.subjectNotes.list(activeStudent.id).then(setNotes)

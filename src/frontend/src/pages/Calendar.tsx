@@ -32,6 +32,7 @@ import { MarkDaysBar } from "@/components/MarkDaysBar"
 import { DragArea } from "@/lib/drag"
 import { useMediaQuery } from "@/lib/useMediaQuery"
 import { useRangeSelect } from "@/lib/useRangeSelect"
+import { useOnDeleted } from "@/lib/undo"
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -89,6 +90,8 @@ export function Calendar() {
   useEffect(() => {
     reloadSchoolDays()
   }, [reloadSchoolDays])
+
+  useOnDeleted(reloadSchoolDays)
 
   // Days selected for one student are never marked, or shown, for another.
   const [shownStudent, setShownStudent] = useState(activeStudent?.id)

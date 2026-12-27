@@ -3,6 +3,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { UndoNotices } from "@/components/UndoNotices"
 import { XIcon } from "lucide-react"
 
 function Dialog({
@@ -45,6 +46,57 @@ function DialogOverlay({
   )
 }
 
+// How far a sheet is pulled down before letting go closes it.
+const DISMISS_PX = 80
+
+// The grip at the top of a sheet on phones, which is dragged down to dismiss it. Escape
+// and the close button do the same without dragging.
+function SheetHandle() {
+  const close = React.useRef<HTMLButtonElement>(null)
+  const start = React.useRef<number | null>(null)
+
+  function sheetOf(handle: HTMLElement) {
+    return handle.parentElement as HTMLElement
+  }
+
+  function release(event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) {
+    if (start.current === null) return
+    const pulled = event.clientY - start.current
+    start.current = null
+    const sheet = sheetOf(event.currentTarget)
+    sheet.style.transition = "transform 150ms ease-out"
+    if (cancelled || pulled < DISMISS_PX) {
+      sheet.style.transform = ""
+      return
+    }
+    sheet.style.transform = "translateY(100%)"
+    window.setTimeout(() => close.current?.click(), 150)
+  }
+
+  return (
+    <div
+      aria-hidden
+      data-slot="sheet-handle"
+      className="-mt-2 -mb-2 flex h-6 touch-none cursor-grab items-center justify-center sm:hidden"
+      onPointerDown={(event) => {
+        start.current = event.clientY
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={(event) => {
+        if (start.current === null) return
+        const sheet = sheetOf(event.currentTarget)
+        sheet.style.transition = "none"
+        sheet.style.transform = `translateY(${Math.max(0, event.clientY - start.current)}px)`
+      }}
+      onPointerUp={(event) => release(event, false)}
+      onPointerCancel={(event) => release(event, true)}
+    >
+      <span className="h-1 w-10 rounded-full bg-muted-foreground/40" />
+      <DialogPrimitive.Close ref={close} hidden />
+    </div>
+  )
+}
+
 function DialogContent({
   className,
   children,
@@ -66,7 +118,9 @@ function DialogContent({
         )}
         {...props}
       >
+        <SheetHandle />
         {children}
+        <UndoNotices className="sticky bottom-0" />
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button

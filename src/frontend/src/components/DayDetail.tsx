@@ -27,6 +27,7 @@ import { AssignmentList } from "@/components/AssignmentList"
 import { AttachmentManager } from "@/components/AttachmentManager"
 import { ActionMenu } from "@/components/ActionMenu"
 import { MoveActivityDialog } from "@/components/MoveActivityDialog"
+import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 interface DayDetailProps {
   date: string
@@ -94,6 +95,10 @@ export function DayDetail({
     return record.lesson_number != null ? `${name} · Lesson ${record.lesson_number}` : name
   }
 
+  const deleted = useDeleted()
+  const shownRecords = records.filter((r) => !deleted(`activity:${r.id}`))
+  const shownAssessments = assessments.filter((a) => !deleted(`assignment:${a.id}`))
+
   function summary(record: InstructionRecord) {
     return (
       <>
@@ -120,12 +125,18 @@ export function DayDetail({
     }
   }
 
-  async function handleDeleteRecord(id: string) {
-    if (!window.confirm("Remove this activity?")) return
-    await api.instructionRecords.delete(id)
-    setRecords((prev) => prev.filter((r) => r.id !== id))
-    onChanged()
+  function handleDeleteRecord(id: string) {
+    deleteWithUndo({
+      key: `activity:${id}`,
+      message: "Activity removed",
+      remove: () => api.instructionRecords.delete(id),
+    })
   }
+
+  useOnDeleted(() => {
+    if (schoolDay) api.instructionRecords.list(schoolDay.id).then(setRecords)
+    onChanged()
+  })
 
   const logButton = <Button onClick={() => setLogDialogOpen(true)}>+ Log Activity</Button>
   const body = (
@@ -148,11 +159,11 @@ export function DayDetail({
           </Select>
 
           {schoolDay ? (
-            records.length === 0 ? (
+            shownRecords.length === 0 ? (
               <p className="text-sm text-muted-foreground">No activities logged.</p>
             ) : (
               <ul className="flex flex-col gap-3">
-                {records.map((record) => (
+                {shownRecords.map((record) => (
                   <li key={record.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
                       {panel ? (
@@ -202,7 +213,7 @@ export function DayDetail({
                 }
               />
             </div>
-            {assessments.length === 0 ? (
+            {shownAssessments.length === 0 ? (
               <p className="text-sm text-muted-foreground">No assignments done.</p>
             ) : (
               <AssignmentList

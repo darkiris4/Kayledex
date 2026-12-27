@@ -24,7 +24,7 @@ export function ProgressRing({
             strokeLinecap="round"
             strokeDasharray={around}
             strokeDashoffset={around * (1 - done / total)}
-            className="stroke-primary"
+            className="stroke-primary transition-[stroke-dashoffset] duration-500 ease-(--ease-spring)"
           />
         )}
       </svg>
