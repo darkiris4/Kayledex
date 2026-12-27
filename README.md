@@ -16,6 +16,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Learning by subject** — active curricula with progress, time and grade, each with a page for its assignments and lessons
 - **Grades and assignments** — points-based grades for each curriculum, optionally weighted by assignment type, with configurable letter cutoffs and several scores entered at once; there is no subject or overall grade
 - **Completion review and course records** — finishing a curriculum, early or in full, offers to mark it complete, record the course it fulfils, keep a note and start the next one; nothing is recorded without being asked for
+- **Official course records**: finalising a record freezes its grade, hours and credit, keeps each earlier version and shows when the work has changed since; report cards can be archived as PDFs with their date and SHA-256 hash
 - **Subject notes** with a date, an optional curriculum and attachments
 - **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules, with a family setting for whether a partial day counts as a full day, half a day or not at all
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't
@@ -24,7 +25,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Today** screen with the day's routine and its progress, what is waiting in each curriculum, the last few days and the catch-up tool
 - **Calendar** view of the school year, with per-day status (instructional, holiday, sick, field trip, etc.)
 - **Light/dark theme** with a few accent-color and background presets
-- **Data export and backup** — a one-click full backup (ZIP: every record plus attachments, student photos and the report logo) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)
+- **Data export and backup** — a one-click full backup (ZIP: every record plus attachments, student photos, the report logo and archived reports) or JSON/CSV data-only exports from Settings, plus a `pg_dump`-based whole-server backup/restore script pair for disaster recovery (see [Backup & Restore](#backup--restore) below)
 - Runs entirely offline: no cloud account, no external APIs, no telemetry — your data stays in your own PostgreSQL database
 
 ## Status
@@ -46,7 +47,7 @@ App will be available at `http://localhost:8080` (health check: `/api/health`; t
 
 ## Backup & Restore
 
-**From the app (Settings → Backup and export)**: a per-family "Full Backup" ZIP (structured data plus attachments, student photos and the report logo), or data-only JSON/CSV if you don't need the files.
+**From the app (Settings → Backup and export)**: a per-family "Full Backup" ZIP (structured data plus attachments, student photos, the report logo and archived reports), or data-only JSON/CSV if you don't need the files.
 
 **Whole-server backup** (every family, via `pg_dump` — recommended for actual disaster recovery):
 

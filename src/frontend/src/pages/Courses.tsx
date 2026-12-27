@@ -9,12 +9,38 @@ import {
   type UnrecordedEnrollment,
 } from "@/lib/api"
 import { formatMinutes } from "@/lib/format"
+import { toDateString } from "@/lib/dates"
+import { versionCredit, versionGrade } from "@/lib/records"
+import { Badge } from "@/components/ui/badge"
+import { FinaliseDialog } from "@/components/FinaliseDialog"
+import { RecordVersionsDialog } from "@/components/RecordVersionsDialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ActionMenu } from "@/components/ActionMenu"
 import { NoteDialog } from "@/components/NoteDialog"
 import { NoteList } from "@/components/NoteList"
 import { useDeleted } from "@/lib/undo"
+
+// A finalised record shows what was frozen; any other, the work as it stands.
+function recordFacts(record: CourseRecord, subject: string | undefined): string {
+  const official = record.official
+  const minutes = official ? official.minutes_logged : record.minutes_logged
+  const derived =
+    record.grade_percentage != null
+      ? `grade ${record.grade_percentage}%${
+          record.grade_letter ? ` (${record.grade_letter})` : ""
+        }`
+      : null
+  return [
+    subject,
+    `completed ${official ? official.completion_date : record.completion_date}`,
+    minutes > 0 ? formatMinutes(minutes) : null,
+    official ? versionGrade(official) : derived,
+    official ? versionCredit(official) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
 
 export function Courses() {
   const { activeStudent } = useStudents()
@@ -23,6 +49,8 @@ export function Courses() {
   const [notes, setNotes] = useState<SubjectNote[]>([])
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
+  const [finalising, setFinalising] = useState<CourseRecord | null>(null)
+  const [history, setHistory] = useState<CourseRecord | null>(null)
 
   const reload = useCallback(() => {
     if (!activeStudent) return
@@ -58,7 +86,10 @@ export function Courses() {
   }
 
   function remove(record: CourseRecord) {
-    if (!window.confirm(`Remove the course record "${record.title}"?`)) return
+    const official = record.official
+      ? " Its finalised versions are removed with it. Archived reports are kept."
+      : ""
+    if (!window.confirm(`Remove the course record "${record.title}"?${official}`)) return
     run(() => api.courseRecords.delete(record.id))
   }
 
@@ -78,24 +109,33 @@ export function Courses() {
                   <div className="min-w-0 break-words">
                     <p className="font-medium">{record.title}</p>
                     <p className="text-sm text-muted-foreground">
-                      {[
-                        subjectName(record.subject_id),
-                        `completed ${record.completion_date}`,
-                        record.minutes_logged > 0 ? formatMinutes(record.minutes_logged) : null,
-                        record.grade_percentage != null
-                          ? `grade ${record.grade_percentage}%${
-                              record.grade_letter ? ` (${record.grade_letter})` : ""
-                            }`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {recordFacts(record, subjectName(record.subject_id))}
                     </p>
                     <p className="text-xs text-muted-foreground">{record.curriculum_name}</p>
+                    {record.official && (
+                      <p className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+                        <Badge variant="secondary">Official</Badge>
+                        Finalised {toDateString(new Date(record.official.finalised_at))}
+                        {record.changed_since_finalised && (
+                          <Badge variant="outline">Changed since finalised</Badge>
+                        )}
+                      </p>
+                    )}
                   </div>
                   <ActionMenu
                     label={`Actions for ${record.title}`}
                     actions={[
+                      ...(record.can_finalise
+                        ? [
+                            {
+                              label: record.official ? "Finalise again…" : "Finalise…",
+                              onSelect: () => setFinalising(record),
+                            },
+                          ]
+                        : []),
+                      ...(record.official
+                        ? [{ label: "Finalised versions", onSelect: () => setHistory(record) }]
+                        : []),
                       { label: "Rename", onSelect: () => rename(record) },
                       { label: "Remove", onSelect: () => remove(record), destructive: true },
                     ]}
@@ -106,6 +146,11 @@ export function Courses() {
           )}
         </CardContent>
       </Card>
+
+      {finalising && (
+        <FinaliseDialog record={finalising} onSaved={reload} onClose={() => setFinalising(null)} />
+      )}
+      {history && <RecordVersionsDialog record={history} onClose={() => setHistory(null)} />}
 
       {unrecorded.length > 0 && (
         <Card>

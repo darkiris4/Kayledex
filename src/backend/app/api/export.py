@@ -24,12 +24,14 @@ from app.core.db import get_db
 from app.core.files import entry_filename, stored_file
 from app.core.grading import active_scale
 from app.models import (
+    ArchivedReport,
     Assessment,
     Attachment,
     Base,
     ComplianceProfile,
     ComplianceRequirement,
     CourseRecord,
+    CourseRecordVersion,
     Curriculum,
     CurriculumLesson,
     Enrollment,
@@ -173,6 +175,15 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         .all()
     )
 
+    course_records = db.query(CourseRecord).filter(CourseRecord.student_id.in_(student_ids)).all()
+    versions = (
+        db.query(CourseRecordVersion)
+        .filter(CourseRecordVersion.course_record_id.in_([r.id for r in course_records]))
+        .order_by(CourseRecordVersion.course_record_id, CourseRecordVersion.number)
+        .all()
+    )
+    archived = db.query(ArchivedReport).filter(ArchivedReport.student_id.in_(student_ids)).all()
+
     attachments = _family_attachments(
         [r.id for r in instruction_records], assessment_ids, [n.id for n in subject_notes], db
     )
@@ -191,10 +202,9 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
         "enrollment_lessons": [_row(l) for l in of_enrollments(EnrollmentLesson)],
         "lesson_progress": [_row(p) for p in of_enrollments(LessonProgress)],
         "enrollment_status_events": [_row(e) for e in of_enrollments(EnrollmentStatusEvent)],
-        "course_records": [
-            _row(r)
-            for r in db.query(CourseRecord).filter(CourseRecord.student_id.in_(student_ids)).all()
-        ],
+        "course_records": [_row(r) for r in course_records],
+        "course_record_versions": [_row(v) for v in versions],
+        "archived_reports": [_row(a) for a in archived],
         "subject_notes": [_row(n) for n in subject_notes],
         "routine_items": [_row(i) for i in routine_items],
         "routine_skips": [_row(s) for s in routine_skips],
@@ -230,6 +240,7 @@ CSV_ENTITIES = {
     "enrollments",
     "lesson_progress",
     "course_records",
+    "course_record_versions",
     "subject_notes",
     "assessments",
     "instruction_records",
@@ -253,18 +264,20 @@ def export_csv(entity: str, family_id: uuid.UUID, db: Session = Depends(get_db))
 @router.get("/backup")
 def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
     """The genuinely complete export: the same structured data as /json, plus the real
-    bytes of every attachment, student photo and report logo, in one archive. /json
+    bytes of every attachment, student photo, report logo and archived report, in one
+    archive. /json
     alone can't be a real backup vehicle — it only carries what the files are called,
-    never the files themselves. Photos and the logo are stored in the archive under the
-    names data.json gives them.
+    never the files themselves. Photos, the logo and archived reports are stored in the
+    archive under the names data.json gives them.
     """
     data, attachments = _family_scoped_data(family_id, db)
 
-    images = [
+    files = [
         ("student_photos", student["photo_path"]) for student in data["students"]
     ]
+    files += [("archived_reports", a["storage_path"]) for a in data["archived_reports"]]
     if data["settings"]:
-        images.append(("report_logo", data["settings"]["report_branding_logo_path"]))
+        files.append(("report_logo", data["settings"]["report_branding_logo_path"]))
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -274,7 +287,7 @@ def export_backup(family_id: uuid.UUID, db: Session = Depends(get_db)):
             if file_path:
                 name = entry_filename(attachment.filename)
                 zf.write(file_path, f"attachments/{attachment.id}_{name}")
-        for folder, stored_name in images:
+        for folder, stored_name in files:
             file_path = stored_file(stored_name)
             if file_path:
                 zf.write(file_path, f"{folder}/{stored_name}")

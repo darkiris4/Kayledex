@@ -18,10 +18,12 @@ from app.core.files import stored_file
 from app.core.attendance import ATTENDANCE_STATUSES, partial_day_count, school_days
 from app.core.grading import active_scale, grade_of, score_of
 from app.curriculum.enrollments import enrollments_in_year
+from app.curriculum.official import year_of_record
 from app.curriculum.structure import progress_of
 from app.models import (
     Assessment,
     AssignmentStatus,
+    CourseRecord,
     Enrollment,
     Family,
     InstructionRecord,
@@ -195,30 +197,64 @@ def _assessments_for_year(enrollment: Enrollment, school_year: SchoolYear, db: S
     ]
 
 
+def _official_in_year(school_year: SchoolYear, db: Session) -> dict:
+    """The finalised versions this year reports, by enrollment: those of courses
+    completed in it."""
+    records = db.scalars(
+        select(CourseRecord).where(CourseRecord.student_id == school_year.student_id)
+    ).all()
+    versions = {}
+    for record in records:
+        version = record.official
+        if version is None:
+            continue
+        year = year_of_record(version.completion_date, school_year.student_id, db)
+        if year and year.id == school_year.id:
+            versions[record.enrollment_id] = version
+    return versions
+
+
 def report_card(school_year: SchoolYear, db: Session) -> list[dict]:
+    """A course with an official record shows what was finalised; any other shows the
+    grade of its work as it stands."""
     enrollments = enrollments_in_year(school_year, db)
     titles = Counter(e.course_title for e in enrollments if e.course_title)
     scale = active_scale(school_year.student_id, db)
+    versions = _official_in_year(school_year, db)
+    with_credit = any(
+        versions[e.id].credit_earned is not None for e in enrollments if e.id in versions
+    )
     results = []
     for enrollment in enrollments:
         subject = db.get(Subject, enrollment.subject_id)
         assessments = _assessments_for_year(enrollment, school_year, db)
         grade = grade_of(assessments, scale)
+        percentage, letter = grade.percentage, grade.letter
 
         course_name = enrollment.course_title or enrollment.name
         # Several curricula reported under one title are told apart by name.
         if titles[enrollment.course_title] > 1 and enrollment.name != course_name:
             course_name = f"{course_name}: {enrollment.name}"
 
-        results.append(
-            {
-                "course_name": course_name,
-                "subject_name": subject.name if subject else "",
-                "percentage": grade.percentage,
-                "letter_grade": grade.letter,
-                "assignment_count": len(assessments),
-            }
-        )
+        version = versions.get(enrollment.id)
+        if version:
+            course_name = version.title
+            percentage = (
+                None if version.grade_percentage is None else float(version.grade_percentage)
+            )
+            letter = version.grade_text or version.grade_letter
+
+        row = {
+            "course_name": course_name,
+            "subject_name": subject.name if subject else "",
+            "percentage": percentage,
+            "letter_grade": letter,
+            "assignment_count": len(assessments),
+        }
+        if with_credit:
+            earned = version.credit_earned if version else None
+            row["credit"] = None if earned is None else float(earned)
+        results.append(row)
     return results
 
 

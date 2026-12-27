@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings as app_config
 from app.core.db import SessionLocal
 from app.core.files import stored_file
-from app.models import Attachment, Settings, Student
+from app.models import ArchivedReport, Attachment, Settings, Student
 
 
 def _named_files(db: Session) -> list[tuple[str, str]]:
@@ -36,6 +36,12 @@ def _named_files(db: Session) -> list[tuple[str, str]]:
             select(Settings.family_id, Settings.report_branding_logo_path)
         )
         if path
+    ]
+    named += [
+        (path, f"archived report {title!r} ({row_id})")
+        for row_id, title, path in db.execute(
+            select(ArchivedReport.id, ArchivedReport.title, ArchivedReport.storage_path)
+        )
     ]
     return named
 

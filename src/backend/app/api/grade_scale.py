@@ -58,6 +58,7 @@ def create_grade_scale(payload: GradeScaleCreate, db: Session = Depends(get_db))
         family_id=payload.family_id,
         name=payload.name,
         weighted=payload.weighted,
+        passing_percentage=payload.passing_percentage,
         bands=[GradeScaleBand(**b.model_dump()) for b in payload.bands],
         category_weights=_weight_rows(payload.category_weights),
     )
@@ -93,6 +94,8 @@ def update_grade_scale(
     if payload.name is not None:
         grade_scale.name = payload.name
     grade_scale.weighted = weighted
+    if payload.passing_percentage is not None:
+        grade_scale.passing_percentage = payload.passing_percentage
     if payload.bands is not None:
         grade_scale.bands = [GradeScaleBand(**b.model_dump()) for b in payload.bands]
     if weights is not None:

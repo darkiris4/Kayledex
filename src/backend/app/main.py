@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.api import (
     admin,
+    archive,
     assessment,
     attachment,
     compliance,
@@ -60,6 +61,7 @@ app.include_router(settings.router)
 app.include_router(assessment.router)
 app.include_router(compliance.router)
 app.include_router(reports.router)
+app.include_router(archive.router)
 app.include_router(attachment.router)
 app.include_router(export.router)
 app.include_router(admin.router)

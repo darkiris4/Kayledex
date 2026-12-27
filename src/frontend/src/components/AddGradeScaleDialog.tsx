@@ -59,6 +59,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
   const [rows, setRows] = useState<BandRow[]>(() => bandsToRows(scale))
   const [weighted, setWeighted] = useState(scale?.weighted ?? false)
   const [weights, setWeights] = useState(() => weightsOf(scale))
+  const [passing, setPassing] = useState(String(scale?.passing_percentage ?? 60))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -70,6 +71,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
       setRows(bandsToRows(scale))
       setWeighted(scale?.weighted ?? false)
       setWeights(weightsOf(scale))
+      setPassing(String(scale?.passing_percentage ?? 60))
       setError(null)
     }
   }, [open, scale])
@@ -83,7 +85,9 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
       ? "Give each letter its cutoff, or remove the row."
       : complete.length === 0
         ? "Add at least one letter."
-        : null
+        : passing === "" || Number(passing) < 0 || Number(passing) > 100
+          ? "Give the passing percentage, from 0 to 100."
+          : null
   const untouched = rows.every((r) => !r.letter && !r.min_percentage)
 
   function updateRow(index: number, field: keyof BandRow, value: string) {
@@ -101,7 +105,13 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
       category: c,
       weight_percent: Number(weights[c]),
     }))
-    const data = { name, bands, weighted, ...(weighted ? { category_weights } : {}) }
+    const data = {
+      name,
+      bands,
+      weighted,
+      passing_percentage: Number(passing),
+      ...(weighted ? { category_weights } : {}),
+    }
     setSaving(true)
     setError(null)
     try {
@@ -199,6 +209,21 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
             )}
             <p className="text-xs text-muted-foreground">
               Each letter starts at its percentage. The lowest must start at 0.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="passing">Passing from %</Label>
+            <Input
+              id="passing"
+              type="number"
+              min="0"
+              max="100"
+              className="w-32"
+              value={passing}
+              onChange={(e) => setPassing(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Finalising a course record proposes its credit from this grade.
             </p>
           </div>
           <div className="flex items-center gap-2 pointer-coarse:min-h-11">

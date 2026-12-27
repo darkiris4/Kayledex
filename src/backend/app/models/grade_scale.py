@@ -14,6 +14,10 @@ class GradeScale(Base, UUIDPKMixin, TimestampMixin):
     family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     weighted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The lowest percentage that earns credit when a course record is finalised.
+    passing_percentage: Mapped[float] = mapped_column(
+        Numeric(5, 2), default=60, server_default="60"
+    )
 
     family: Mapped["Family"] = relationship(back_populates="grade_scales")
     bands: Mapped[list["GradeScaleBand"]] = relationship(

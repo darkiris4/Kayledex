@@ -254,6 +254,63 @@ export interface CourseRecord {
   minutes_logged: number
   grade_percentage: number | null
   grade_letter: string | null
+  // The version in force, where the record has been finalised.
+  official: CourseRecordVersion | null
+  changed_since_finalised: boolean
+  can_finalise: boolean
+}
+
+export interface GradeBand {
+  letter: string
+  min_percentage: number
+}
+
+// A course record as it was finalised.
+export interface CourseRecordVersion {
+  number: number
+  finalised_at: string
+  title: string
+  curriculum_name: string
+  subject_name: string
+  grade_level: string | null
+  completion_date: string
+  grade_percentage: number | null
+  grade_letter: string | null
+  grade_text: string | null
+  minutes_logged: number
+  credit: number | null
+  credit_earned: number | null
+  passing_percentage: number
+}
+
+export interface FinaliseProposal {
+  title: string
+  completion_date: string
+  grade_percentage: number | null
+  grade_letter: string | null
+  minutes_logged: number
+  passing_percentage: number
+  bands: GradeBand[]
+  previous: CourseRecordVersion | null
+}
+
+export interface FinaliseFields {
+  credit: number | null
+  // Null takes what the passing cutoff proposes.
+  award: boolean | null
+  grade: string | null
+}
+
+export type ReportKind = "report_card" | "transcript"
+
+export interface ArchivedReport {
+  id: string
+  student_id: string
+  kind: ReportKind
+  title: string
+  filename: string
+  sha256: string
+  created_at: string
 }
 
 export interface UnrecordedEnrollment {
@@ -326,6 +383,7 @@ export interface GradeScale {
   family_id: string
   name: string
   weighted: boolean
+  passing_percentage: number
   bands: GradeScaleBand[]
   category_weights: GradeCategoryWeight[]
 }
@@ -682,6 +740,24 @@ export const api = {
         body: JSON.stringify({ title }),
       }),
     delete: (id: string) => request<void>(`/course-records/${id}`, { method: "DELETE" }),
+    proposal: (id: string) => request<FinaliseProposal>(`/course-records/${id}/finalise`),
+    finalise: (id: string, data: FinaliseFields) =>
+      request<CourseRecord>(`/course-records/${id}/finalise`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    versions: (id: string) => request<CourseRecordVersion[]>(`/course-records/${id}/versions`),
+  },
+  archivedReports: {
+    list: (studentId: string) =>
+      request<ArchivedReport[]>(`/archived-reports?student_id=${studentId}`),
+    create: (data: { student_id: string; kind: ReportKind; school_year_id?: string }) =>
+      request<ArchivedReport>("/archived-reports", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) => request<void>(`/archived-reports/${id}`, { method: "DELETE" }),
+    downloadUrl: (id: string) => `/api/archived-reports/${id}/download`,
   },
   subjectNotes: {
     list: (studentId: string) => request<SubjectNote[]>(`/subject-notes?student_id=${studentId}`),
@@ -700,6 +776,7 @@ export const api = {
       family_id: string
       name: string
       weighted?: boolean
+      passing_percentage?: number
       bands?: Omit<GradeScaleBand, "id">[]
       category_weights?: Omit<GradeCategoryWeight, "id">[]
     }) => request<GradeScale>("/grade-scales", { method: "POST", body: JSON.stringify(data) }),
@@ -708,6 +785,7 @@ export const api = {
       data: {
         name?: string
         weighted?: boolean
+        passing_percentage?: number
         bands?: Omit<GradeScaleBand, "id">[]
         category_weights?: Omit<GradeCategoryWeight, "id">[]
       },
