@@ -1,5 +1,31 @@
 import { reportLoadError } from "@/lib/loadErrors"
 
+export type SearchKind =
+  | "activities"
+  | "days"
+  | "assignments"
+  | "lessons"
+  | "notes"
+  | "curricula"
+  | "library"
+
+export interface SearchHit {
+  id: string
+  title: string
+  text: string | null
+  subject: string | null
+  date: string | null
+  student_id: string | null
+  student_name: string | null
+  enrollment_id: string | null
+}
+
+export interface SearchGroup {
+  kind: SearchKind
+  results: SearchHit[]
+  more: boolean
+}
+
 export interface ImportSummary {
   family_name: string
   family_id: string | null
@@ -1014,6 +1040,8 @@ export const api = {
       }),
     delete: (id: string) => request<void>(`/reporting-periods/${id}`, { method: "DELETE" }),
   },
+  search: (params: Record<string, string>) =>
+    request<{ groups: SearchGroup[] }>(`/search?${new URLSearchParams(params)}`),
   imports: {
     preview: (file: File) => upload<ImportSummary>("/import/preview", file),
     create: (file: File) => upload<ImportSummary>("/import", file),

@@ -14,6 +14,7 @@ import { Compliance } from "@/pages/Compliance"
 import { Reports } from "@/pages/Reports"
 import { Courses } from "@/pages/Courses"
 import { Graduation } from "@/pages/Graduation"
+import { Search } from "@/pages/Search"
 import { Students } from "@/pages/Students"
 import { Routine } from "@/pages/Routine"
 import { Settings } from "@/pages/Settings"
@@ -55,6 +56,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<Today />} />
         <Route path="/calendar" element={<Calendar />} />
+        <Route path="/search" element={<Search />} />
         <Route path="/academics" element={<Academics />} />
         <Route path="/academics/:enrollmentId" element={<Curriculum />} />
         <Route element={<RecordsLayout />}>
