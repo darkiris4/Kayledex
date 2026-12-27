@@ -1,5 +1,13 @@
 # Kayledex Changelog
 
+## v0.1.2
+
+Security fixes to 0.1.1. Upgrading is recommended for every installation.
+
+- Security: a request path could read any file the app could read. Only files of the built frontend are served.
+- Security: typed text in a PDF report is printed as written instead of being read as markup, and the PDF renderer loads no file or address.
+- Security: the report logo can only be set to an uploaded logo, stored file names cannot reach outside the attachments directory, and attachment names in the backup carry no directories.
+
 ## v0.1.1
 
 Fixes to the compliance checklist, assessment entry and factory reset, and easier use on touch screens.
