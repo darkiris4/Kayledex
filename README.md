@@ -18,6 +18,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 - **Completion review and course records** — finishing a curriculum, early or in full, offers to mark it complete, record the course it fulfils, keep a note and start the next one; nothing is recorded without being asked for
 - **Official course records**: finalising a record freezes its grade, hours and credit, keeps each earlier version and shows when the work has changed since; report cards can be archived as PDFs with their date and SHA-256 hash
 - **Credit hours and reporting periods**: hours shown against a course's credit (120 to a credit unless changed), and optional named date ranges with a progress report of each
+- **Transcript**: official course records by year with credit earned and GPA, a grading key, and optional course descriptions and signature line
 - **Subject notes** with a date, an optional curriculum and attachments
 - **Attendance tracking** by instructional days and/or hours — configurable per school year, not hard-coded to any one state's rules, with a family setting for whether a partial day counts as a full day, half a day or not at all
 - **State compliance profiles** (Illinois shipped; more contributable under `compliance/US/<state>/`, each sourced and versioned) — a State Requirements page shows what's satisfied and what isn't
@@ -31,7 +32,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 
 ## Status
 
-Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, re-importing a JSON/CSV export back into the app, transcripts, portfolio reports, and multi-family/authenticated deployments — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
+Early development, but the core loop works end-to-end for a single family: log a day, track curriculum and grades, check compliance, generate a report, back it up. Not yet built: global search, re-importing a JSON/CSV export back into the app, portfolio reports, and multi-family/authenticated deployments — see the spec's MVP and Post-MVP sections (§42–43) for the full roadmap.
 
 ## Running it
 

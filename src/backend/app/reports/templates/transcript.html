@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+{% if date_of_birth %}<p>Date of birth: {{ date_of_birth }}</p>{% endif %}
+{% for year in data.years %}
+<h2>{{ year.name }}</h2>
+<table class="courses">
+  <colgroup><col style="width: 30%"><col style="width: 22%"><col style="width: 12%"><col style="width: 14%"><col style="width: 12%"><col style="width: 10%"></colgroup>
+  <tr><th>Course</th><th>Subject</th><th>Level</th><th>Grade</th><th>Percent</th><th>Credit</th></tr>
+  {% for row in year.courses %}
+  <tr>
+    <td>{{ row.course_name }}</td>
+    <td>{{ row.subject_name }}</td>
+    <td>{{ row.level }}</td>
+    <td>{{ row.grade or "—" }}</td>
+    <td>{{ row.percentage if row.percentage is not none else "—" }}</td>
+    <td>{{ "%g"|format(row.credit_earned) if row.credit_earned is not none else "—" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="subtotal">Credit earned: {{ "%g"|format(year.credits) }}</p>
+{% else %}
+<p>No official course records are on this transcript.</p>
+{% endfor %}
+
+{% if data.years %}
+<p class="totals">
+  Total credit earned: {{ "%g"|format(data.total_credits) }}
+  {% if data.average.unweighted is not none %}<br>Cumulative GPA (unweighted): {{ "%.2f"|format(data.average.unweighted) }}{% endif %}
+  {% if data.average.weighted is not none %}<br>Cumulative GPA (weighted): {{ "%.2f"|format(data.average.weighted) }}{% endif %}
+</p>
+{% endif %}
+
+{% if signature %}
+<div class="signature">
+  <div><span></span>Signature{% if educator_name %} ({{ educator_name }}){% endif %}</div>
+  <div class="date"><span></span>Date</div>
+</div>
+{% endif %}
+
+<div class="page">
+  <h2>Grading key</h2>
+  {% if data.key %}
+  <table class="key">
+    <tr><th>Grade</th><th>From percent</th><th>Grade points</th></tr>
+    {% for band in data.key %}
+    <tr><td>{{ band.letter }}</td><td>{{ "%g"|format(band.from_percentage) }}</td><td>{{ "%.1f"|format(band.points) if band.points is not none else "—" }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <p class="disclaimer">The grade point average is on a 4.0 scale, weighted by credit, over courses with a credit and a letter grade from A to F. A plus adds 0.3 and a minus takes 0.3 away, up to 4.0. The weighted average adds 0.5 for honors and 1.0 for AP courses that are passed.</p>
+</div>
+
+{% if descriptions and data.descriptions %}
+<div class="page">
+  <h2>Course descriptions</h2>
+  {% for course in data.descriptions %}
+  <h3>{{ course.course_name }}</h3>
+  <p>{{ course.description }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

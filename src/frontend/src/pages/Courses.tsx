@@ -10,7 +10,7 @@ import {
 } from "@/lib/api"
 import { formatMinutes } from "@/lib/format"
 import { toDateString } from "@/lib/dates"
-import { versionCredit, versionGrade } from "@/lib/records"
+import { LEVEL_LABELS, versionCredit, versionGrade } from "@/lib/records"
 import { Badge } from "@/components/ui/badge"
 import { FinaliseDialog } from "@/components/FinaliseDialog"
 import { RecordVersionsDialog } from "@/components/RecordVersionsDialog"
@@ -37,6 +37,8 @@ function recordFacts(record: CourseRecord, subject: string | undefined): string 
     minutes > 0 ? formatMinutes(minutes) : null,
     official ? versionGrade(official) : derived,
     official ? versionCredit(official) : null,
+    official?.level ? LEVEL_LABELS[official.level] : null,
+    record.transcript_year ? `listed under ${record.transcript_year}` : null,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -82,7 +84,17 @@ export function Courses() {
 
   function rename(record: CourseRecord) {
     const title = window.prompt("Course name", record.title)?.trim()
-    if (title) run(() => api.courseRecords.update(record.id, title))
+    if (title) run(() => api.courseRecords.update(record.id, { title }))
+  }
+
+  // Left blank, the record goes back to the year it was completed in.
+  function setYear(record: CourseRecord) {
+    const year = window.prompt(
+      `Year on the transcript (blank for ${record.default_transcript_year})`,
+      record.transcript_year ?? record.default_transcript_year,
+    )
+    if (year === null) return
+    run(() => api.courseRecords.update(record.id, { transcript_year: year.trim() || null }))
   }
 
   function remove(record: CourseRecord) {
@@ -134,7 +146,10 @@ export function Courses() {
                           ]
                         : []),
                       ...(record.official
-                        ? [{ label: "Finalised versions", onSelect: () => setHistory(record) }]
+                        ? [
+                            { label: "Transcript year…", onSelect: () => setYear(record) },
+                            { label: "Finalised versions", onSelect: () => setHistory(record) },
+                          ]
                         : []),
                       { label: "Rename", onSelect: () => rename(record) },
                       { label: "Remove", onSelect: () => remove(record), destructive: true },

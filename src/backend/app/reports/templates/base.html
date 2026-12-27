@@ -20,6 +20,17 @@
   th { background: #f2f2f2; }
   .totals { margin-top: 12px; font-weight: bold; }
   .disclaimer { margin-top: 24px; font-size: 8px; color: #888; }
+  h2 { font-size: 13px; margin: 16px 0 0 0; }
+  h3 { font-size: 11px; margin: 12px 0 2px 0; }
+  .courses { table-layout: fixed; }
+  .courses td { overflow-wrap: anywhere; }
+  .subtotal { margin: 4px 0 0 0; text-align: right; font-size: 10px; }
+  .key { width: 60%; }
+  .page { break-before: page; }
+  .signature { display: flex; gap: 32px; margin-top: 48px; break-inside: avoid; font-size: 10px; }
+  .signature div { flex: 3; }
+  .signature div.date { flex: 1; }
+  .signature span { display: block; border-top: 1px solid #111; margin-bottom: 2px; }
   .report-header { display: flex; justify-content: space-between; align-items: flex-start; }
   .report-logo { height: 44px; width: auto; max-width: 140px; margin-left: 12px; flex-shrink: 0; }
 </style>
@@ -31,7 +42,7 @@
   </div>
   <div class="meta">
     {{ family_name }} &mdash; {{ student_name }}{% if grade %} ({{ grade }}){% endif %}<br>
-    {{ period_heading }}: {{ period_name }}<br>
+    {% if period_heading %}{{ period_heading }}: {{ period_name }}<br>{% endif %}
     Generated: {{ generated_date }}
   </div>
   {% block content %}{% endblock %}

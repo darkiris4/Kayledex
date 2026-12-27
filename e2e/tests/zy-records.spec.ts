@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises"
 import type { Page, TestInfo } from "@playwright/test"
-import { daysFromToday, expect, openSection, rowAction, test } from "./helpers"
+import { choose, daysFromToday, expect, openSection, rowAction, test } from "./helpers"
 
 // Runs late, on a curriculum of its own, so that the other flows see none of it.
 test.describe.configure({ mode: "serial" })
@@ -152,4 +152,34 @@ test("hours stand against the credit, and a period gets a progress report", asyn
   await page.goto("/settings/grading")
   await expect(page.getByLabel("Hours per credit")).toHaveValue("120")
   await snapshot(page, testInfo, "settings-grading")
+})
+
+test("the transcript lists the official records and can be archived", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/courses")
+  page.once("dialog", (prompt) => prompt.accept("Freshman year"))
+  await rowAction(page, COURSE, "Transcript year…")
+  await expect(page.getByText(/listed under Freshman year/)).toBeVisible()
+
+  // The level is part of the finalised record.
+  await rowAction(page, COURSE, "Finalise again…")
+  const dialog = page.getByRole("dialog", { name: `Finalise: ${COURSE}` })
+  await choose(page, dialog.getByRole("combobox", { name: "Level" }), "Honors")
+  await snapshot(page, testInfo, "finalise-level")
+  await dialog.getByRole("button", { name: "Finalise" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText(/· Honors/)).toBeVisible()
+
+  await page.goto("/reports")
+  const card = page.getByRole("region", { name: "Transcript" })
+  await card.getByRole("checkbox", { name: "Signature line" }).click()
+  await card.getByRole("checkbox", { name: "Course descriptions" }).click()
+  const url = await card.getByRole("link", { name: "Download PDF" }).getAttribute("href")
+  expect(await download(page, testInfo, url!, "transcript.pdf")).toBe("%PDF")
+  await card.getByRole("button", { name: "Archive PDF" }).click()
+  await expect(
+    page.getByRole("region", { name: "Archived reports" }).getByText("Transcript", { exact: true }),
+  ).toBeVisible()
+  await snapshot(page, testInfo, "reports-transcript")
 })

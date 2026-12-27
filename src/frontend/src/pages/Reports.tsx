@@ -5,6 +5,7 @@ import { api, type ArchivedReport, type ReportingPeriod, type SchoolYear } from 
 import { toDateString } from "@/lib/dates"
 import { ArchivedReportsCard } from "@/components/ArchivedReportsCard"
 import { PeriodReportCard } from "@/components/PeriodReportCard"
+import { TranscriptCard } from "@/components/TranscriptCard"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -162,6 +163,8 @@ export function Reports() {
       )}
 
       <PeriodReportCard studentId={studentId} periods={periods} onArchived={loadArchived} />
+
+      <TranscriptCard key={studentId} studentId={studentId} onArchived={loadArchived} />
 
       <ArchivedReportsCard reports={archived} onChanged={loadArchived} />
     </div>

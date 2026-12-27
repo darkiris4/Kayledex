@@ -4,7 +4,7 @@ import uuid
 from datetime import date as date_type
 from datetime import datetime
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPKMixin
@@ -24,6 +24,8 @@ class CourseRecord(Base, UUIDPKMixin, TimestampMixin):
     title: Mapped[str] = mapped_column(String(200))
     grade_level: Mapped[str | None] = mapped_column(String(50), default=None)
     completion_date: Mapped[date_type] = mapped_column(Date)
+    # The heading it is listed under on a transcript, where the family chose one.
+    transcript_year: Mapped[str | None] = mapped_column(String(100), default=None)
 
     enrollment: Mapped["Enrollment"] = relationship()
     versions: Mapped[list["CourseRecordVersion"]] = relationship(
@@ -66,6 +68,11 @@ class CourseRecordVersion(Base, UUIDPKMixin, TimestampMixin):
     # The grade scale in force, as [{letter, min_percentage}], and its passing cutoff.
     bands: Mapped[list | None] = mapped_column(JSON, default=None)
     passing_percentage: Mapped[float] = mapped_column(Numeric(5, 2))
+    level: Mapped[str | None] = mapped_column(String(10), default=None)  # honors or ap
+    # Counts work below ninth grade on the transcript.
+    high_school_credit: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     # Identifies the work the version was made from, for telling whether it has changed.
     fingerprint: Mapped[str] = mapped_column(String(64))
 

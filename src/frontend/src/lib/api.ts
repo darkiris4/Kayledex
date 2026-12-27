@@ -261,6 +261,9 @@ export interface CourseRecord {
   official: CourseRecordVersion | null
   changed_since_finalised: boolean
   can_finalise: boolean
+  // As chosen; null follows the completion.
+  transcript_year: string | null
+  default_transcript_year: string
 }
 
 export interface GradeBand {
@@ -284,7 +287,11 @@ export interface CourseRecordVersion {
   credit: number | null
   credit_earned: number | null
   passing_percentage: number
+  level: CourseLevel | null
+  high_school_credit: boolean
 }
+
+export type CourseLevel = "honors" | "ap"
 
 export interface FinaliseProposal {
   title: string
@@ -295,6 +302,7 @@ export interface FinaliseProposal {
   passing_percentage: number
   bands: GradeBand[]
   previous: CourseRecordVersion | null
+  before_high_school: boolean
 }
 
 export interface FinaliseFields {
@@ -302,6 +310,8 @@ export interface FinaliseFields {
   // Null takes what the passing cutoff proposes.
   award: boolean | null
   grade: string | null
+  level: CourseLevel | null
+  high_school_credit: boolean
 }
 
 export type ReportKind = "report_card" | "transcript" | "progress"
@@ -751,10 +761,10 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ enrollment_id: enrollmentId, title }),
       }),
-    update: (id: string, title: string) =>
+    update: (id: string, data: { title?: string; transcript_year?: string | null }) =>
       request<CourseRecord>(`/course-records/${id}`, {
         method: "PATCH",
-        body: JSON.stringify({ title }),
+        body: JSON.stringify(data),
       }),
     delete: (id: string) => request<void>(`/course-records/${id}`, { method: "DELETE" }),
     proposal: (id: string) => request<FinaliseProposal>(`/course-records/${id}/finalise`),
@@ -773,6 +783,8 @@ export const api = {
       kind: ReportKind
       school_year_id?: string
       reporting_period_id?: string
+      signature?: boolean
+      descriptions?: boolean
     }) =>
       request<ArchivedReport>("/archived-reports", {
         method: "POST",

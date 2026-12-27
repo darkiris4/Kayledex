@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date as date_type
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -28,12 +29,21 @@ class CourseRecordCreate(BaseModel):
 
 
 class CourseRecordUpdate(BaseModel):
-    title: str = Field(max_length=200)
+    """Only the fields sent are changed. A blank or null transcript_year returns the
+    record to the year it was completed in."""
+
+    title: str | None = Field(default=None, max_length=200)
+    transcript_year: str | None = Field(default=None, max_length=100)
 
     @field_validator("title")
     @classmethod
-    def _title(cls, value: str) -> str:
-        return _trimmed(value)
+    def _title(cls, value: str | None) -> str | None:
+        return None if value is None else _trimmed(value)
+
+    @field_validator("transcript_year")
+    @classmethod
+    def _year(cls, value: str | None) -> str | None:
+        return None if value is None else (value.strip() or None)
 
 
 class GradeBand(BaseModel):
@@ -61,6 +71,8 @@ class CourseRecordVersionRead(BaseModel):
     credit_earned: float | None
     bands: list[GradeBand] | None
     passing_percentage: float
+    level: Literal["honors", "ap"] | None
+    high_school_credit: bool
 
 
 class FinaliseProposal(BaseModel):
@@ -74,6 +86,8 @@ class FinaliseProposal(BaseModel):
     passing_percentage: float
     bands: list[GradeBand]
     previous: CourseRecordVersionRead | None
+    # Left off the transcript unless marked as high school work.
+    before_high_school: bool
 
 
 class FinaliseRequest(BaseModel):
@@ -81,6 +95,8 @@ class FinaliseRequest(BaseModel):
     # Left out, full credit is given when the grade reaches the passing cutoff.
     award: bool | None = None
     grade: str | None = Field(default=None, max_length=20)
+    level: Literal["honors", "ap"] | None = None
+    high_school_credit: bool = False
 
     @field_validator("grade")
     @classmethod
@@ -105,6 +121,8 @@ class CourseRecordRead(BaseModel):
     official: CourseRecordVersionRead | None
     changed_since_finalised: bool
     can_finalise: bool
+    transcript_year: str | None  # as chosen; empty follows the completion
+    default_transcript_year: str
 
 
 class UnrecordedEnrollment(BaseModel):

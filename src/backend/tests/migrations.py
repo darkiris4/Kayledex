@@ -18,7 +18,8 @@ from app.core.config import settings
 BACKEND = Path(__file__).resolve().parent.parent
 
 
-def _alembic(url: str, revision: str) -> None:
+def migrate(url: str, revision: str) -> None:
+    """Brings the database at the address to the revision."""
     subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", revision],
         cwd=BACKEND,
@@ -39,12 +40,12 @@ def upgraded_database(before: str, after: str, seed: str, params: dict):
         conn.execute(text(f'CREATE DATABASE "{name}"'))
     engine = create_engine(url)
     try:
-        _alembic(url, before)
+        migrate(url, before)
         with engine.begin() as conn:
             for statement in seed.split(";\n"):
                 if statement.strip():
                     conn.execute(text(statement), params)
-        _alembic(url, after)
+        migrate(url, after)
         with engine.connect() as conn:
             yield conn
     finally:
