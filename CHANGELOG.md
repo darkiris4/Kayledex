@@ -1,5 +1,21 @@
 # Kayledex Changelog
 
+## v0.3.0
+
+A daily routine for one-tap logging and a Today screen in place of the dashboard.
+
+- Feature: a daily routine for each student, edited under Settings: subjects on chosen days of the week, with an optional start time, usual time and curriculum. An item is logged with one tap or skipped for the day, and the previous school day can be repeated. Only what is logged counts.
+- Change: the Today screen replaces the dashboard, with progress through the day's routine, what is waiting in each curriculum, recent days and the catch-up tool.
+- Feature: a family setting for whether a partial day counts as a full day, half a day or not at all. It starts as a full day, as before.
+- Change: "Delete everything" is turned off unless `ALLOW_FACTORY_RESET=true` is set, asks for the word RESET, and writes a backup to `./backups` before erasing.
+- Change: attachments are deleted with the activity, assignment or note they belong to, including when a whole school day is deleted, and `scripts/attachment-report.sh` lists records and files that do not match.
+- API: `/api/routine` and `GET /api/dashboard/history` are added, `POST /api/quick-log` accepts `start_time`, `GET /api/dashboard` gives the day's `status`, and the exports carry `routine_items` and `routine_skips`.
+- API: `GET /api/admin/factory-reset` reports whether erasing is allowed, and `POST` returns the name of the backup, or `403` while it is turned off.
+- API: day counts can be fractions where a partial day counts as half, and `week_days` in `GET /api/dashboard/learning` counts attendance days only.
+- Deploy: forward-only database migrations run when the app starts, so take a backup with `scripts/backup.sh` before upgrading. An attachment whose activity, assignment or note no longer exists is dropped from the database and named in the app log; its file is kept.
+- Deploy: to use "Delete everything", update `docker-compose.yml`, which now mounts `./backups` and passes `ALLOW_FACTORY_RESET`. The app starts without either.
+- Fix: the stale `Dockerfile` at the repository root, which built an image without migrations, is removed.
+
 ## v0.2.0
 
 A curriculum library with enrollments and lesson progress in place of courses, and navigation reorganised around four places.
