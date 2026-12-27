@@ -25,8 +25,14 @@ interface LogActivityDialogProps {
   onLogged: () => void
   // Edited when given; otherwise a new activity is logged.
   record?: InstructionRecord
-  // The subject and curriculum a new activity starts with.
-  preset?: { subjectId: string; enrollmentId: string }
+  // What a new activity starts with.
+  preset?: {
+    subjectId: string
+    enrollmentId: string
+    activityDescription?: string
+    durationMinutes?: number | null
+    startTime?: string | null
+  }
 }
 
 export function LogActivityDialog({
@@ -92,8 +98,10 @@ export function LogActivityDialog({
     setSubjectChanged(false)
     setEnrollmentId(record?.enrollment_id ?? preset?.enrollmentId ?? "")
     setLessonNumber(record?.lesson_number ?? null)
-    setActivityDescription(record?.activity_description ?? "")
-    setDurationMinutes(record?.duration_minutes?.toString() ?? "")
+    setActivityDescription(record?.activity_description ?? preset?.activityDescription ?? "")
+    setDurationMinutes(
+      (record ? record.duration_minutes : preset?.durationMinutes)?.toString() ?? "",
+    )
     setCompleted(record?.completed ?? true)
     setNotes(record?.notes ?? "")
     setError(null)
@@ -125,6 +133,7 @@ export function LogActivityDialog({
           date,
           activity_description: activityDescription || undefined,
           duration_minutes: durationMinutes ? Number(durationMinutes) : undefined,
+          start_time: preset?.startTime ?? undefined,
           completed,
           notes: notes || undefined,
         })

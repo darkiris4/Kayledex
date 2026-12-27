@@ -19,6 +19,7 @@ from app.models.enrollment import (
 from app.models.family import Family
 from app.models.grade_scale import GradeCategoryWeight, GradeScale, GradeScaleBand
 from app.models.instruction_record import InstructionRecord
+from app.models.routine import RoutineItem, RoutineSkip
 from app.models.school_day import SchoolDay, SchoolDayStatus
 from app.models.school_year import SchoolYear
 from app.models.settings import PartialDayCount, Settings, TimeTrackingMode
@@ -58,6 +59,8 @@ __all__ = [
     "Attachment",
     "AttachmentAssociationType",
     "Settings",
+    "RoutineItem",
+    "RoutineSkip",
     "TimeTrackingMode",
     "PartialDayCount",
 ]

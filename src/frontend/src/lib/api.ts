@@ -81,6 +81,43 @@ export interface InstructionRecord {
   notes: string | null
 }
 
+export interface RoutineItemFields {
+  subject_id: string
+  // Null follows the curriculum in the subject that was used most recently.
+  enrollment_id: string | null
+  activity_description: string | null
+  duration_minutes: number | null
+  start_time: string | null
+  // 0 is Monday.
+  weekdays: number[]
+}
+
+export interface RoutineItem extends RoutineItemFields {
+  id: string
+  student_id: string
+  position: number
+}
+
+export interface RoutineDayItem {
+  item: RoutineItem
+  subject_name: string
+  // The curriculum a tap logs against.
+  enrollment_id: string | null
+  enrollment_name: string | null
+  // The activity that covers the item, once logged.
+  record_id: string | null
+  skipped: boolean
+}
+
+export interface RoutineDay {
+  date: string
+  status: SchoolDayStatus | null
+  has_routine: boolean
+  day_off: boolean
+  items: RoutineDayItem[]
+  repeat_from: string | null
+}
+
 export interface PastLink {
   record_id: string
   date: string
@@ -447,6 +484,7 @@ export const api = {
       date: string
       activity_description?: string
       duration_minutes?: number
+      start_time?: string
       completed?: boolean
       notes?: string
     }) => request<InstructionRecord>("/quick-log", { method: "POST", body: JSON.stringify(data) }),
@@ -704,6 +742,34 @@ export const api = {
   },
   version: {
     get: () => request<{ version: string }>("/version"),
+  },
+  routine: {
+    items: (studentId: string) =>
+      request<RoutineItem[]>(`/routine/items?student_id=${studentId}`),
+    create: (studentId: string, data: RoutineItemFields) =>
+      request<RoutineItem>("/routine/items", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, ...data }),
+      }),
+    update: (id: string, data: RoutineItemFields) =>
+      request<RoutineItem>(`/routine/items/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: string) => request<void>(`/routine/items/${id}`, { method: "DELETE" }),
+    reorder: (studentId: string, itemIds: string[]) =>
+      request<RoutineItem[]>("/routine/order", {
+        method: "PUT",
+        body: JSON.stringify({ student_id: studentId, item_ids: itemIds }),
+      }),
+    day: (studentId: string, date: string) =>
+      request<RoutineDay>(`/routine/day?student_id=${studentId}&date=${date}`),
+    skip: (id: string, date: string) =>
+      request<void>(`/routine/items/${id}/skips/${date}`, { method: "PUT" }),
+    unskip: (id: string, date: string) =>
+      request<void>(`/routine/items/${id}/skips/${date}`, { method: "DELETE" }),
+    repeat: (studentId: string, date: string) =>
+      request<{ created_count: number; source_date: string | null }>("/routine/repeat", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, date }),
+      }),
   },
   admin: {
     // Call only after the user has confirmed: the server erases everything on this value.

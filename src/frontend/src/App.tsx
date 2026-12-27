@@ -13,6 +13,7 @@ import { Compliance } from "@/pages/Compliance"
 import { Reports } from "@/pages/Reports"
 import { Courses } from "@/pages/Courses"
 import { Students } from "@/pages/Students"
+import { Routine } from "@/pages/Routine"
 import { Settings } from "@/pages/Settings"
 import { SettingsHome } from "@/pages/SettingsHome"
 
@@ -48,6 +49,7 @@ function AppContent() {
         <Route path="/students" element={<Navigate to="/settings/students" replace />} />
         <Route path="/settings" element={<SettingsHome />} />
         <Route path="/settings/students" element={<Students />} />
+        <Route path="/settings/routine" element={<Routine />} />
         <Route path="/settings/:section" element={<Settings />} />
       </Routes>
     </AppShell>

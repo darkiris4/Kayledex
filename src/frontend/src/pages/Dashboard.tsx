@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
+import { RoutineCard } from "@/components/RoutineCard"
 import { formatMinutes } from "@/lib/format"
 
 export function Dashboard() {
@@ -88,6 +89,17 @@ export function Dashboard() {
           {summary.student.grade_level ? ` · ${summary.student.grade_level}` : ""}
         </p>
       </div>
+
+      <RoutineCard
+        key={summary.student.id}
+        studentId={summary.student.id}
+        date={summary.today.date}
+        reloadKey={summary}
+        onLogged={() => {
+          loadSummary()
+          loadEnrollments()
+        }}
+      />
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">

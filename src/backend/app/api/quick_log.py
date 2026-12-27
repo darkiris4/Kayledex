@@ -1,6 +1,6 @@
 import uuid
 from datetime import date as date_type
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -51,6 +51,15 @@ def _log_one(
     return record
 
 
+def _end_time(start: time | None, minutes: int | None) -> time | None:
+    """When an activity of that length ends, if that is still the same day."""
+    if start is None or not minutes:
+        return None
+    begun = datetime.combine(date_type.min, start)
+    ended = begun + timedelta(minutes=minutes)
+    return ended.time() if ended.date() == begun.date() else None
+
+
 class QuickLogRequest(BaseModel):
     student_id: uuid.UUID
     # Taken from the curriculum when not given.
@@ -61,6 +70,8 @@ class QuickLogRequest(BaseModel):
     date: date_type
     activity_description: str | None = None
     duration_minutes: int | None = None
+    # The end is worked out from the duration.
+    start_time: time | None = None
     completed: bool = True
     notes: str | None = None
 
@@ -92,6 +103,8 @@ def quick_log(payload: QuickLogRequest, db: Session = Depends(get_db)):
         raise HTTPException(
             422, "No school year covers this date for this student — create one first."
         )
+    record.start_time = payload.start_time
+    record.end_time = _end_time(payload.start_time, payload.duration_minutes)
     if payload.lesson_number is not None:
         record.lesson_number = payload.lesson_number
         if payload.completed:

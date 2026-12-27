@@ -9,6 +9,7 @@ Self-hosted, open-source homeschool recordkeeping and academic management platfo
 ## Features
 
 - **Quick daily logging** — record a subject, activity, and duration in seconds, with or without an attached curriculum; past days remain fully editable
+- **Daily routine** — a weekly schedule of subjects for each student, with optional start times and curricula: log an item with one tap, skip it for the day, or repeat the previous school day
 - **Multiple students, school years, and subjects** — flexible enough for mixed curricula, self-created lessons, field trips, and informal instruction
 - **A curriculum library** shared by the family — make a curriculum from a lesson count, or from a lesson list typed, pasted or imported from CSV, and track it by lessons, toward a goal of hours or with no fixed end; curriculum is optional for every activity
 - **Per-student enrollments** — each student works from their own copy, at their own pace and across school years, with lesson statuses, bulk completing and excusing, and library edits applied only when asked
@@ -85,7 +86,7 @@ To go back, set `KAYLEDEX_VERSION` to the old version and restore the backup wit
 
 `scripts/e2e.sh` builds the image from the checkout, starts it with PostgreSQL, and runs the
 browser tests in `e2e/` at desktop and phone widths: first-run setup, logging an activity,
-adding a curriculum and a scored assignment, entering several scores, subject notes, the
+adding a curriculum and a scored assignment, the daily routine, entering several scores, subject notes, the
 completion review and course records, the state requirements page, report downloads, row menus,
 the Settings screens, managing and switching students, the calendar day details and touch target
 sizes.
