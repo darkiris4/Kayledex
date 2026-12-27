@@ -34,6 +34,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The same major version as the server and the image. A newer pg_dump, such as the
+      # runner's own, writes a dump that the server cannot load.
+      - name: Install the PostgreSQL client
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+
       - name: Install backend
         working-directory: src/backend
         run: pip install -e ".[dev]"
