@@ -78,6 +78,7 @@ class EnrollmentLesson(Base, UUIDPKMixin, TimestampMixin, LessonMixin):
     __tablename__ = "enrollment_lessons"
     __table_args__ = (
         UniqueConstraint("enrollment_id", "number", name="uq_enrollment_lesson_number"),
+        UniqueConstraint("enrollment_id", "key", name="uq_enrollment_lesson_key"),
     )
 
     enrollment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("enrollments.id"))

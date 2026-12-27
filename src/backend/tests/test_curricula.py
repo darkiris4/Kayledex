@@ -31,7 +31,9 @@ def test_csv_list_is_read_exported_and_read_again(client):
     exported = client.get(f"/api/curricula/{entry['id']}/csv").text
     again = client.post("/api/curricula/parse-lessons", json={"text": exported}).json()
 
-    assert again == parsed
+    # The export adds each lesson's key and changes nothing else.
+    assert all(lesson["key"] for lesson in again)
+    assert [{**lesson, "key": None} for lesson in again] == parsed
     assert parsed[0]["name"] == "Counting, to ten"
     assert parsed[0]["estimated_minutes"] == 20
     assert parsed[0]["assignment_templates"] == [

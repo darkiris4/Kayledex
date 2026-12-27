@@ -1,5 +1,6 @@
 import csv
 import uuid
+from collections import Counter
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -8,8 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.curriculum import lesson_csv
+from app.curriculum.completion import lesson_state
 from app.curriculum.enrollments import apply_library, structure_snapshot
-from app.curriculum.structure import default_lesson_name, lesson_numbers
+from app.curriculum.structure import (
+    counted_key,
+    default_lesson_name,
+    lesson_keys,
+    lesson_numbers,
+    progress_of,
+)
 from app.models import (
     Curriculum,
     CurriculumLesson,
@@ -67,7 +75,10 @@ def _to_read(curriculum: Curriculum, db: Session) -> CurriculumRead:
         },
         lessons_total=len(lesson_numbers(curriculum)),
         in_use=_is_in_use(curriculum, db),
-        lessons=[LessonDefinition.model_validate(lesson) for lesson in curriculum.lessons],
+        lessons=[
+            LessonDefinition.model_validate(lesson)
+            for lesson in sorted(curriculum.lessons, key=lambda lesson: lesson.number)
+        ],
     )
 
 
@@ -83,25 +94,97 @@ def _numbered(definitions: list[LessonDefinition]) -> list[dict]:
         seen.add(number)
         previous = number
         data["number"] = number
+        data["key"] = definition.key
         data["name"] = data["name"] or default_lesson_name(number)
         lessons.append(data)
     return lessons
 
 
-def _replace_lessons(
-    curriculum: Curriculum, definitions: list[LessonDefinition], db: Session
+def _identify(
+    before: dict[int, tuple[str, uuid.UUID]], wanted: list[dict], counted: bool
 ) -> None:
-    existing = {lesson.number: lesson for lesson in curriculum.lessons}
-    wanted = {data["number"]: data for data in _numbered(definitions)}
-    for number, lesson in existing.items():
-        if number not in wanted:
+    """Gives each wanted lesson the key of the lesson it is, or a new one. `before` holds
+    the name and key of each present lesson by number. A list that carries keys is taken
+    at its word. Without them lessons are matched by name, and by number only where
+    nothing shows that any lesson has moved, or where a count was all there was."""
+    keys = [data["key"] for data in wanted if data["key"] is not None]
+    if len(keys) != len(set(keys)):
+        raise HTTPException(422, "Two lessons have the same key. Clear it on the new one.")
+    known = {key for _, key in before.values()}
+    found: dict[int, uuid.UUID] = {}
+
+    if known & set(keys):
+        found = {data["number"]: data["key"] for data in wanted if data["key"] in known}
+    elif counted:
+        found = {
+            data["number"]: before[data["number"]][1]
+            for data in wanted
+            if data["number"] in before
+        }
+    else:
+        for data in wanted:
+            old = before.get(data["number"])
+            if old and old[0] == data["name"]:
+                found[data["number"]] = old[1]
+        claimed = set(found.values())
+        old_names = Counter(name for name, key in before.values() if key not in claimed)
+        new_names = Counter(data["name"] for data in wanted if data["number"] not in found)
+        by_name = {
+            name: (number, key)
+            for number, (name, key) in before.items()
+            if key not in claimed and old_names[name] == 1
+        }
+        moved = False
+        for data in wanted:
+            name = data["name"]
+            if data["number"] not in found and new_names[name] == 1 and name in by_name:
+                number, found[data["number"]] = by_name[name]
+                moved = moved or number != data["number"]
+        if not moved and len(before) == len(wanted):
+            claimed = set(found.values())
+            for data in wanted:
+                old = before.get(data["number"])
+                if data["number"] not in found and old and old[1] not in claimed:
+                    found[data["number"]] = old[1]
+
+    for data in wanted:
+        data["key"] = found.get(data["number"]) or uuid.uuid4()
+
+
+def _present_lessons(curriculum: Curriculum) -> dict[int, tuple[str, uuid.UUID]]:
+    names = {lesson.number: lesson.name for lesson in curriculum.lessons}
+    return {
+        number: (names.get(number, default_lesson_name(number)), key)
+        for number, key in lesson_keys(curriculum, curriculum.id).items()
+        if key is not None
+    }
+
+
+def _replace_lessons(
+    curriculum: Curriculum,
+    definitions: list[LessonDefinition],
+    before: dict[int, tuple[str, uuid.UUID]],
+    db: Session,
+) -> None:
+    wanted = _numbered(definitions)
+    _identify(before, wanted, counted=not curriculum.lessons)
+    existing = {lesson.key: lesson for lesson in curriculum.lessons}
+    kept = {data["key"] for data in wanted}
+    for key, lesson in existing.items():
+        if key not in kept:
             curriculum.lessons.remove(lesson)
-    for number, data in wanted.items():
-        if number in existing:
-            for key, value in data.items():
-                setattr(existing[number], key, value)
-        else:
+    db.flush()
+    # Numbers are unique within a curriculum, so rows pass through unused ones.
+    for lesson in curriculum.lessons:
+        lesson.number = -lesson.number
+    db.flush()
+    for data in wanted:
+        lesson = existing.get(data["key"])
+        if lesson is None:
             curriculum.lessons.append(CurriculumLesson(**data))
+        else:
+            for field, value in data.items():
+                setattr(lesson, field, value)
     db.flush()
 
 
@@ -126,7 +209,11 @@ def create_curriculum(payload: CurriculumCreate, db: Session = Depends(get_db)):
     _check_subject(payload.subject_id, payload.family_id, db)
     curriculum = Curriculum(**payload.model_dump(exclude={"lessons"}))
     if payload.lessons:
-        curriculum.lessons = [CurriculumLesson(**data) for data in _numbered(payload.lessons)]
+        # A new entry's lessons are its own, whatever keys an imported list carries.
+        curriculum.lessons = [
+            CurriculumLesson(**{**data, "key": uuid.uuid4()})
+            for data in _numbered(payload.lessons)
+        ]
     if curriculum.tracking != TrackingMethod.lessons:
         curriculum.lesson_count = None
     db.add(curriculum)
@@ -156,7 +243,12 @@ def export_lessons(curriculum_id: uuid.UUID, db: Session = Depends(get_db)):
         for lesson in curriculum.lessons
     }
     lessons = [
-        rows.get(number, {"number": number, "name": default_lesson_name(number)})
+        rows.get(number)
+        or {
+            "number": number,
+            "name": default_lesson_name(number),
+            "key": counted_key(curriculum.id, number),
+        }
         for number in lesson_numbers(curriculum)
     ]
     return Response(
@@ -172,6 +264,7 @@ def update_curriculum(
 ):
     curriculum = _get(curriculum_id, db)
     before = structure_snapshot(curriculum)
+    present = _present_lessons(curriculum)
     updates = {
         key: getattr(payload, key)
         for key in payload.model_fields_set
@@ -182,7 +275,7 @@ def update_curriculum(
     for key, value in updates.items():
         setattr(curriculum, key, value)
     if payload.lessons is not None:
-        _replace_lessons(curriculum, payload.lessons, db)
+        _replace_lessons(curriculum, payload.lessons, present, db)
     if curriculum.tracking != TrackingMethod.lessons:
         curriculum.lesson_count = None
     db.commit()
@@ -219,7 +312,14 @@ def apply_to_enrollments(
         enrollment = db.get(Enrollment, enrollment_id)
         if not enrollment or enrollment.curriculum_id != curriculum.id:
             raise HTTPException(422, "The enrollment does not use this curriculum")
+        # A new order or new names are no new evidence, so a dismissed completion
+        # review stays dismissed unless the progress differs.
+        dismissed = enrollment.review_dismissed == lesson_state(enrollment)
+        progress = progress_of(enrollment)
         apply_library(enrollment, curriculum, db)
+        after = progress_of(enrollment)
+        if dismissed and (progress.total, progress.completed) == (after.total, after.completed):
+            enrollment.review_dismissed = lesson_state(enrollment)
     db.commit()
 
 

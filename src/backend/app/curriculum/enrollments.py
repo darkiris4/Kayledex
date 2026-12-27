@@ -13,6 +13,7 @@ from app.curriculum.structure import (
     LESSON_FIELDS,
     STRUCTURE_FIELDS,
     default_lesson_name,
+    lesson_keys,
     lesson_numbers,
 )
 from app.models import (
@@ -42,35 +43,59 @@ def linked_lesson_numbers(enrollment_id: uuid.UUID, db: Session) -> set[int]:
     return numbers
 
 
-def reorder_lessons(enrollment: Enrollment, moves: dict[int, int], db: Session) -> None:
+def add_lesson_rows(enrollment: Enrollment, numbers) -> None:
+    """Gives each of the numbers a lesson row, where it has none, so that the lesson
+    keeps its key when the lessons around it change."""
+    keys = lesson_keys(enrollment, enrollment.curriculum_id)
+    present = {row.number for row in enrollment.lessons}
+    for number in sorted(set(numbers) - present):
+        enrollment.lessons.append(
+            EnrollmentLesson(
+                number=number,
+                key=keys.get(number) or uuid.uuid4(),
+                name=default_lesson_name(number),
+            )
+        )
+
+
+def renumber_lessons(enrollment: Enrollment, moves: dict[int, int], db: Session) -> None:
     """Renumbers lessons from each old number to its new one. Definitions, notes, progress
-    and the work linked to a lesson move with it. The set of numbers does not change."""
+    and the work linked to a lesson move with it. No new number may belong to a lesson
+    that stays where it is."""
     moved = {old: new for old, new in moves.items() if old != new}
+    add_lesson_rows(enrollment, moved)
+    db.flush()
     rows = [row for row in (*enrollment.lessons, *enrollment.progress) if row.number in moved]
     targets = [moved[row.number] for row in rows]
     for row in enrollment.lessons:
         # A name that only states the number follows the number.
         if row.number in moved and row.name == default_lesson_name(row.number):
             row.name = default_lesson_name(moved[row.number])
+    linked = [
+        record
+        for model in (Assessment, InstructionRecord)
+        for record in db.scalars(
+            select(model).where(
+                model.enrollment_id == enrollment.id, model.lesson_number.in_(moved)
+            )
+        ).all()
+    ]
     # Numbers are unique within an enrollment, so rows pass through unused ones.
     for row in rows:
         row.number = -row.number
     db.flush()
     for row, number in zip(rows, targets):
         row.number = number
-    for model in (Assessment, InstructionRecord):
-        for record in db.scalars(
-            select(model).where(
-                model.enrollment_id == enrollment.id, model.lesson_number.in_(moved)
-            )
-        ).all():
-            record.lesson_number = moved[record.lesson_number]
+    for record in linked:
+        record.lesson_number = moved[record.lesson_number]
     db.flush()
 
 
 def copy_lesson(source: CurriculumLesson) -> EnrollmentLesson:
     return EnrollmentLesson(
-        number=source.number, **{field: getattr(source, field) for field in LESSON_FIELDS}
+        number=source.number,
+        key=source.key,
+        **{field: getattr(source, field) for field in LESSON_FIELDS},
     )
 
 
@@ -105,41 +130,65 @@ def structure_snapshot(structure: Curriculum | Enrollment) -> tuple:
 
 
 def apply_library(enrollment: Enrollment, curriculum: Curriculum, db: Session) -> None:
-    """Replaces the enrollment's copy with the library's structure. Lessons map by
-    number: progress stays with its number, and a lesson with progress, notes or linked
-    work is kept when the library no longer has it."""
-    existing = {lesson.number: lesson for lesson in enrollment.lessons}
-    keep = {row.number for row in enrollment.progress} | linked_lesson_numbers(enrollment.id, db)
-    keep |= {number for number, lesson in existing.items() if lesson.notes}
+    """Replaces the enrollment's copy with the library's structure, in the library's
+    order. Lessons map by key, never by number, so progress, notes and linked work stay
+    with their lesson. A lesson the library does not have is kept when it has any of
+    them, at its own number if the library leaves that free."""
+    rows = {lesson.number: lesson for lesson in enrollment.lessons}
+    worked = {row.number for row in enrollment.progress} | linked_lesson_numbers(enrollment.id, db)
+    keep = worked | {number for number, lesson in rows.items() if lesson.notes}
+    old_keys = lesson_keys(enrollment, enrollment.curriculum_id)
     library = {lesson.number: lesson for lesson in curriculum.lessons}
-    library_numbers = set(lesson_numbers(curriculum))
+    library_numbers = lesson_numbers(curriculum)
+    target = {
+        key: number
+        for number, key in lesson_keys(curriculum, curriculum.id).items()
+        if key is not None
+    }
 
-    for number, lesson in list(existing.items()):
-        source = library.get(number)
-        if source is not None:
-            for field in LESSON_FIELDS:
-                setattr(lesson, field, getattr(source, field))
-        elif number in library_numbers:
-            if not lesson.notes:
-                enrollment.lessons.remove(lesson)
-            else:
-                lesson.name = default_lesson_name(number)
-        elif number not in keep:
+    old_numbers = set(old_keys) | worked
+    moves = {n: target[old_keys[n]] for n in old_numbers if old_keys.get(n) in target}
+    taken = set(library_numbers)
+    last = max(taken | old_numbers, default=0)
+    unmatched = sorted(keep - set(moves))
+    for number in unmatched:
+        if number in taken:
+            last += 1
+            moves[number] = last
+        else:
+            moves[number] = number
+        taken.add(moves[number])
+
+    for number, lesson in rows.items():
+        if number not in moves:
             enrollment.lessons.remove(lesson)
+    db.flush()
+    add_lesson_rows(enrollment, unmatched)
+    renumber_lessons(enrollment, moves, db)
 
-    for number, source in library.items():
-        if number not in existing:
-            enrollment.lessons.append(copy_lesson(source))
+    rows = {lesson.number: lesson for lesson in enrollment.lessons}
+    added = []
+    for number in library_numbers:
+        source, row = library.get(number), rows.get(number)
+        if source is not None and row is not None:
+            row.key = source.key
+            for field in LESSON_FIELDS:
+                setattr(row, field, getattr(source, field))
+        elif source is not None:
+            added.append(copy_lesson(source))
+        elif row is not None:
+            # Only the count gives this lesson, so a row is needed for its notes alone.
+            if row.notes:
+                row.name = default_lesson_name(number)
+            else:
+                enrollment.lessons.remove(row)
+    db.flush()
+    enrollment.lessons.extend(added)
 
     for field in STRUCTURE_FIELDS:
         setattr(enrollment, field, getattr(curriculum, field))
-
-    present = set(lesson_numbers(enrollment))
-    for number in sorted(keep - present):
-        enrollment.lessons.append(
-            EnrollmentLesson(number=number, name=default_lesson_name(number))
-        )
     enrollment.copied_at = datetime.now(timezone.utc)
+    db.flush()
 
 
 def minutes_logged(enrollment_id: uuid.UUID, db: Session) -> int:

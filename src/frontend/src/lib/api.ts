@@ -178,6 +178,8 @@ export interface LessonDefinition {
   description: string | null
   estimated_minutes: number | null
   assignment_templates: AssignmentTemplate[] | null
+  // Tells which lesson this is, whatever its number.
+  key?: string | null
 }
 
 export interface Curriculum {
@@ -619,8 +621,11 @@ export const api = {
         method: "PATCH",
         body: JSON.stringify(data),
       }),
-    deleteLesson: (id: string, number: number) =>
-      request<void>(`/enrollments/${id}/lessons/${number}`, { method: "DELETE" }),
+    // The key keeps to the lesson meant, if the numbers change before the request.
+    deleteLesson: (id: string, { number, key }: Lesson) =>
+      request<void>(`/enrollments/${id}/lessons/${number}${key ? `?key=${key}` : ""}`, {
+        method: "DELETE",
+      }),
     // Takes the current lesson numbers in the order the lessons are to have.
     orderLessons: (id: string, numbers: number[]) =>
       request<Lesson[]>(`/enrollments/${id}/lessons/order`, {

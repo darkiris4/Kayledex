@@ -52,7 +52,7 @@ export function LessonCard({
   }, [reloadLessons])
 
   const deleted = useDeleted()
-  const lessonKey = (lesson: Lesson) => `lesson:${enrollment.id}:${lesson.number}`
+  const lessonKey = (lesson: Lesson) => `lesson:${enrollment.id}:${lesson.key}`
   useOnDeleted(onChanged)
 
   async function run(action: () => Promise<unknown>) {
@@ -84,7 +84,7 @@ export function LessonCard({
     if (ordering || from < 0 || at < 0 || from === at) return
     numbers.splice(at, 0, ...numbers.splice(from, 1))
     setOrdering(true)
-    // A held deletion names its lesson by number, so it goes first.
+    // The new order names every lesson left, so a held deletion goes first.
     await Promise.all(
       lessons.filter((l) => deleted(lessonKey(l))).map((l) => deleteNow(lessonKey(l))),
     )
@@ -96,7 +96,7 @@ export function LessonCard({
     deleteWithUndo({
       key: lessonKey(lesson),
       message: `Deleted ${lesson.name}`,
-      remove: () => api.enrollments.deleteLesson(enrollment.id, lesson.number),
+      remove: () => api.enrollments.deleteLesson(enrollment.id, lesson),
       reusableKey: true,
     })
   }
@@ -139,7 +139,7 @@ export function LessonCard({
             <ul className="flex flex-col divide-y">
               {shown.map((lesson, index) => (
                 <LessonRow
-                  key={lesson.number}
+                  key={lesson.key ?? lesson.number}
                   lesson={lesson}
                   onToggle={() => toggleLesson(lesson)}
                   onOpen={() => setEditing(lesson)}
