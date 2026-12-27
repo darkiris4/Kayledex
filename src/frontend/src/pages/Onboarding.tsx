@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
+import { ImportCard } from "@/components/ImportCard"
 import { DurationInput } from "@/components/DurationInput"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-type Step = "welcome" | "setup" | "compliance" | "student" | "subjects" | "catchup" | "done"
+type Step = "welcome" | "import" | "setup" | "compliance" | "student" | "subjects" | "catchup" | "done"
 
 const STEP_NUMBERS: Partial<Record<Step, number>> = {
   setup: 1,
@@ -273,8 +274,21 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             <Button onClick={() => setStep("setup")} className="mt-2">
               Get Started
             </Button>
+            <Button variant="ghost" onClick={() => setStep("import")}>
+              Import from an export
+            </Button>
           </CardContent>
         </Card>
+      )}
+
+      {step === "import" && (
+        <div className="flex flex-col gap-4">
+          {/* An export with students leaves setup at once, for the imported records. */}
+          <ImportCard onImported={(summary) => summary.students.length > 0 && onComplete()} />
+          <Button variant="outline" className="self-start" onClick={() => back("welcome")}>
+            Back
+          </Button>
+        </div>
       )}
 
       {step === "setup" && (

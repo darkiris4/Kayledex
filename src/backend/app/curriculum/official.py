@@ -41,7 +41,14 @@ class Work:
     fingerprint: str
 
 
-def work_of(record: CourseRecord, db: Session, scale: GradeScale | None = None) -> Work:
+def work_of(
+    record: CourseRecord,
+    db: Session,
+    scale: GradeScale | None = None,
+    ids: dict[str, str] | None = None,
+) -> Work:
+    """`ids` names assignments by other ids in the fingerprint, as an import does to
+    compare with the installation a record came from."""
     enrollment = record.enrollment
     assignments = db.scalars(
         select(Assessment).where(Assessment.enrollment_id == enrollment.id)
@@ -57,7 +64,7 @@ def work_of(record: CourseRecord, db: Session, scale: GradeScale | None = None) 
         "minutes": minutes,
         "assignments": sorted(
             [
-                str(a.id),
+                (ids or {}).get(str(a.id), str(a.id)),
                 a.status.value,
                 a.type.value,
                 str(a.points_earned),

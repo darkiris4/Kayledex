@@ -23,6 +23,7 @@ from app.api.assessment import to_read
 from app.core.db import get_db
 from app.core.files import entry_filename, stored_file
 from app.core.grading import active_scale
+from app.core.importer import FORMAT_VERSION
 from app.models import (
     ArchivedReport,
     Assessment,
@@ -204,7 +205,15 @@ def _family_scoped_data(family_id: uuid.UUID, db: Session) -> tuple[dict, list[A
 
     scales = {student_id: active_scale(student_id, db) for student_id in student_ids}
 
+    profile_ids = [y.compliance_profile_id for y in school_years if y.compliance_profile_id]
+    profiles = db.query(ComplianceProfile).filter(ComplianceProfile.id.in_(profile_ids)).all()
+
     data = {
+        "format_version": FORMAT_VERSION,
+        # Profile ids differ between installations, so each one used is named.
+        "compliance_profiles": [
+            {"id": str(p.id), "state_code": p.state_code, "version": p.version} for p in profiles
+        ],
         "family": FamilyRead.model_validate(family).model_dump(mode="json"),
         "students": [StudentRead.model_validate(s).model_dump(mode="json") for s in students],
         "school_years": [SchoolYearRead.model_validate(y).model_dump(mode="json") for y in school_years],

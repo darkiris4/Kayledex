@@ -1,5 +1,21 @@
 import { reportLoadError } from "@/lib/loadErrors"
 
+export interface ImportSummary {
+  family_name: string
+  family_id: string | null
+  student_ids: string[]
+  students: string[]
+  counts: Record<string, number>
+  warnings: string[]
+  name_in_use: boolean
+}
+
+// The file is sent as the body, as the type the server takes it for.
+function upload<T>(path: string, file: File) {
+  const type = file.name.toLowerCase().endsWith(".json") ? "application/json" : "application/zip"
+  return request<T>(path, { method: "POST", body: file, headers: { "Content-Type": type } })
+}
+
 export interface AuthStatus {
   enabled: boolean
   signed_in: boolean
@@ -997,6 +1013,10 @@ export const api = {
         body: JSON.stringify(data),
       }),
     delete: (id: string) => request<void>(`/reporting-periods/${id}`, { method: "DELETE" }),
+  },
+  imports: {
+    preview: (file: File) => upload<ImportSummary>("/import/preview", file),
+    create: (file: File) => upload<ImportSummary>("/import", file),
   },
   auth: {
     status: () => request<AuthStatus>("/auth/status"),
