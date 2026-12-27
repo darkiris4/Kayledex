@@ -9,6 +9,13 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - Feature: the calendar shows the chosen day beside the month on wide screens. A run of days is marked at once, by dragging, with Shift, or with "Mark days", and an activity is moved to another date with its notes and attachments, by dragging or from its menu.
 - Feature: lessons are reordered, and assignments moved to another curriculum, by dragging or from their menus.
 - Feature: Today shows every student's day when there is more than one.
+- Feature: a course record can be finalised, freezing its grade, hours and optional credit as a version. Earlier versions are kept and the record is marked when the work behind it has changed. Report cards use the frozen grade.
+- Feature: report cards, progress reports and transcripts can be archived as PDFs with their date and SHA-256 hash, and are part of every backup.
+- Feature: hours are shown against a course's credit, at 120 hours to a credit unless changed, and grade scales have a passing cutoff.
+- Feature: optional reporting periods, each with a progress report.
+- Feature: a transcript of official course records with credit earned, GPA, a grading key, and optional course descriptions and signature line.
+- Feature: an optional graduation plan of credits by subject for each student.
+- Feature: a curriculum shows about when it would be finished at the recent pace, against an optional target date. Pace can be turned off.
 - Change: the Today screen replaces the dashboard, with progress through the day's routine, what is waiting in each curriculum, recent days and the catch-up tool.
 - Feature: a family setting for whether a partial day counts as a full day, half a day or not at all. It starts as a full day, as before.
 - Change: removing an activity, assignment, attachment, note, lesson or routine item takes effect at once with a few seconds to undo, in place of a confirmation.
@@ -19,9 +26,11 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - API: `/api/routine` and `GET /api/dashboard/history` are added, `POST /api/quick-log` accepts `start_time`, `GET /api/dashboard` gives the day's `status`, and the exports carry `routine_items` and `routine_skips`.
 - API: `GET /api/admin/factory-reset` reports whether erasing is allowed, and `POST` returns the name of the backup, or `403` while it is turned off.
 - API: day counts can be fractions where a partial day counts as half, and `week_days` in `GET /api/dashboard/learning` counts attendance days only.
+- API: `/api/archived-reports`, `/api/reporting-periods`, `/api/graduation-plan`, `/api/reports/transcript`, `/api/reports/progress` and finalising under `/api/course-records` are added, enrollments carry their credit, target date and projected date, and the exports carry the new records.
 - API: `PUT /api/school-days/range` and `PUT /api/enrollments/{id}/lessons/order` are added, `PATCH /api/instruction-records/{id}` accepts `date`, lessons carry a `key`, and deleting a lesson accepts `key`.
 - Deploy: forward-only database migrations run when the app starts, so take a backup with `scripts/backup.sh` before upgrading. An attachment whose activity, assignment or note no longer exists is dropped from the database and named in the app log; its file is kept.
 - Deploy: to use "Delete everything", update `docker-compose.yml`, which now mounts `./backups` and passes `ALLOW_FACTORY_RESET`. The app starts without either.
+- Fix: typed text in a PDF report is printed as written instead of being read as markup, and the PDF renderer loads no file or address.
 - Fix: a failed read or save is reported instead of leaving an empty or unchanged screen, and a null for a required field in an update is ignored instead of failing.
 - Fix: the stale `Dockerfile` at the repository root, which built an image without migrations, is removed.
 
