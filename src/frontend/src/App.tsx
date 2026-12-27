@@ -17,15 +17,25 @@ import { Routine } from "@/pages/Routine"
 import { Settings } from "@/pages/Settings"
 import { SettingsHome } from "@/pages/SettingsHome"
 import { UndoNotices } from "@/components/UndoNotices"
+import { LoadError, LoadErrorMessage } from "@/components/LoadError"
 
 function AppContent() {
-  const { students, loading, reload } = useStudents()
+  const { students, loading, failed, reload } = useStudents()
 
   // Only blank the screen on the true initial load. Once students have loaded once,
   // a background reloadContext() (e.g. from the Students page) must not unmount/remount
   // the whole app shell just because `loading` flips true again — that caused an actual
   // infinite mount->reload->unmount loop on the Students page.
   if (loading && students.length === 0) return null
+
+  // Setup is only for an installation known to have no students.
+  if (failed && students.length === 0) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-12">
+        <LoadErrorMessage onRetry={reload} />
+      </div>
+    )
+  }
 
   if (students.length === 0) {
     return (
@@ -39,6 +49,7 @@ function AppContent() {
     <AppShell>
       {/* Before the routes, so that a dialog open on arrival is in front of it. */}
       <UndoNotices className="fixed inset-x-4 bottom-20 md:bottom-4" />
+      <LoadError />
       <Routes>
         <Route path="/" element={<Today />} />
         <Route path="/calendar" element={<Calendar />} />

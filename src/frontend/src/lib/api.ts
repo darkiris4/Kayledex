@@ -1,3 +1,5 @@
+import { reportLoadError } from "@/lib/loadErrors"
+
 export interface Family {
   id: string
   name: string
@@ -426,13 +428,21 @@ class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    headers: { "Content-Type": "application/json" },
-    // A deletion held for undo is sent as the page closes, and has to outlive it.
-    keepalive: options?.method === "DELETE",
-    ...options,
-  })
+  const reading = !options?.method
+  let res: Response
+  try {
+    res = await fetch(`/api${path}`, {
+      headers: { "Content-Type": "application/json" },
+      // A deletion held for undo is sent as the page closes, and has to outlive it.
+      keepalive: options?.method === "DELETE",
+      ...options,
+    })
+  } catch (err) {
+    if (reading) reportLoadError()
+    throw err
+  }
   if (!res.ok) {
+    if (reading && res.status >= 500) reportLoadError()
     const body = await res.json().catch(() => ({ detail: res.statusText }))
     throw new ApiError(res.status, body.detail ?? res.statusText)
   }

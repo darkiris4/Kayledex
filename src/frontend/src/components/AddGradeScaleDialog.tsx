@@ -21,6 +21,14 @@ interface BandRow {
 
 const DEFAULT_ROW: BandRow = { letter: "", min_percentage: "" }
 
+const LETTER_PRESET: BandRow[] = [
+  { letter: "A", min_percentage: "90" },
+  { letter: "B", min_percentage: "80" },
+  { letter: "C", min_percentage: "70" },
+  { letter: "D", min_percentage: "60" },
+  { letter: "F", min_percentage: "0" },
+]
+
 const CATEGORIES: AssessmentType[] = ["assignment", "quiz", "test", "project", "oral", "other"]
 
 function weightsOf(scale?: GradeScale): Record<string, string> {
@@ -66,15 +74,28 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
     }
   }, [open, scale])
 
+  const complete = rows.filter((r) => r.letter && r.min_percentage !== "")
+  const partial = rows.some((r) => Boolean(r.letter) !== (r.min_percentage !== ""))
+  // Said under the form while it cannot be saved.
+  const missing = !name
+    ? "Give the scale a name."
+    : partial
+      ? "Give each letter its cutoff, or remove the row."
+      : complete.length === 0
+        ? "Add at least one letter."
+        : null
+  const untouched = rows.every((r) => !r.letter && !r.min_percentage)
+
   function updateRow(index: number, field: keyof BandRow, value: string) {
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, [field]: value } : r)))
   }
 
   async function handleSave() {
-    const bands = rows
-      .filter((r) => r.letter && r.min_percentage)
-      .map((r) => ({ letter: r.letter, min_percentage: Number(r.min_percentage) }))
-    if (!name || bands.length === 0) return
+    if (missing) return
+    const bands = complete.map((r) => ({
+      letter: r.letter,
+      min_percentage: Number(r.min_percentage),
+    }))
     // Weights entered while weighting is on are kept when it is turned off.
     const category_weights = CATEGORIES.filter((c) => weights[c]).map((c) => ({
       category: c,
@@ -130,6 +151,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
               <div key={i} className="flex items-center gap-2 pointer-coarse:gap-3">
                 <Input
                   maxLength={5}
+                  aria-label={`Letter ${i + 1}`}
                   placeholder="A"
                   className="w-16 pointer-coarse:shrink-0"
                   value={row.letter}
@@ -148,6 +170,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
                   type="button"
                   variant="ghost"
                   size="sm"
+                  aria-label={`Remove ${row.letter || `row ${i + 1}`}`}
                   onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
                 >
                   ×
@@ -163,6 +186,17 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
             >
               + Add Band
             </Button>
+            {untouched && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => setRows(LETTER_PRESET.map((row) => ({ ...row })))}
+              >
+                Start from A–F
+              </Button>
+            )}
             <p className="text-xs text-muted-foreground">
               Each letter starts at its percentage. The lowest must start at 0.
             </p>
@@ -199,13 +233,14 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
               </p>
             </div>
           )}
+          {missing && !untouched && <p className="text-sm text-muted-foreground">{missing}</p>}
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} disabled={saving || missing !== null}>
             {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>

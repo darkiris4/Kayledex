@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
 import { api, type SchoolYear } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
@@ -14,6 +15,11 @@ const REPORTS = [
   { slug: "daily-activity-log", label: "Daily Activity Log" },
 ] as const
 
+function isCurrent(year: SchoolYear) {
+  const today = toDateString(new Date())
+  return year.start_date <= today && year.end_date >= today
+}
+
 export function Reports() {
   const { activeStudent } = useStudents()
   const [schoolYears, setSchoolYears] = useState<SchoolYear[]>([])
@@ -23,8 +29,7 @@ export function Reports() {
     if (!activeStudent) return
     api.schoolYears.list(activeStudent.id).then((years) => {
       setSchoolYears(years)
-      const today = toDateString(new Date())
-      const current = years.find((y) => y.start_date <= today && y.end_date >= today)
+      const current = years.find(isCurrent)
       setSchoolYearId(current?.id ?? years[0]?.id ?? "")
     })
   }, [activeStudent])
@@ -32,7 +37,15 @@ export function Reports() {
   if (!activeStudent) return null
 
   if (schoolYears.length === 0) {
-    return <p className="text-muted-foreground">No school year set up yet.</p>
+    return (
+      <p className="text-muted-foreground">
+        No school year set up yet.{" "}
+        <Link to="/settings/students" className="underline">
+          Add one for {activeStudent.name}
+        </Link>
+        .
+      </p>
+    )
   }
 
   const schoolYear = schoolYears.find((y) => y.id === schoolYearId)
@@ -43,13 +56,14 @@ export function Reports() {
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-semibold">Reports</h2>
           <Select value={schoolYearId} onValueChange={setSchoolYearId}>
-            <SelectTrigger aria-label="School year" className="w-[160px]">
+            <SelectTrigger aria-label="School year" className="min-w-[160px]">
               <SelectValue placeholder="Select year" />
             </SelectTrigger>
             <SelectContent>
               {schoolYears.map((y) => (
                 <SelectItem key={y.id} value={y.id}>
                   {y.name}
+                  {isCurrent(y) ? " (current)" : ""}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -73,6 +87,9 @@ export function Reports() {
 
       {schoolYear && (
         <div className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">
+            Covers {schoolYear.start_date} to {schoolYear.end_date}.
+          </p>
           {REPORTS.map((report) => (
             <Card key={report.slug}>
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">

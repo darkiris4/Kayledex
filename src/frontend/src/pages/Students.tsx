@@ -87,28 +87,28 @@ function StudentSchoolYears({ student }: { student: Student }) {
   )
 }
 
-function StudentPhoto({ student, onChanged }: { student: Student; onChanged: () => void }) {
-  const [uploading, setUploading] = useState(false)
-  const inputId = `student-photo-${student.id}`
-
-  async function handleUpload(file: File) {
-    setUploading(true)
-    try {
-      const compressed = await compressImage(file, 800, 0.85)
-      await api.students.uploadPhoto(student.id, compressed)
-      onChanged()
-    } finally {
-      setUploading(false)
-    }
+// Reports a change that the server turned down or that did not reach it.
+async function attempt(action: () => Promise<unknown>) {
+  try {
+    await action()
+  } catch (err) {
+    window.alert(err instanceof Error ? err.message : "Failed to save")
   }
+}
 
-  async function handleRemove() {
-    await api.students.deletePhoto(student.id)
-    onChanged()
-  }
+const photoInputId = (student: Student) => `student-photo-${student.id}`
+
+interface StudentPhotoProps {
+  student: Student
+  uploading: boolean
+  onUpload: (file: File) => void
+}
+
+function StudentPhoto({ student, uploading, onUpload }: StudentPhotoProps) {
+  const inputId = photoInputId(student)
 
   return (
-    <div className="relative shrink-0">
+    <div className="shrink-0">
       <label
         htmlFor={inputId}
         className="block h-24 w-24 cursor-pointer overflow-hidden rounded-full border bg-muted"
@@ -130,25 +130,14 @@ function StudentPhoto({ student, onChanged }: { student: Student; onChanged: () 
         id={inputId}
         type="file"
         accept="image/png,image/jpeg,image/gif,image/webp"
-        capture="environment"
         className="hidden"
         disabled={uploading}
         onChange={(e) => {
           const file = e.target.files?.[0]
-          if (file) handleUpload(file)
+          if (file) onUpload(file)
           e.target.value = ""
         }}
       />
-      {student.photo_path && (
-        <button
-          type="button"
-          onClick={handleRemove}
-          aria-label="Remove photo"
-          className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border bg-background text-sm text-muted-foreground shadow hover:text-destructive"
-        >
-          ×
-        </button>
-      )}
     </div>
   )
 }
@@ -156,10 +145,22 @@ function StudentPhoto({ student, onChanged }: { student: Student; onChanged: () 
 function StudentCard({ family_id, student, onChanged }: { family_id: string; student: Student; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
 
-  async function toggleActive() {
-    await api.students.update(student.id, { active: !student.active })
-    onChanged()
+  const [uploading, setUploading] = useState(false)
+
+  const change = (action: () => Promise<unknown>) =>
+    attempt(async () => {
+      await action()
+      onChanged()
+    })
+
+  async function uploadPhoto(file: File) {
+    setUploading(true)
+    await change(async () => api.students.uploadPhoto(student.id, await compressImage(file, 800, 0.85)))
+    setUploading(false)
   }
+
+  const toggleActive = () =>
+    change(() => api.students.update(student.id, { active: !student.active }))
 
   async function handleDelete() {
     if (
@@ -169,15 +170,14 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
     ) {
       return
     }
-    await api.students.delete(student.id)
-    onChanged()
+    await change(() => api.students.delete(student.id))
   }
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <StudentPhoto student={student} onChanged={onChanged} />
+          <StudentPhoto student={student} uploading={uploading} onUpload={uploadPhoto} />
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -198,6 +198,18 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
           label={`Actions for ${student.name}`}
           actions={[
             { label: "Edit", onSelect: () => setEditing(true) },
+            {
+              label: student.photo_path ? "Change photo" : "Add photo",
+              onSelect: () => document.getElementById(photoInputId(student))?.click(),
+            },
+            ...(student.photo_path
+              ? [
+                  {
+                    label: "Remove photo",
+                    onSelect: () => change(() => api.students.deletePhoto(student.id)),
+                  },
+                ]
+              : []),
             { label: student.active ? "Deactivate" : "Reactivate", onSelect: toggleActive },
             { label: "Delete", onSelect: handleDelete, destructive: true },
           ]}
@@ -233,13 +245,12 @@ function SubjectsCard({ familyId }: { familyId: string }) {
   async function handleAdd() {
     if (!newSubjectName) return
     setSaving(true)
-    try {
+    await attempt(async () => {
       await api.subjects.create({ family_id: familyId, name: newSubjectName })
       setNewSubjectName("")
       reload()
-    } finally {
-      setSaving(false)
-    }
+    })
+    setSaving(false)
   }
 
   async function handleDelete(id: string) {

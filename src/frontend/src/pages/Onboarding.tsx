@@ -95,6 +95,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   async function handleSetupSubmit() {
     if (!yearStart || !yearEnd) return
     if (!familyId && !familyName) return
+    if (yearEnd <= yearStart) return
     setSaving(true)
     setError(null)
     try {
@@ -139,12 +140,16 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setSaving(true)
     setError(null)
     try {
-      const student = await api.students.create({
+      const details = {
         family_id: familyId,
         name: studentName,
         grade_level: gradeLevel || undefined,
         date_of_birth: dateOfBirth || undefined,
-      })
+      }
+      // Trying again after a failure changes the student already added.
+      const student = studentId
+        ? await api.students.update(studentId, details)
+        : await api.students.create(details)
       setStudentId(student.id)
       await api.schoolYears.create({
         student_id: student.id,
@@ -273,11 +278,20 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               </div>
             </div>
 
+            {yearStart && yearEnd && yearEnd <= yearStart && (
+              <p className="text-sm text-destructive">The school year has to end after it starts.</p>
+            )}
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             <Button
               onClick={handleSetupSubmit}
-              disabled={saving || !yearStart || !yearEnd || (!familyId && !familyName)}
+              disabled={
+                saving ||
+                !yearStart ||
+                !yearEnd ||
+                yearEnd <= yearStart ||
+                (!familyId && !familyName)
+              }
             >
               {saving ? "Saving…" : "Continue"}
             </Button>
@@ -584,6 +598,10 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 </p>
               )}
             </div>
+            <p className="text-sm text-muted-foreground">
+              Next, add curricula under Learning, and set up a weekly routine under Settings to
+              log a day with one tap.
+            </p>
             <Button onClick={onComplete} className="mt-2">
               Go to Today
             </Button>
