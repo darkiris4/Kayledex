@@ -52,7 +52,7 @@ function AppContent() {
   return (
     <AppShell>
       {/* Before the routes, so that a dialog open on arrival is in front of it. */}
-      <UndoNotices className="fixed inset-x-4 bottom-20 md:bottom-4" />
+      <UndoNotices className="fixed inset-x-4 bottom-24 nav:bottom-6" />
       <LoadError />
       <Routes>
         <Route path="/" element={<Today />} />

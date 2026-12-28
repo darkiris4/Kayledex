@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { ChevronsUpDown, GraduationCap, LogOut, Moon, Settings, Sun } from "lucide-react"
+import { ChevronDown, GraduationCap, LogOut, Moon, Settings, Sun } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { useStudents } from "@/context/StudentContext"
 import { useTheme } from "@/context/ThemeContext"
@@ -17,7 +17,7 @@ import {
 
 function Avatar({ student }: { student: Student }) {
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted text-sm font-medium">
+    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft font-round font-bold text-primary">
       {student.photo_path ? (
         <img
           src={`${api.students.photoUrl(student.id)}?v=${student.photo_path}`}
@@ -44,19 +44,30 @@ export function AccountMenu({ variant }: { variant: "header" | "sidebar" }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Account and student: ${activeStudent.name}`}
-        className={`flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 ${
-          variant === "sidebar" ? "w-full" : ""
-        }`}
+        className={
+          variant === "sidebar"
+            ? "flex min-h-13 w-full items-center gap-2.5 rounded-lg bg-muted px-2.5 py-2 text-left"
+            : "flex size-11 shrink-0 items-center justify-center rounded-full"
+        }
       >
         <Avatar student={activeStudent} />
-        <span className={`truncate ${variant === "sidebar" ? "flex-1 text-left" : "max-w-32"}`}>
-          {activeStudent.name}
-        </span>
-        {variant === "sidebar" && <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />}
+        {variant === "sidebar" && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{activeStudent.name}</span>
+              {activeStudent.grade_level && (
+                <span className="block truncate text-xs text-muted-foreground">
+                  {activeStudent.grade_level}
+                </span>
+              )}
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+          </>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={variant === "header" ? "end" : "start"}
-        side={variant === "header" ? "bottom" : "top"}
+        side="bottom"
         className="w-60"
       >
         <DropdownMenuLabel>Student</DropdownMenuLabel>

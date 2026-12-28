@@ -7,7 +7,7 @@ export function LoadErrorMessage({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive p-3 text-sm"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-destructive/10 px-4 py-3 text-destructive"
     >
       <span>Could not load from the server. What is shown may be incomplete.</span>
       <Button size="sm" variant="outline" onClick={onRetry}>
