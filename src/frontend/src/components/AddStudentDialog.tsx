@@ -73,7 +73,7 @@ export function AddStudentDialog({ familyId, student, onSaved, trigger, open: co
       )}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{student ? "Edit Student" : "Add Student"}</DialogTitle>
+          <DialogTitle>{student ? "Edit student" : "Add student"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

@@ -1,3 +1,5 @@
+import { Chips } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
 import { useEffect, useState } from "react"
 import { api, type Enrollment, type Subject, type SubjectNote } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
@@ -15,7 +17,6 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface NoteDialogProps {
   studentId: string
@@ -102,30 +103,22 @@ export function NoteDialog({
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>{note ? "Edit Note" : "Add a Note"}</DialogTitle>
+          <DialogTitle>{note ? "Edit note" : "Add a note"}</DialogTitle>
         </DialogHeader>
         <div className="flex min-w-0 flex-col gap-4">
           {(note || !fixedSubjectId) && (
             <div className="flex flex-col gap-2">
               <Label>Subject</Label>
-              <Select
+              <Chips
+                label="Subject"
                 value={subjectId}
-                onValueChange={(value) => {
+                onChange={(value) => {
+                  if (value === subjectId) return
                   setSubjectId(value)
                   setEnrollmentId("")
                 }}
-              >
-                <SelectTrigger aria-label="Subject" className="w-full">
-                  <SelectValue placeholder="Select a subject" />
-                </SelectTrigger>
-                <SelectContent>
-                  {subjects.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={subjects.map((s) => ({ value: s.id, label: s.name, color: subjectColor(s) }))}
+              />
             </div>
           )}
           <div className="flex flex-col gap-2">

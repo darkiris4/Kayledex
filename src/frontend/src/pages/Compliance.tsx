@@ -134,7 +134,7 @@ export function Compliance() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Choose Your State's Requirements</CardTitle>
+          <CardTitle>Choose your state's requirements</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
           <Select value={selectedProfileId} onValueChange={setSelectedProfileId}>

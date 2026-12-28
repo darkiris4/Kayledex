@@ -1,3 +1,5 @@
+import { Chips } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
 import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import {
@@ -158,34 +160,29 @@ export function AssignmentDialog({
       )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{assignment ? "Edit Assignment" : "Add Assignment"}</DialogTitle>
+          <DialogTitle>{assignment ? "Edit assignment" : "Add assignment"}</DialogTitle>
         </DialogHeader>
         <div className="flex min-w-0 flex-col gap-4">
           {!template && (
             <div className="flex flex-col gap-2">
               <Label>Curriculum</Label>
-              <Select
+              <Chips
+                label="Curriculum"
                 value={enrollmentId}
-                onValueChange={(value) => {
+                onChange={(value) => {
+                  if (value === enrollmentId) return
                   setEnrollmentId(value)
                   setLessonNumber(NO_LESSON)
                 }}
-                disabled={choices.length === 0}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select a curriculum" />
-                </SelectTrigger>
-                <SelectContent>
-                  {choices.map((e) => (
-                    <SelectItem key={e.id} value={e.id}>
-                      {[subjectName(e.subject_id), e.name].filter(Boolean).join(": ")}
-                      {e.status !== "active"
-                        ? ` (${ENROLLMENT_STATUS_LABELS[e.status].toLowerCase()})`
-                        : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={choices.map((e) => ({
+                  value: e.id,
+                  label:
+                    e.status === "active"
+                      ? e.name
+                      : `${e.name} (${ENROLLMENT_STATUS_LABELS[e.status].toLowerCase()})`,
+                  color: subjectColor(subjects.find((s) => s.id === e.subject_id) ?? { name: e.name }),
+                }))}
+              />
               {choices.length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   Add a curriculum on the Learning page before adding an assignment.
@@ -219,40 +216,29 @@ export function AssignmentDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label>Status</Label>
-              <Select
-                value={done ? "done" : "todo"}
-                onValueChange={(v) => {
-                  setStatus(v as AssignmentStatus)
-                  if (v === "todo") setPointsEarned("")
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todo">To do</SelectItem>
-                  <SelectItem value="done">Done</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label>Type</Label>
-              <Select value={type} onValueChange={(v) => setType(v as AssessmentType)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ASSIGNMENT_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t[0].toUpperCase() + t.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex flex-col gap-2">
+            <Label>Type</Label>
+            <Chips
+              label="Type"
+              value={type}
+              onChange={(v) => setType(v)}
+              options={ASSIGNMENT_TYPES.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }))}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label>Status</Label>
+            <Chips
+              label="Status"
+              value={done ? "done" : "todo"}
+              onChange={(v) => {
+                setStatus(v as AssignmentStatus)
+                if (v === "todo") setPointsEarned("")
+              }}
+              options={[
+                { value: "todo", label: "To do" },
+                { value: "done", label: "Done" },
+              ]}
+            />
           </div>
           {done && (
             <div className="flex flex-col gap-2">

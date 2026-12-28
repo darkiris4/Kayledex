@@ -63,7 +63,7 @@ export function CategoryDialog({
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>{category ? "Edit Category" : "New Category"}</DialogTitle>
+          <DialogTitle>{category ? "Edit category" : "New category"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

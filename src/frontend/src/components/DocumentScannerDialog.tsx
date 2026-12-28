@@ -273,7 +273,7 @@ export function DocumentScannerDialog({ open, onOpenChange, onScanned }: Documen
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Scan Document</DialogTitle>
+          <DialogTitle>Scan document</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-3">

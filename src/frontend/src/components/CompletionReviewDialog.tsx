@@ -123,7 +123,7 @@ export function CompletionReviewDialog({
         {review && evidence && (
           <div className="flex min-w-0 flex-col gap-5">
             <section aria-label="Is it complete?" className="flex flex-col gap-2">
-              <h3 className="font-medium">Is it complete?</h3>
+              <h3 className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">Is it complete?</h3>
               <ul className="text-muted-foreground">
                 {enrollment.tracking === "lessons" && (
                   <li>
@@ -199,7 +199,7 @@ export function CompletionReviewDialog({
             </section>
 
             <section aria-label="Does it fulfil a course?" className="flex flex-col gap-2">
-              <h3 className="font-medium">Does it fulfil a course?</h3>
+              <h3 className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">Does it fulfil a course?</h3>
               {review.course_record ? (
                 <p className="break-words">Recorded as {review.course_record.title}</p>
               ) : !completed ? (
@@ -234,7 +234,7 @@ export function CompletionReviewDialog({
             </section>
 
             <section aria-label="Add a note" className="flex flex-col gap-2">
-              <h3 className="font-medium">Add a note (optional)</h3>
+              <h3 className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">Add a note (optional)</h3>
               {review.notes.map((saved) => (
                 <p key={saved.id} className="break-words text-muted-foreground">
                   {saved.date}: {saved.text}
@@ -264,7 +264,7 @@ export function CompletionReviewDialog({
 
             {completed && (
               <section aria-label="What comes next?" className="flex flex-col gap-2">
-                <h3 className="font-medium">What comes next?</h3>
+                <h3 className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">What comes next?</h3>
                 {next.length > 0 && (
                   <ul className="flex flex-col divide-y">
                     {next.map((entry, index) => (

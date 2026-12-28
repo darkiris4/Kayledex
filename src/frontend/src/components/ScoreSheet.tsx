@@ -66,7 +66,7 @@ export function ScoreSheet({ assignments, onSaved, onClose }: ScoreSheetProps) {
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>Enter Scores</DialogTitle>
+          <DialogTitle>Enter scores</DialogTitle>
         </DialogHeader>
         <div className="flex min-w-0 flex-col gap-4">
           <ul className="flex flex-col divide-y">
