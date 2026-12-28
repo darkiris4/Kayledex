@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { keyboardCarry, mouseDrag, touchDragTo } from "./drag"
-import { expect, openCurriculum, openSection, pick, rowAction, test } from "./helpers"
+import { daysFromToday, expect, openCurriculum, openSection, pick, rowAction, test } from "./helpers"
 
 test.describe.configure({ mode: "serial" })
 
@@ -120,4 +120,43 @@ test("an assignment is moved back from its menu", async ({ page }) => {
   await expect(assignments(page).getByText("No assignments yet.")).toBeVisible()
   await open(page, FIRST)
   await expect(assignments(page).getByText(ASSIGNMENT)).toBeVisible()
+})
+
+test("the time logged on a curriculum is listed, the latest first", async ({ page }) => {
+  await open(page, SECOND)
+  await pick(page, "Sections", "Time")
+  const time = page.getByRole("region", { name: "Time" })
+  await expect(time.getByText("No time logged yet.")).toBeVisible()
+
+  await time.getByRole("button", { name: "Log time" }).click()
+  const dialog = page.getByRole("dialog", { name: "Log time" })
+  await dialog.getByLabel("Activity").fill("Shelf reading")
+  await dialog.getByLabel("Minutes").fill("45")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog).toBeHidden()
+  const entries = time.getByRole("listitem")
+  await expect(entries).toHaveText([/^Shelf reading.*45 min$/])
+
+  const students = await (await page.request.get("/api/students")).json()
+  const enrollments = await (
+    await page.request.get(`/api/enrollments?student_id=${students[0].id}`)
+  ).json()
+  const enrollment = enrollments.find((e: { name: string }) => e.name === SECOND)
+  await create(page, "/api/quick-log", {
+    student_id: students[0].id,
+    enrollment_id: enrollment.id,
+    date: daysFromToday(-1),
+    activity_description: "Shelf sorting",
+    duration_minutes: 90,
+  })
+
+  await page.reload()
+  await pick(page, "Sections", "Time")
+  await expect(entries).toHaveText([/^Shelf reading.*45 min$/, /^Shelf sorting.*90 min$/])
+
+  // Later files count what has been logged today and yesterday, so these are removed.
+  const logged = await page.request.get(`/api/enrollments/${enrollment.id}/activities`)
+  for (const { id } of await logged.json()) {
+    expect((await page.request.delete(`/api/instruction-records/${id}`)).status()).toBe(204)
+  }
 })

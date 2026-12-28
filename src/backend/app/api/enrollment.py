@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.school_day import get_or_create_school_day
+from app.core.attendance import ATTENDANCE_STATUSES
 from app.core.db import get_db
 from app.core.grading import active_scale, grade_of
 from app.curriculum.completion import (
@@ -41,11 +42,13 @@ from app.models import (
     InstructionRecord,
     LessonProgress,
     LessonStatus,
+    SchoolDay,
     Settings,
     Student,
 )
 from app.schemas.enrollment import (
     CompleteThroughRequest,
+    EnrollmentActivityRead,
     EnrollmentCreate,
     EnrollmentLessonCreate,
     EnrollmentLessonRead,
@@ -324,6 +327,31 @@ def delete_enrollment(enrollment_id: uuid.UUID, db: Session = Depends(get_db)):
         )
     db.delete(enrollment)
     db.commit()
+
+
+@router.get("/{enrollment_id}/activities", response_model=list[EnrollmentActivityRead])
+def list_activities(enrollment_id: uuid.UUID, db: Session = Depends(get_db)):
+    """The activities logged against the curriculum, the latest first. One on a day that
+    does not count toward attendance is listed and marked, as its time is left out of the
+    curriculum's total."""
+    enrollment = _get(enrollment_id, db)
+    rows = db.execute(
+        select(InstructionRecord, SchoolDay.date, SchoolDay.status)
+        .join(SchoolDay, InstructionRecord.school_day_id == SchoolDay.id)
+        .where(InstructionRecord.enrollment_id == enrollment.id)
+        .order_by(SchoolDay.date.desc(), InstructionRecord.created_at.desc(), InstructionRecord.id)
+    )
+    return [
+        EnrollmentActivityRead(
+            id=record.id,
+            date=day,
+            lesson_number=record.lesson_number,
+            activity_description=record.activity_description,
+            duration_minutes=record.duration_minutes,
+            counted=status in ATTENDANCE_STATUSES,
+        )
+        for record, day, status in rows
+    ]
 
 
 @router.get("/{enrollment_id}/lessons", response_model=list[EnrollmentLessonRead])

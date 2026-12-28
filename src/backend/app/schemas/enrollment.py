@@ -30,6 +30,18 @@ class EnrollmentUpdate(BaseModel):
     target_date: date_type | None = None  # null removes it
 
 
+class EnrollmentActivityRead(BaseModel):
+    """An activity logged against the curriculum, with the date of its day."""
+
+    id: uuid.UUID
+    date: date_type
+    lesson_number: int | None
+    activity_description: str | None
+    duration_minutes: int | None
+    # Whether its time is part of the curriculum's total.
+    counted: bool
+
+
 class StatusEventRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
