@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { api, type Assessment, type Enrollment, type Subject } from "@/lib/api"
 import { Group, Pill } from "@/components/ui/page"
-import { formatDay } from "@/lib/dates"
+import { formatDate } from "@/lib/dates"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
@@ -71,7 +71,7 @@ export function AssignmentList({
             const scored = a.points_earned != null && a.points_possible != null
             const details = [
               a.type.charAt(0).toUpperCase() + a.type.slice(1),
-              showDate && (a.date ? formatDay(a.date, "short") : "To do"),
+              showDate && a.date && formatDate(a.date),
               scored
                 ? `${a.points_earned}/${a.points_possible} points`
                 : a.points_possible != null
@@ -100,7 +100,7 @@ export function AssignmentList({
                   <Checkbox
                     aria-label={`${a.name} done`}
                     checked={done}
-                    className="size-7 rounded-full data-checked:border-good data-checked:bg-good data-checked:text-white dark:data-checked:bg-good [&_svg]:size-4"
+                    className="size-7 rounded-full disabled:opacity-100 data-checked:border-good data-checked:bg-good data-checked:text-white dark:data-checked:bg-good [&_svg]:size-4"
                     // A scored assignment is done; its score is cleared by editing it.
                     disabled={a.points_earned != null}
                     onCheckedChange={() =>
@@ -134,7 +134,7 @@ export function AssignmentList({
                     ]}
                   />
                 </div>
-                <div className="pl-10">
+                <div className="-mt-2 pl-10">
                   <AttachmentManager associatedType="assessment" associatedId={a.id} />
                 </div>
               </li>

@@ -208,7 +208,7 @@ export function DayDetail({
                     ]}
                   />
                 </div>
-                <div className="pl-11">
+                <div className="-mt-1.5 pl-11">
                   <AttachmentManager associatedType="instruction_record" associatedId={record.id} />
                 </div>
               </li>

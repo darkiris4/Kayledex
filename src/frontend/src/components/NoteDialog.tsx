@@ -26,6 +26,10 @@ interface NoteDialogProps {
   note?: SubjectNote
   // The subject of a new note, where the place it is added from already says it.
   subjectId?: string
+  // The curriculum a new note starts with.
+  enrollmentId?: string
+  // A text link rather than a button, where it is offered under many lists.
+  quiet?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }
@@ -37,6 +41,8 @@ export function NoteDialog({
   onSaved,
   note,
   subjectId: fixedSubjectId,
+  enrollmentId: fixedEnrollmentId,
+  quiet = false,
   open: controlledOpen,
   onOpenChange,
 }: NoteDialogProps) {
@@ -51,7 +57,7 @@ export function NoteDialog({
   useEffect(() => {
     if (!open) return
     setSubjectId(note?.subject_id ?? fixedSubjectId ?? "")
-    setEnrollmentId(note?.enrollment_id ?? "")
+    setEnrollmentId(note ? (note.enrollment_id ?? "") : (fixedEnrollmentId ?? ""))
     setDate(note?.date ?? toDateString(new Date()))
     setText(note?.text ?? "")
     setError(null)
@@ -86,8 +92,8 @@ export function NoteDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!controlled && (
         <DialogTrigger asChild>
-          <Button size="sm" variant="ghost">
-            + Add a note
+          <Button variant={quiet ? "ghost" : "secondary"} className={quiet ? "text-primary" : undefined}>
+            Add a note
           </Button>
         </DialogTrigger>
       )}

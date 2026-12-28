@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import { api, type Lesson, type LessonStatus } from "@/lib/api"
 import { LESSON_STATUS_LABELS } from "@/lib/enrollments"
@@ -85,8 +86,9 @@ export function LessonDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!controlled && (
         <DialogTrigger asChild>
-          <Button size="sm" variant="ghost">
-            + Add Lesson
+          <Button variant="outline">
+            <Plus />
+            Add lesson
           </Button>
         </DialogTrigger>
       )}

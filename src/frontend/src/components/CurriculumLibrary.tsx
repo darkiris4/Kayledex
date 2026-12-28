@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { api, type Curriculum, type Subject } from "@/lib/api"
 import { TRACKING_LABELS } from "@/lib/enrollments"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Group, ROW, RowText, Section, SubjectTile } from "@/components/ui/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -174,70 +174,63 @@ export function CurriculumLibrary({ library, subjects, onChanged }: CurriculumLi
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Curriculum Library</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {library.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No curricula in the library yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {library.map((curriculum) => (
-              <li key={curriculum.id} className="flex items-center gap-2 text-sm">
-                <button
-                  type="button"
-                  onClick={() => setEditing(curriculum)}
-                  className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded-md px-1 text-left hover:bg-muted"
-                >
-                  <span>{curriculum.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {[
-                      subjects.find((s) => s.id === curriculum.subject_id)?.name,
-                      curriculum.publisher,
-                      curriculum.tracking === "lessons"
-                        ? `${curriculum.lessons_total} lessons`
-                        : TRACKING_LABELS[curriculum.tracking],
-                      curriculum.archived ? "Archived" : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </button>
-                <ActionMenu
-                  label={`Actions for library entry ${curriculum.name}`}
-                  actions={[
-                    { label: "Edit", onSelect: () => setEditing(curriculum) },
-                    ...(curriculum.tracking === "lessons"
-                      ? [
-                          {
-                            label: "Export CSV",
-                            onSelect: () =>
-                              window.location.assign(api.curricula.csvUrl(curriculum.id)),
-                          },
-                        ]
-                      : []),
-                    curriculum.archived
-                      ? { label: "Restore", onSelect: () => restore(curriculum) }
-                      : {
-                          label: curriculum.in_use ? "Archive" : "Delete",
-                          onSelect: () => remove(curriculum),
-                          destructive: true,
-                        },
-                  ]}
+    <Section foot="Editing never changes a student's copy unless the change is applied to it.">
+      <Group>
+        {library.length === 0 && (
+          <li className={`${ROW} text-muted-foreground`}>No curricula in the library yet.</li>
+        )}
+        {library.map((curriculum) => {
+          const subject = subjects.find((s) => s.id === curriculum.subject_id)
+          return (
+            <li key={curriculum.id} className="flex items-center gap-1 pr-2">
+              <button type="button" onClick={() => setEditing(curriculum)} className={`${ROW} min-w-0 flex-1`}>
+                <SubjectTile name={subject?.name ?? curriculum.name} color={subject?.color} />
+                <RowText
+                  title={curriculum.name}
+                  detail={[
+                    subject?.name,
+                    curriculum.publisher,
+                    curriculum.tracking === "lessons"
+                      ? `${curriculum.lessons_total} lessons`
+                      : TRACKING_LABELS[curriculum.tracking],
+                    curriculum.archived ? "Archived" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 />
-              </li>
-            ))}
-          </ul>
-        )}
-        {editing && (
-          <EditCurriculumDialog
-            curriculum={editing}
-            onSaved={onChanged}
-            onClose={() => setEditing(null)}
-          />
-        )}
-      </CardContent>
-    </Card>
+              </button>
+              <ActionMenu
+                label={`Actions for library entry ${curriculum.name}`}
+                actions={[
+                  { label: "Edit", onSelect: () => setEditing(curriculum) },
+                  ...(curriculum.tracking === "lessons"
+                    ? [
+                        {
+                          label: "Export CSV",
+                          onSelect: () => window.location.assign(api.curricula.csvUrl(curriculum.id)),
+                        },
+                      ]
+                    : []),
+                  curriculum.archived
+                    ? { label: "Restore", onSelect: () => restore(curriculum) }
+                    : {
+                        label: curriculum.in_use ? "Archive" : "Delete",
+                        onSelect: () => remove(curriculum),
+                        destructive: true,
+                      },
+                ]}
+              />
+            </li>
+          )
+        })}
+      </Group>
+      {editing && (
+        <EditCurriculumDialog
+          curriculum={editing}
+          onSaved={onChanged}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </Section>
   )
 }

@@ -1,28 +1,40 @@
 import { useCallback, useEffect, useState } from "react"
-import { Link, Navigate, useParams } from "react-router-dom"
-import { ChevronLeft } from "lucide-react"
+import { Navigate, useParams } from "react-router-dom"
+import { Plus } from "lucide-react"
+import { BackLink, Bar, GROUP, PageHeader, ROW, Screen, Section, Segmented, Stat } from "@/components/ui/page"
+import { NoteDialog } from "@/components/NoteDialog"
+import { NoteList } from "@/components/NoteList"
 import { useStudents } from "@/context/StudentContext"
-import { api, type Assessment, type Enrollment, type EnrollmentStatus, type Subject } from "@/lib/api"
+import {
+  api,
+  type Assessment,
+  type Curriculum as CurriculumEntry,
+  type Enrollment,
+  type EnrollmentStatus,
+  type Subject,
+  type SubjectNote,
+} from "@/lib/api"
+import { formatMinutes } from "@/lib/format"
+import { gradeName } from "@/lib/gradeLevels"
 import { toDateString } from "@/lib/dates"
 import {
   creditProgress,
   ENROLLMENT_STATUS_LABELS,
-  gradeText,
   nextLessonText,
   reviewAction,
+  rowProgress,
   timeLogged,
 } from "@/lib/enrollments"
 import { useCompletionReview } from "@/lib/useCompletionReview"
 import { projectionText, targetText } from "@/lib/pace"
 import { TargetDateDialog } from "@/components/TargetDateDialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { AssignmentList } from "@/components/AssignmentList"
 import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
-import { CurriculumProgress } from "@/components/CurriculumProgress"
 import { LessonCard } from "@/components/LessonCard"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
 import { CurriculumDropTargets } from "@/components/CurriculumDropTargets"
@@ -31,6 +43,8 @@ import { DragArea } from "@/lib/drag"
 import { ScoreSheet } from "@/components/ScoreSheet"
 import { useDeleted, useOnDeleted } from "@/lib/undo"
 import { SettledNumber } from "@/components/SettledNumber"
+
+const STAT = "text-[22px] leading-tight font-bold tracking-[-0.02em]"
 
 // One curriculum of the active student: progress, time, grade, assignments and lessons.
 export function Curriculum() {
@@ -44,6 +58,18 @@ export function Curriculum() {
   const [targeting, setTargeting] = useState(false)
   const [moving, setMoving] = useState<Assessment | null>(null)
   const [notice, setNotice] = useState<{ on: string; text: string } | null>(null)
+  const [section, setSection] = useState<"assignments" | "lessons" | "time">("assignments")
+  const [notes, setNotes] = useState<SubjectNote[]>([])
+  const [library, setLibrary] = useState<CurriculumEntry[]>([])
+
+  const reloadNotes = useCallback(() => {
+    if (activeStudent) api.subjectNotes.list(activeStudent.id).then(setNotes)
+  }, [activeStudent])
+
+  useEffect(() => {
+    reloadNotes()
+    if (activeStudent) api.curricula.list(activeStudent.family_id).then(setLibrary)
+  }, [activeStudent, reloadNotes])
 
   const reload = useCallback(() => {
     if (!activeStudent) return
@@ -77,7 +103,7 @@ export function Curriculum() {
   )
   const unscored = own.filter((a) => a.points_earned == null)
   const subjectName = subjects.find((s) => s.id === enrollment.subject_id)?.name
-  const grade = gradeText(enrollment)
+  const gradeLevel = library.find((c) => c.id === enrollment.curriculum_id)?.grade_level
   const nextLesson = nextLessonText(enrollment)
   const projection = projectionText(enrollment)
   const target = targetText(enrollment)
@@ -133,101 +159,33 @@ export function Curriculum() {
     run(() => api.enrollments.delete(target.id))
   }
 
+  const finish = reviewAction(enrollment, () => review(enrollment))[0]
+  const percent = rowProgress(enrollment).percent
+  const done = own.filter((a) => a.status === "done").length
+  const sections = [
+    { value: "assignments" as const, label: "Assignments" },
+    ...(enrollment.tracking === "lessons" ? [{ value: "lessons" as const, label: "Lessons" }] : []),
+    { value: "time" as const, label: "Time" },
+  ]
+  const shownSection = sections.some((s) => s.value === section) ? section : "assignments"
+  const ownNotes = notes.filter((n) => n.enrollment_id === enrollment.id && n.student_id === activeStudent.id)
+
   return (
-    <div className="flex flex-col gap-4">
-      <Link
-        to="/academics"
-        className="-mb-2 flex min-h-11 items-center gap-1 self-start pr-2 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        Learning
-      </Link>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 break-words">
-          <h2 className="text-xl font-semibold">{enrollment.name}</h2>
-          <p className="text-sm text-muted-foreground">
-            {[subjectName, enrollment.publisher].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Select
-            value={enrollment.status}
-            onValueChange={(status) => {
-              // Completing goes through the review, which marks nothing until confirmed.
-              if (status === "completed") review(enrollment)
-              else {
-                run(() =>
-                  api.enrollments.update(enrollment.id, { status: status as EnrollmentStatus }),
-                )
-              }
-            }}
-          >
-            <SelectTrigger aria-label={`Status of ${enrollment.name}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(ENROLLMENT_STATUS_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <ActionMenu
-            label={`Actions for ${enrollment.name}`}
-            actions={[
-              ...reviewAction(enrollment, () => review(enrollment)),
-              ...(canTarget
-                ? [{ label: "Target date…", onSelect: () => setTargeting(true) }]
-                : []),
-              { label: "Remove", onSelect: () => remove(enrollment), destructive: true },
-            ]}
-          />
-        </div>
-      </div>
-
-      <Card role="region" aria-label="Progress and time">
-        <CardContent className="flex flex-col gap-3">
-          <CurriculumProgress enrollment={enrollment} />
-          {nextLesson && <p>{nextLesson}</p>}
-          {(projection || target) && (
-            <div className="text-sm text-muted-foreground">
-              {projection && <p>{projection}</p>}
-              {target && <p>{target}</p>}
-            </div>
-          )}
-          {grade && enrollment.grade_percentage != null && (
-            <p className="font-medium">
-              <SettledNumber
-                value={enrollment.grade_percentage}
-                format={(value) => gradeText({ ...enrollment, grade_percentage: value }) ?? ""}
-              />
-            </p>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p>{timeLogged(enrollment)}</p>
-              {creditProgress(enrollment) && (
-                <p className="text-sm text-muted-foreground">{creditProgress(enrollment)}</p>
-              )}
-            </div>
-            <Button size="sm" variant="outline" onClick={() => setLogging(true)}>
-              Log time
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card role="region" aria-label="Assignments">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">Assignments</CardTitle>
-          <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-3">
-            {unscored.length > 0 && (
-              <Button size="sm" variant="outline" onClick={() => setScoring(true)}>
-                Enter scores
-              </Button>
-            )}
+    <Screen>
+      <BackLink to="/academics">Learning</BackLink>
+      <PageHeader
+        account={false}
+        title={enrollment.name}
+        sub={[
+          subjectName,
+          enrollment.publisher,
+          gradeLevel && `${gradeName(gradeLevel)} curriculum`,
+          gradeLevel && activeStudent.grade_level && `expected ${gradeName(activeStudent.grade_level)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          <>
             <AssignmentDialog
               studentId={activeStudent.id}
               subjects={subjects}
@@ -235,16 +193,124 @@ export function Curriculum() {
               defaultEnrollmentId={enrollment.id}
               onSaved={reload}
             />
-          </div>
-        </CardHeader>
+            {finish && (
+              <Button variant="secondary" onClick={finish.onSelect}>
+                {finish.label === "Finish early…" ? "Finish…" : finish.label}
+              </Button>
+            )}
+            <ActionMenu
+              label={`Actions for ${enrollment.name}`}
+              actions={[
+                ...(canTarget
+                  ? [{ label: "Target date…", onSelect: () => setTargeting(true) }]
+                  : []),
+                { label: "Remove", onSelect: () => remove(enrollment), destructive: true },
+              ]}
+            />
+          </>
+        }
+      />
+
+      <Card role="region" aria-label="Progress and time">
         <CardContent className="flex flex-col gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3">
+            <Stat label={enrollment.tracking === "goal" ? "Goal" : "Progress"}>
+              <p className={STAT}>
+                {enrollment.tracking === "lessons"
+                  ? `${enrollment.lessons_completed} of ${enrollment.lessons_total}`
+                  : enrollment.tracking === "goal" && enrollment.goal_hours
+                    ? `${Math.floor(enrollment.minutes_logged / 60)} of ${enrollment.goal_hours} h`
+                    : "No fixed end"}
+              </p>
+              {percent != null && (
+                <>
+                  <Bar value={percent} label={`Progress of ${enrollment.name}`} className="mt-2" />
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    <SettledNumber value={percent} />%
+                  </p>
+                </>
+              )}
+            </Stat>
+            <Stat label="Time logged">
+              <p className={STAT}>{formatMinutes(enrollment.minutes_logged)}</p>
+              {creditProgress(enrollment) && (
+                <p className="text-xs text-muted-foreground">{creditProgress(enrollment)}</p>
+              )}
+            </Stat>
+            <Stat label="Grade">
+              <p className={STAT}>
+                {enrollment.grade_percentage == null ? (
+                  "No scored work"
+                ) : (
+                  <>
+                    {enrollment.grade_letter && `${enrollment.grade_letter} · `}
+                    <SettledNumber value={enrollment.grade_percentage} />%
+                  </>
+                )}
+              </p>
+            </Stat>
+            <Stat label="Assignments">
+              <p className={STAT}>
+                {done} of {own.length} done
+              </p>
+            </Stat>
+          </div>
+          {(nextLesson || projection || target) && (
+            <div className="text-muted-foreground">
+              {nextLesson && <p className="text-foreground">{nextLesson}</p>}
+              {projection && <p>{projection}</p>}
+              {target && <p>{target}</p>}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">Status</span>
+            <Select
+              value={enrollment.status}
+              onValueChange={(status) => {
+                // Completing goes through the review, which marks nothing until confirmed.
+                if (status === "completed") review(enrollment)
+                else {
+                  run(() =>
+                    api.enrollments.update(enrollment.id, { status: status as EnrollmentStatus }),
+                  )
+                }
+              }}
+            >
+              <SelectTrigger aria-label={`Status of ${enrollment.name}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(ENROLLMENT_STATUS_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Segmented label="Sections" value={shownSection} options={sections} onChange={setSection} />
+
+      {shownSection === "assignments" && (
+        <Section
+          label="Assignments"
+          foot={
+            own.length > 0
+              ? "Tick an assignment to mark it done, or open it to enter its score. Work without a score, or not graded, never changes the grade."
+              : undefined
+          }
+        >
           {notice?.on === enrollment.id && (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="px-4 text-sm text-muted-foreground">
               {notice.text}
             </p>
           )}
           {own.length === 0 ? (
-            <p className="text-muted-foreground">No assignments yet.</p>
+            <Card>
+              <CardContent className="text-muted-foreground">No assignments yet.</CardContent>
+            </Card>
           ) : (
             <DragArea onDrop={drop}>
               <AssignmentList
@@ -260,10 +326,15 @@ export function Curriculum() {
               />
             </DragArea>
           )}
-        </CardContent>
-      </Card>
+          {unscored.length > 0 && (
+            <Button variant="outline" className="self-start" onClick={() => setScoring(true)}>
+              Enter scores
+            </Button>
+          )}
+        </Section>
+      )}
 
-      {enrollment.tracking === "lessons" && (
+      {shownSection === "lessons" && (
         <LessonCard
           key={enrollment.id}
           enrollment={enrollment}
@@ -272,6 +343,46 @@ export function Curriculum() {
           onAssignmentAdded={reload}
         />
       )}
+
+      {shownSection === "time" && (
+        <Section
+          label="Time"
+          foot="Each day's entries are on the calendar."
+        >
+          <div className={GROUP}>
+            <div className={`${ROW} justify-between`}>
+              <span className="font-semibold">Logged in all</span>
+              <span className="text-muted-foreground tabular-nums">{timeLogged(enrollment)}</span>
+            </div>
+          </div>
+          <Button className="self-start" onClick={() => setLogging(true)}>
+            <Plus />
+            Log time
+          </Button>
+        </Section>
+      )}
+
+      {ownNotes.length > 0 && (
+        <Section title="Notes" label="Notes">
+          <NoteList
+            notes={ownNotes}
+            subjects={subjects}
+            enrollments={current}
+            onChanged={reloadNotes}
+            withinSubject
+          />
+        </Section>
+      )}
+      <div>
+        <NoteDialog
+          studentId={activeStudent.id}
+          subjectId={enrollment.subject_id}
+          enrollmentId={enrollment.id}
+          subjects={subjects}
+          enrollments={current}
+          onSaved={reloadNotes}
+        />
+      </div>
 
       <LogActivityDialog
         date={toDateString(new Date())}
@@ -311,6 +422,6 @@ export function Curriculum() {
           onClose={() => close(reload)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

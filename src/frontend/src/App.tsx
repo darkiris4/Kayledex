@@ -16,6 +16,7 @@ import { Courses } from "@/pages/Courses"
 import { Graduation } from "@/pages/Graduation"
 import { Reading } from "@/pages/Reading"
 import { Search } from "@/pages/Search"
+import { Library } from "@/pages/Library"
 import { Students } from "@/pages/Students"
 import { Routine } from "@/pages/Routine"
 import { Settings } from "@/pages/Settings"
@@ -71,6 +72,7 @@ function AppContent() {
         <Route path="/settings" element={<SettingsHome />} />
         <Route path="/settings/students" element={<Students />} />
         <Route path="/settings/routine" element={<Routine />} />
+        <Route path="/settings/library" element={<Library />} />
         <Route path="/settings/:section" element={<Settings />} />
       </Routes>
     </AppShell>

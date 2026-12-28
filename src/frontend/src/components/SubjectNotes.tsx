@@ -29,9 +29,10 @@ export function SubjectNotes({
   const shown = notes.filter((note) => !deleted(`note:${note.id}`))
   const count = `${shown.length} ${shown.length === 1 ? "note" : "notes"}`
   return (
-    <div className="flex flex-col gap-2 border-t pt-2">
-      <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-3">
+    <div className="flex flex-col gap-2">
+      <div className="-mt-1 flex flex-wrap items-center gap-2">
         <NoteDialog
+          quiet
           studentId={studentId}
           subjectId={subjectId}
           subjects={subjects}
@@ -39,7 +40,7 @@ export function SubjectNotes({
           onSaved={onChanged}
         />
         {shown.length > 0 && (
-          <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Button variant="ghost" className="text-primary" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? "Hide notes" : `Show ${count}`}
           </Button>
         )}

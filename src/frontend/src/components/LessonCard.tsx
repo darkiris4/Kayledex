@@ -6,9 +6,15 @@ import {
   type Lesson,
   type Subject,
 } from "@/lib/api"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import { Group, Section } from "@/components/ui/page"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
 import { BulkLessonsDialog } from "@/components/BulkLessonsDialog"
 import { LessonDialog } from "@/components/LessonDialog"
@@ -16,7 +22,7 @@ import { LessonRow } from "@/components/LessonRow"
 import { DragArea } from "@/lib/drag"
 import { deleteNow, deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
-// Longer lesson lists start closed.
+// Longer lesson lists start at the lessons around the next one.
 const OPEN_LIST_LIMIT = 12
 
 interface LessonCardProps {
@@ -40,7 +46,7 @@ export function LessonCard({
     template: AssignmentTemplate
   } | null>(null)
   const [bulk, setBulk] = useState<"complete" | "excuse" | null>(null)
-  // A short list is always open: it has no button to open it again.
+  // A short list is always open in full: it has no button to open it again.
   const listOpen = lessons.length <= OPEN_LIST_LIMIT || (showLessons ?? false)
 
   const reloadLessons = useCallback(() => {
@@ -74,6 +80,9 @@ export function LessonCard({
   }
 
   const shown = lessons.filter((l) => !deleted(lessonKey(l)))
+  // A long list that is closed shows the lessons around the next one.
+  const next = shown.findIndex((l) => l.number === enrollment.next_lesson)
+  const from = Math.max(0, (next < 0 ? shown.length : next) - 3)
   const [ordering, setOrdering] = useState(false)
 
   // Puts a lesson where another one is, shifting those between.
@@ -102,76 +111,79 @@ export function LessonCard({
   }
 
   return (
-    <Card role="region" aria-label="Lessons">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Lessons</CardTitle>
-        <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-3">
-          <LessonDialog enrollmentId={enrollment.id} onSaved={onChanged} />
-          {lessons.length > 0 && (
-            <ActionMenu
-              label="Actions for all lessons"
-              actions={[
-                { label: "Complete through…", onSelect: () => setBulk("complete") },
-                { label: "Excuse lessons…", onSelect: () => setBulk("excuse") },
-              ]}
-            />
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {lessons.length === 0 && <p className="text-muted-foreground">No lessons yet.</p>}
-        {lessons.length > OPEN_LIST_LIMIT && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="self-start"
-            onClick={() => setShowLessons(!listOpen)}
-          >
-            {listOpen ? "Hide lessons" : `Show ${lessons.length} lessons`}
-          </Button>
+    <Section title="Lessons" label="Lessons">
+      {lessons.length === 0 && (
+        <Card>
+          <CardContent className="text-muted-foreground">No lessons yet.</CardContent>
+        </Card>
+      )}
+      {lessons.length > 0 && (
+        <DragArea
+          onDrop={(sourceId, targetId) => {
+            if (targetId) moveLesson(Number(sourceId.split(":")[1]), Number(targetId.split(":")[1]))
+          }}
+        >
+          <Group>
+            {shown.map((lesson, index) => !listOpen && (index < from || index >= from + 8) ? null : (
+              <LessonRow
+                key={lesson.key ?? lesson.number}
+                lesson={lesson}
+                onToggle={() => toggleLesson(lesson)}
+                onOpen={() => setEditing(lesson)}
+                actions={[
+                  { label: "Edit", onSelect: () => setEditing(lesson) },
+                  ...(index > 0
+                    ? [
+                        {
+                          label: "Move up",
+                          onSelect: () => moveLesson(lesson.number, shown[index - 1].number),
+                        },
+                      ]
+                    : []),
+                  ...(index < shown.length - 1
+                    ? [
+                        {
+                          label: "Move down",
+                          onSelect: () => moveLesson(lesson.number, shown[index + 1].number),
+                        },
+                      ]
+                    : []),
+                  ...(lesson.assignment_templates ?? []).map((template) => ({
+                    label: `Add assignment: ${template.name}`,
+                    onSelect: () => setAssessing({ lessonNumber: lesson.number, template }),
+                  })),
+                  { label: "Delete", onSelect: () => deleteLesson(lesson), destructive: true },
+                ]}
+              />
+            ))}
+          </Group>
+        </DragArea>
+      )}
+      {lessons.length > OPEN_LIST_LIMIT && (
+        <Button
+          variant="outline"
+          className="self-start"
+          onClick={() => setShowLessons(!listOpen)}
+        >
+          {listOpen ? "Show fewer lessons" : `Show ${lessons.length} lessons`}
+        </Button>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <LessonDialog enrollmentId={enrollment.id} onSaved={onChanged} />
+        {lessons.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary" aria-label="Actions for all lessons">
+                Bulk actions
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={() => setBulk("complete")}>Complete through…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setBulk("excuse")}>Excuse lessons…</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
-        {listOpen && lessons.length > 0 && (
-          <DragArea
-            onDrop={(sourceId, targetId) => {
-              if (targetId) moveLesson(Number(sourceId.split(":")[1]), Number(targetId.split(":")[1]))
-            }}
-          >
-            <ul className="flex flex-col divide-y">
-              {shown.map((lesson, index) => (
-                <LessonRow
-                  key={lesson.key ?? lesson.number}
-                  lesson={lesson}
-                  onToggle={() => toggleLesson(lesson)}
-                  onOpen={() => setEditing(lesson)}
-                  actions={[
-                    { label: "Edit", onSelect: () => setEditing(lesson) },
-                    ...(index > 0
-                      ? [
-                          {
-                            label: "Move up",
-                            onSelect: () => moveLesson(lesson.number, shown[index - 1].number),
-                          },
-                        ]
-                      : []),
-                    ...(index < shown.length - 1
-                      ? [
-                          {
-                            label: "Move down",
-                            onSelect: () => moveLesson(lesson.number, shown[index + 1].number),
-                          },
-                        ]
-                      : []),
-                    ...(lesson.assignment_templates ?? []).map((template) => ({
-                      label: `Add assignment: ${template.name}`,
-                      onSelect: () => setAssessing({ lessonNumber: lesson.number, template }),
-                    })),
-                    { label: "Delete", onSelect: () => deleteLesson(lesson), destructive: true },
-                  ]}
-                />
-              ))}
-            </ul>
-          </DragArea>
-        )}
+      </div>
         {editing && (
           <LessonDialog
             enrollmentId={enrollment.id}
@@ -200,7 +212,6 @@ export function LessonCard({
             onClose={() => setBulk(null)}
           />
         )}
-      </CardContent>
-    </Card>
+    </Section>
   )
 }

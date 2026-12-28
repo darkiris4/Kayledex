@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom"
-import { ChevronDown, GraduationCap, LogOut, Moon, Settings, Sun } from "lucide-react"
+import { ChevronDown, GraduationCap, LogOut, Moon, Search, Settings, Sun } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { useStudents } from "@/context/StudentContext"
 import { useTheme } from "@/context/ThemeContext"
 import { api, type Student } from "@/lib/api"
+import { gradeName } from "@/lib/gradeLevels"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,7 +58,7 @@ export function AccountMenu({ variant }: { variant: "header" | "sidebar" }) {
               <span className="block truncate font-semibold">{activeStudent.name}</span>
               {activeStudent.grade_level && (
                 <span className="block truncate text-xs text-muted-foreground">
-                  {activeStudent.grade_level}
+                  {gradeName(activeStudent.grade_level)}
                 </span>
               )}
             </span>
@@ -80,6 +81,14 @@ export function AccountMenu({ variant }: { variant: "header" | "sidebar" }) {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        {variant === "header" && (
+          <DropdownMenuItem asChild>
+            <Link to="/search">
+              <Search />
+              Search
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link to="/settings/students">
             <GraduationCap />

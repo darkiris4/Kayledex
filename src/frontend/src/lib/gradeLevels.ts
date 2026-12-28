@@ -15,3 +15,8 @@ export const GRADE_LEVELS = [
   "12th",
   "Ungraded",
 ]
+
+// "1st" reads as "1st grade"; Kindergarten and the like stand on their own.
+export function gradeName(level: string): string {
+  return /^\d/.test(level) ? `${level} grade` : level
+}

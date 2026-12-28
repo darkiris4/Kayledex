@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import { api, type Curriculum, type Enrollment, type Subject, type TrackingMethod } from "@/lib/api"
 import { GRADE_LEVELS } from "@/lib/gradeLevels"
@@ -127,7 +128,10 @@ export function AddCurriculumDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!follows && (
         <DialogTrigger asChild>
-          <Button size="sm">+ Add Curriculum</Button>
+          <Button>
+            <Plus />
+            Curriculum
+          </Button>
         </DialogTrigger>
       )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">

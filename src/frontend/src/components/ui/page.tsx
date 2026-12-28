@@ -1,13 +1,12 @@
 import { type ComponentProps, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { AccountMenu } from "@/components/AccountMenu"
 import { subjectColor } from "@/lib/subjects"
 import { cn } from "@/lib/utils"
 
 // The large title of a screen, with a line under it and its actions. On narrow screens,
-// which have no sidebar, a screen of the main places also offers the search and the
-// account menu.
+// which have no sidebar, a screen of the main places also offers the account menu.
 export function PageHeader({
   title,
   sub,
@@ -30,14 +29,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-center justify-end gap-2">
         {actions}
         {account && (
-          <div className="flex items-center gap-1 nav:hidden">
-            <Link
-              to="/search"
-              aria-label="Search"
-              className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
-            >
-              <Search className="size-5" />
-            </Link>
+          <div className="nav:hidden">
             <AccountMenu variant="header" />
           </div>
         )}

@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import {
   api,
@@ -147,7 +148,12 @@ export function AssignmentDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!controlled && (
         <DialogTrigger asChild>
-          {trigger ?? <Button size="sm">+ Add Assignment</Button>}
+          {trigger ?? (
+            <Button variant="outline">
+              <Plus />
+              Assignment
+            </Button>
+          )}
         </DialogTrigger>
       )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
