@@ -144,6 +144,17 @@ export interface InstructionRecord {
   notes: string | null
 }
 
+// An activity logged against a curriculum, on the date of its day.
+export interface EnrollmentActivity {
+  id: string
+  date: string
+  lesson_number: number | null
+  activity_description: string | null
+  duration_minutes: number | null
+  // Whether its time is part of the curriculum's total.
+  counted: boolean
+}
+
 export interface RoutineItemFields {
   subject_id: string
   // Null follows the curriculum in the subject that was used most recently.
@@ -828,6 +839,7 @@ export const api = {
     update: (id: string, data: { status?: EnrollmentStatus; target_date?: string | null }) =>
       request<Enrollment>(`/enrollments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     delete: (id: string) => request<void>(`/enrollments/${id}`, { method: "DELETE" }),
+    activities: (id: string) => request<EnrollmentActivity[]>(`/enrollments/${id}/activities`),
     lessons: (id: string) => request<Lesson[]>(`/enrollments/${id}/lessons`),
     addLesson: (id: string, data: Partial<Lesson>) =>
       request<Lesson>(`/enrollments/${id}/lessons`, {

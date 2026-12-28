@@ -18,6 +18,7 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - Feature: a curriculum shows about when it would be finished at the recent pace, against an optional target date. Pace can be turned off.
 - Feature: an optional shared password for the whole app, set under Settings, off until set. A forgotten one is reset on the server with `python -m app.password`, and a read-only token lets a dashboard tile read the learning summary.
 - Feature: a family's backup ZIP or JSON export can be imported into another installation as a new family. Exports from 0.1 cannot be imported.
+- Feature: the Time tab of a curriculum's page lists each activity logged against it, with its date and minutes.
 - Feature: search across activities, day notes, assignments, lessons, subject notes, the reading log and curricula, with student and date filters.
 - Feature: a reading log for each student, under Records.
 - Feature: the app can be installed on a home screen when served over HTTPS. Records are not kept on the device, and nothing is logged offline.
@@ -35,6 +36,7 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - API: day counts can be fractions where a partial day counts as half, and `week_days` in `GET /api/dashboard/learning` counts attendance days only.
 - API: `/api/archived-reports`, `/api/reporting-periods`, `/api/graduation-plan`, `/api/reports/transcript`, `/api/reports/progress` and finalising under `/api/course-records` are added, enrollments carry their credit, target date and projected date, and the exports carry the new records.
 - API: `/api/auth`, `/api/import`, `/api/search` and `/api/reading-log` are added, and the exports carry `format_version`, `compliance_profiles` and `reading_log_entries`. While sign-in is on, other routes answer `401` without a session.
+- API: `GET /api/enrollments/{id}/activities` is added.
 - API: `PUT /api/school-days/range` and `PUT /api/enrollments/{id}/lessons/order` are added, `PATCH /api/instruction-records/{id}` accepts `date`, lessons carry a `key`, and deleting a lesson accepts `key`.
 - Deploy: `IMPORT_MAX_MB` in `.env` limits the size of an import, 512 by default, and is passed through by the updated `docker-compose.yml`.
 - Deploy: forward-only database migrations run when the app starts, so take a backup with `scripts/backup.sh` before upgrading. An attachment whose activity, assignment or note no longer exists is dropped from the database and named in the app log; its file is kept.

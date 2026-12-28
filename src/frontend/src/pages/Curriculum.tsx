@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from "react"
 import { Navigate, useParams, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
-import { BackLink, Bar, GROUP, PageHeader, ROW, Screen, Section, Segmented, Stat } from "@/components/ui/page"
+import {
+  BackLink,
+  Bar,
+  Group,
+  PageHeader,
+  ROW,
+  RowText,
+  Screen,
+  Section,
+  Segmented,
+  Stat,
+} from "@/components/ui/page"
 import { NoteDialog } from "@/components/NoteDialog"
 import { NoteList } from "@/components/NoteList"
 import { useStudents } from "@/context/StudentContext"
@@ -10,20 +21,20 @@ import {
   type Assessment,
   type Curriculum as CurriculumEntry,
   type Enrollment,
+  type EnrollmentActivity,
   type EnrollmentStatus,
   type Subject,
   type SubjectNote,
 } from "@/lib/api"
 import { formatMinutes } from "@/lib/format"
 import { gradeName } from "@/lib/gradeLevels"
-import { toDateString } from "@/lib/dates"
+import { formatDate, toDateString } from "@/lib/dates"
 import {
   creditProgress,
   ENROLLMENT_STATUS_LABELS,
   nextLessonText,
   reviewAction,
   rowProgress,
-  timeLogged,
 } from "@/lib/enrollments"
 import { useCompletionReview } from "@/lib/useCompletionReview"
 import { projectionText, targetText } from "@/lib/pace"
@@ -65,6 +76,7 @@ export function Curriculum() {
   )
   const [notes, setNotes] = useState<SubjectNote[]>([])
   const [library, setLibrary] = useState<CurriculumEntry[]>([])
+  const [logged, setLogged] = useState<{ on: string; entries: EnrollmentActivity[] } | null>(null)
 
   const reloadNotes = useCallback(() => {
     if (activeStudent) api.subjectNotes.list(activeStudent.id).then(setNotes)
@@ -98,6 +110,14 @@ export function Curriculum() {
   const enrollment = current?.find((e) => e.id === enrollmentId)
   const { reviewing, review, close } = useCompletionReview(enrollment ? [enrollment] : [])
 
+  // Read again whenever the curriculum is, as after logging time.
+  useEffect(() => {
+    if (!enrollment) return
+    api.enrollments
+      .activities(enrollment.id)
+      .then((entries) => setLogged({ on: enrollment.id, entries }))
+  }, [enrollment])
+
   if (!activeStudent || !current) return null
   // Removed, or another student's.
   if (!enrollment) return <Navigate to="/academics" replace />
@@ -106,6 +126,10 @@ export function Curriculum() {
     (a) => a.enrollment_id === enrollment.id && !deleted(`assignment:${a.id}`),
   )
   const unscored = own.filter((a) => a.points_earned == null)
+  const activities =
+    logged?.on === enrollment.id
+      ? logged.entries.filter((a) => !deleted(`activity:${a.id}`))
+      : null
   const subjectName = subjects.find((s) => s.id === enrollment.subject_id)?.name
   const gradeLevel = library.find((c) => c.id === enrollment.curriculum_id)?.grade_level
   const nextLesson = nextLessonText(enrollment)
@@ -355,16 +379,36 @@ export function Curriculum() {
       )}
 
       {shownSection === "time" && (
-        <Section
-          label="Time"
-          foot="Each day's entries are on the calendar."
-        >
-          <div className={GROUP}>
-            <div className={`${ROW} justify-between`}>
-              <span className="font-semibold">Logged in all</span>
-              <span className="text-muted-foreground tabular-nums">{timeLogged(enrollment)}</span>
-            </div>
-          </div>
+        <Section label="Time">
+          {activities?.length === 0 && (
+            <Card>
+              <CardContent className="text-muted-foreground">No time logged yet.</CardContent>
+            </Card>
+          )}
+          {activities && activities.length > 0 && (
+            <Group>
+              {activities.map((activity) => (
+                <li key={activity.id} className={ROW}>
+                  <RowText
+                    title={
+                      activity.activity_description ??
+                      (activity.lesson_number != null
+                        ? `Lesson ${activity.lesson_number}`
+                        : subjectName)
+                    }
+                    detail={[formatDate(activity.date), !activity.counted && "Not counted"]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                  {activity.duration_minutes != null && (
+                    <span className="shrink-0 text-[15px] text-muted-foreground tabular-nums">
+                      {activity.duration_minutes} min
+                    </span>
+                  )}
+                </li>
+              ))}
+            </Group>
+          )}
           <Button className="self-start" onClick={() => setLogging(true)}>
             <Plus />
             Log time
