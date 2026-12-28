@@ -282,6 +282,8 @@ export interface Enrollment {
   completed_date: string | null
   lessons_total: number
   lessons_completed: number
+  lessons_excused: number
+  lessons_skipped: number
   completion_percentage: number
   next_lesson: number | null
   minutes_logged: number

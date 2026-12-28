@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { api, type ReportingPeriod } from "@/lib/api"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ACTION_ACCENT, ACTION_PLAIN, Group, ROW, Section } from "@/components/ui/page"
 import {
   Select,
   SelectContent,
@@ -44,38 +43,45 @@ export function PeriodReportCard({
   }
 
   return (
-    <Card role="region" aria-label="Progress report for a period">
-      <CardHeader>
-        <CardTitle className="text-base">Progress report for a period</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <Select value={period.id} onValueChange={setChosen}>
-          <SelectTrigger aria-label="Reporting period" className="min-w-[160px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {periods.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-sm text-muted-foreground">
-          Covers {period.start_date} to {period.end_date}.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline">
-            <a href={url("pdf")}>Download PDF</a>
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <a href={url("csv")}>Download CSV</a>
-          </Button>
-          <Button size="sm" variant="outline" disabled={archiving} onClick={archive}>
-            Archive PDF
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <Section
+      title="Progress report for a period"
+      label="Progress report for a period"
+      foot={`Covers ${period.start_date} to ${period.end_date}.`}
+    >
+      <Group>
+        <li className={`${ROW} justify-between`}>
+          <span className="font-semibold">Period</span>
+          <Select value={period.id} onValueChange={setChosen}>
+            <SelectTrigger aria-label="Reporting period">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {periods.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </li>
+        <li className={`${ROW} justify-end gap-1.5`}>
+          <a className={ACTION_ACCENT} aria-label="Download PDF" href={url("pdf")}>
+            PDF
+          </a>
+          <a className={ACTION_PLAIN} aria-label="Download CSV" href={url("csv")}>
+            CSV
+          </a>
+          <button
+            type="button"
+            className={ACTION_PLAIN}
+            aria-label="Archive PDF"
+            disabled={archiving}
+            onClick={archive}
+          >
+            Archive
+          </button>
+        </li>
+      </Group>
+    </Section>
   )
 }

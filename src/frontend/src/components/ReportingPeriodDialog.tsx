@@ -69,7 +69,7 @@ export function ReportingPeriodDialog({
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>{period ? "Edit Reporting Period" : "New Reporting Period"}</DialogTitle>
+          <DialogTitle>{period ? "Edit reporting period" : "New reporting period"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

@@ -24,18 +24,18 @@ export function LessonRow({ lesson, onToggle, onOpen, actions }: LessonRowProps)
   const { ref: dropRef, isOver } = useDropTarget(`place:${lesson.number}`, label.toLowerCase())
   const done = lesson.status === "completed" || lesson.status === "mastered"
   return (
-    <li ref={dropRef} className={isOver ? "rounded-md bg-muted" : ""}>
+    <li ref={dropRef} className={isOver ? "bg-soft" : ""}>
       <div
         ref={dragRef}
-        className={`flex items-center gap-2 pointer-coarse:gap-3 text-sm ${
-          isDragging ? "rounded-md bg-card shadow-md" : ""
+        className={`flex min-h-14 items-center gap-2 py-1 pr-2 pl-2 ${
+          isDragging ? "rounded-lg bg-card shadow-md" : ""
         }`}
       >
         <button
           ref={handleRef}
           type="button"
           aria-label={`Drag ${lesson.name}`}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted pointer-coarse:size-11"
+          className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground/70 hover:bg-muted"
         >
           <GripVertical className="size-4" />
         </button>
@@ -43,21 +43,16 @@ export function LessonRow({ lesson, onToggle, onOpen, actions }: LessonRowProps)
           aria-label={`${label} completed`}
           checked={done}
           onCheckedChange={onToggle}
+          className="size-7 rounded-full data-checked:border-good data-checked:bg-good data-checked:text-white dark:data-checked:bg-good [&_svg]:size-4"
         />
-        <button
-          type="button"
-          onClick={onOpen}
-          className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded-md px-1 text-left hover:bg-muted"
-        >
-          <span className={done ? "text-muted-foreground line-through" : ""}>
+        <button type="button" onClick={onOpen} className="min-h-11 min-w-0 flex-1 pl-1 text-left break-words">
+          <span className={`block font-semibold ${done ? "text-muted-foreground" : ""}`}>
             {lesson.number}. {lesson.name}
           </span>
-          {lesson.status !== "not_started" && (
-            <span className="text-xs text-muted-foreground">
-              ({LESSON_STATUS_LABELS[lesson.status].toLowerCase()}
-              {lesson.completed_date ? ` ${lesson.completed_date}` : ""})
-            </span>
-          )}
+          <span className="block text-[13px] text-muted-foreground">
+            {LESSON_STATUS_LABELS[lesson.status]}
+            {lesson.completed_date ? ` ${lesson.completed_date}` : ""}
+          </span>
         </button>
         <ActionMenu label={`Actions for ${lesson.name}`} actions={actions} />
       </div>

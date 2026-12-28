@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { api, type ImportSummary } from "@/lib/api"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -70,11 +70,7 @@ export function ImportCard({ onImported }: { onImported: (summary: ImportSummary
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Import</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Import">
         <div className="flex flex-col gap-2">
           <Label htmlFor="import-file">A family's export from Kayledex</Label>
           <Input
@@ -111,7 +107,7 @@ export function ImportCard({ onImported }: { onImported: (summary: ImportSummary
             <Summary summary={{ ...imported, name_in_use: false }} />
           </>
         )}
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }

@@ -80,7 +80,7 @@ export function AddSchoolYearDialog({ studentId, schoolYear, onAdded, trigger, o
       )}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{schoolYear ? "Edit School Year" : "Add School Year"}</DialogTitle>
+          <DialogTitle>{schoolYear ? "Edit school year" : "Add school year"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

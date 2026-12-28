@@ -1,3 +1,5 @@
+import { Chips } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
 import { useEffect, useState } from "react"
 import { useStudents } from "@/context/StudentContext"
 import { api, type Subject } from "@/lib/api"
@@ -6,9 +8,9 @@ import { CurriculumSelect } from "@/components/CurriculumSelect"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Checkbox } from "@/components/ui/checkbox"
 import { DurationInput } from "@/components/DurationInput"
-import { SCHOOL_WEEK, WEEKDAYS } from "@/lib/weekdays"
+import { SCHOOL_WEEK } from "@/lib/weekdays"
+import { WeekdayPicker } from "@/components/WeekdayPicker"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Dialog,
@@ -18,7 +20,6 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface CatchUpDialogProps {
   onLogged: () => void
@@ -108,7 +109,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="outline">
               Catch Up
             </Button>
           </DialogTrigger>
@@ -123,7 +124,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
       </Tooltip>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Catch Up on Past Activity</DialogTitle>
+          <DialogTitle>Catch up on past activity</DialogTitle>
         </DialogHeader>
 
         {result ? (
@@ -148,24 +149,16 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
 
             <div className="flex flex-col gap-2">
               <Label>Subject</Label>
-              <Select
+              <Chips
+                label="Subject"
                 value={subjectId}
-                onValueChange={(value) => {
+                onChange={(value) => {
+                  if (value === subjectId) return
                   setSubjectId(value)
                   setEnrollmentId("")
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a subject" />
-                </SelectTrigger>
-                <SelectContent>
-                  {subjects.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={subjects.map((s) => ({ value: s.id, label: s.name, color: subjectColor(s) }))}
+              />
             </div>
 
             <CurriculumSelect choices={choices} value={enrollmentId} onChange={setEnrollmentId} />
@@ -196,18 +189,8 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label>Days of the Week</Label>
-              <div className="flex flex-wrap gap-3 pointer-coarse:gap-x-5 pointer-coarse:gap-y-7">
-                {WEEKDAYS.map((day) => (
-                  <label key={day.value} className="flex items-center gap-1.5 text-sm">
-                    <Checkbox
-                      checked={weekdays.includes(day.value)}
-                      onCheckedChange={() => toggleWeekday(day.value)}
-                    />
-                    {day.label}
-                  </label>
-                ))}
-              </div>
+              <Label>Days of the week</Label>
+              <WeekdayPicker value={weekdays} onToggle={toggleWeekday} />
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}

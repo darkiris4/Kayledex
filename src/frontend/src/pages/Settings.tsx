@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
-import { useTheme, type Accent, type Background } from "@/context/ThemeContext"
+import { useTheme, type Background } from "@/context/ThemeContext"
 import {
   api,
   type ComplianceProfileSummary,
@@ -13,7 +13,7 @@ import {
   type TimeTrackingMode,
 } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -27,7 +27,8 @@ import { HoursPerCreditCard } from "@/components/HoursPerCreditCard"
 import { ImportCard } from "@/components/ImportCard"
 import { SignInCards } from "@/components/SignInCards"
 import { ReportingPeriodsCard } from "@/components/ReportingPeriodsCard"
-import { BackToSettings } from "@/pages/SettingsHome"
+import { AccentPicker } from "@/components/AccentPicker"
+import { BackLink, GROUP, PageHeader, ROW, Screen } from "@/components/ui/page"
 import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/settingsSections"
 import { HelpTooltip } from "@/components/HelpTooltip"
 import { SCHOOL_DAY_STATUSES, STATUS_LABELS, DEFAULT_STATUS_COLORS } from "@/lib/schoolDayStatus"
@@ -41,17 +42,6 @@ function FieldLabel({ children, help }: { children: React.ReactNode; help: strin
     </div>
   )
 }
-
-// Swatch shades are picked to track the actual light/dark oklch values in index.css
-// (dark accents there are much lighter, L≈0.75, to pair with near-black button text) —
-// so the picker preview always matches what the currently active mode will apply.
-const ACCENT_OPTIONS: { value: Accent; label: string; swatch: string }[] = [
-  { value: "default", label: "Kayledex", swatch: "bg-[#0080A2] dark:bg-[#25C0E6]" },
-  { value: "blue", label: "Blue", swatch: "bg-blue-600 dark:bg-blue-400" },
-  { value: "green", label: "Green", swatch: "bg-emerald-600 dark:bg-emerald-400" },
-  { value: "purple", label: "Purple", swatch: "bg-purple-600 dark:bg-purple-400" },
-  { value: "rose", label: "Rose", swatch: "bg-rose-600 dark:bg-rose-400" },
-]
 
 const BACKGROUND_OPTIONS: { value: Background; label: string; swatch: string }[] = [
   { value: "none", label: "None", swatch: "bg-background" },
@@ -96,7 +86,7 @@ export function Settings() {
 }
 
 function SettingsSection({ section, title }: { section: SettingsSectionId; title: string }) {
-  const { theme, toggleTheme, accent, setAccent, background, setBackground } = useTheme()
+  const { theme, toggleTheme, background, setBackground } = useTheme()
   const [editingScale, setEditingScale] = useState<GradeScale | null>(null)
   const { activeStudent, students, reload } = useStudents()
   const [family, setFamily] = useState<Family | null>(null)
@@ -286,66 +276,52 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
     : null
 
   return (
-    <div className="flex flex-col gap-4">
-      <BackToSettings />
-      <h2 className="text-xl font-semibold">{title}</h2>
+    <Screen>
+      <BackLink to="/settings">Settings</BackLink>
+      <PageHeader account={false} title={title} />
 
       {section === "appearance" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Appearance</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-              <Checkbox id="dark-mode" checked={theme === "dark"} onCheckedChange={toggleTheme} />
-              <Label htmlFor="dark-mode">Dark mode</Label>
-            </div>
-            <div className="flex flex-col gap-2">
+        <>
+          <ul className={GROUP}>
+            <li className={`${ROW} justify-between`}>
+              <span className="font-semibold">Dark mode</span>
+              <Checkbox
+                aria-label="Dark mode"
+                checked={theme === "dark"}
+                onCheckedChange={toggleTheme}
+              />
+            </li>
+            <li className={`${ROW} flex-wrap justify-between`}>
               <FieldLabel help="Changes the color of buttons, links, focus rings, and badges throughout the app. Purely cosmetic, stored on this device/browser only.">
                 Accent Color
               </FieldLabel>
-              <div className="flex gap-2 pointer-coarse:gap-3">
-                {ACCENT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    title={opt.label}
-                    onClick={() => setAccent(opt.value)}
-                    className={`h-8 w-8 rounded-full ${opt.swatch} ${
-                      accent === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
-                    }`}
-                  />
-                ))}
-              </div>
+              <AccentPicker />
+            </li>
+          </ul>
+          <Panel>
+            <FieldLabel help="A subtle background tint behind the app content. Cards stay opaque, so this never affects readability.">
+              Background
+            </FieldLabel>
+            <div className="flex flex-wrap gap-2 pointer-coarse:gap-3">
+              {BACKGROUND_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  title={opt.label}
+                  aria-pressed={background === opt.value}
+                  onClick={() => setBackground(opt.value)}
+                  className={`h-11 w-16 rounded-[11px] border ${opt.swatch} ${
+                    background === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
+                  }`}
+                />
+              ))}
             </div>
-            <div className="flex flex-col gap-2">
-              <FieldLabel help="A subtle background tint behind the app content. Cards stay opaque, so this never affects readability.">
-                Background
-              </FieldLabel>
-              <div className="flex flex-wrap gap-2 pointer-coarse:gap-3">
-                {BACKGROUND_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    title={opt.label}
-                    onClick={() => setBackground(opt.value)}
-                    className={`h-8 w-14 rounded-md border ${opt.swatch} ${
-                      background === opt.value ? "ring-2 ring-offset-2 ring-ring" : ""
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          </Panel>
+        </>
       )}
 
       {section === "family" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Family</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel>
             <div className="flex flex-col gap-2">
               <Label>Family Name</Label>
               <Input
@@ -370,16 +346,12 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
             <Button size="sm" className="self-start" onClick={saveFamily} disabled={savingFamily}>
               {savingFamily ? "Saving…" : "Save"}
             </Button>
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "school-year" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Attendance ({schoolYear?.name ?? "no active school year"})</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel title={<>Attendance ({schoolYear?.name ?? "no active school year"})</>}>
             {!schoolYear ? (
               <p className="text-sm text-muted-foreground">No school year covers today's date yet.</p>
             ) : (
@@ -391,7 +363,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                       setAttendanceForm((f) => ({ ...f, track_instructional_days: c === true }))
                     }
                   />
-                  <FieldLabel help="Counts this school year's days toward a school-day total, shown on the Today page and checked against your state's minimum (if any) on the State Requirements page.">
+                  <FieldLabel help="Counts this school year's days toward a school-day total, shown on the Today page and checked against your state's minimum (if any) on the Records page.">
                     Track school days
                   </FieldLabel>
                 </div>
@@ -439,16 +411,12 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                 </Button>
               </>
             )}
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "school-year" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Preferences</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel title="Preferences">
             <div className="flex flex-col gap-2">
               <FieldLabel help="How activities record time: exact duration in minutes, a start/end time range, or no time tracking at all.">
                 Time Tracking
@@ -515,8 +483,8 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
             <Button size="sm" className="self-start" onClick={savePreferences} disabled={savingPreferences}>
               {savingPreferences ? "Saving…" : "Save"}
             </Button>
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "school-year" && (
@@ -528,12 +496,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
       )}
 
       {section === "grading" && (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">Grading</CardTitle>
-            <AddGradeScaleDialog familyId={activeStudent.family_id} onAdded={load} />
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel action={<AddGradeScaleDialog familyId={activeStudent.family_id} onAdded={load} />}>
             {gradeScales.length === 0 ? (
               <p className="text-sm text-muted-foreground">No grade scales yet.</p>
             ) : (
@@ -602,8 +565,8 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                 )}
               </>
             )}
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "grading" && (
@@ -613,31 +576,23 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
       {section === "reporting-periods" && <ReportingPeriodsCard students={students} familyId={family.id} />}
 
       {section === "school-year" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">State Requirements</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Panel title="State Requirements">
             <p className="text-sm text-muted-foreground">
               {activeProfileName
-                ? `Active requirements for ${schoolYear?.name}: ${activeProfileName}`
+                ? `Active requirements for ${schoolYear?.name}: ${activeProfileName}.`
                 : "No state requirements set for the active school year yet."}{" "}
               Set per school year on the{" "}
               <Link to="/compliance" className="underline">
-                State Requirements
+                Records
               </Link>{" "}
               page.
             </p>
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "report-branding" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Report Branding</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel>
             <div className="flex items-center gap-2 pointer-coarse:min-h-11">
               <Checkbox
                 checked={settings.report_branding_enabled}
@@ -698,16 +653,12 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
             <Button size="sm" className="self-start" onClick={saveBranding} disabled={savingBranding}>
               {savingBranding ? "Saving…" : "Save"}
             </Button>
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "data" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Data</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel>
             <div className="flex flex-col gap-2">
               <FieldLabel help="The genuinely complete backup: every record (students, school years, subjects, the curriculum library, enrollments, lesson progress, course records, subject notes, school days, logged activities, assignments, grade scales, settings, state requirement mappings) plus the real files: every attachment (a photo of a worksheet, a scanned test), student photos and the report logo. Use this one to actually back up or move installations.">
                 Full Backup (ZIP)
@@ -756,18 +707,14 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
               just this family, run <code>scripts/backup.sh</code> on the server. See the README
               for restore steps.
             </p>
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "data" && <ImportCard onImported={reload} />}
 
       {section === "calendar-colors" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Calendar Colors</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <Panel>
             <p className="text-sm text-muted-foreground">
               Customize the color shown on the Calendar for each day status.
             </p>
@@ -781,7 +728,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                     onChange={(e) =>
                       setColorForm((f) => ({ ...f, [status]: e.target.value }))
                     }
-                    className="h-8 w-8 cursor-pointer rounded border"
+                    className="size-11 cursor-pointer rounded border"
                   />
                   <span className="text-sm">{STATUS_LABELS[status]}</span>
                 </label>
@@ -799,13 +746,13 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                 Reset to Defaults
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          
+        </Panel>
       )}
 
       {section === "sign-in" && <SignInCards />}
 
       {section === "delete-everything" && <DeleteEverythingCard />}
-    </div>
+    </Screen>
   )
 }

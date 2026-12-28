@@ -1,11 +1,13 @@
+import { Chips } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
 import { useEffect, useState } from "react"
 import { api, type RoutineItem, type Subject } from "@/lib/api"
 import { useCurriculumChoice } from "@/lib/useCurriculumChoice"
-import { SCHOOL_WEEK, WEEKDAYS } from "@/lib/weekdays"
+import { SCHOOL_WEEK } from "@/lib/weekdays"
+import { WeekdayPicker } from "@/components/WeekdayPicker"
 import { CurriculumSelect } from "@/components/CurriculumSelect"
 import { DurationInput } from "@/components/DurationInput"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -15,7 +17,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface RoutineItemDialogProps {
   studentId: string
@@ -81,29 +82,21 @@ export function RoutineItemDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{item ? "Edit Routine Item" : "Add to Routine"}</DialogTitle>
+          <DialogTitle>{item ? "Edit routine item" : "Add to routine"}</DialogTitle>
         </DialogHeader>
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="routine-subject">Subject</Label>
-            <Select
+            <Label>Subject</Label>
+            <Chips
+              label="Subject"
               value={subjectId}
-              onValueChange={(value) => {
+              onChange={(value) => {
+                if (value === subjectId) return
                 setSubjectId(value)
                 setEnrollmentId("")
               }}
-            >
-              <SelectTrigger id="routine-subject">
-                <SelectValue placeholder="Select a subject" />
-              </SelectTrigger>
-              <SelectContent>
-                {subjects.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              options={subjects.map((s) => ({ value: s.id, label: s.name, color: subjectColor(s) }))}
+            />
           </div>
 
           <CurriculumSelect
@@ -138,18 +131,10 @@ export function RoutineItemDialog({
           </div>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">Days of the week</legend>
-            <div className="flex flex-wrap gap-x-4">
-              {WEEKDAYS.map((day) => (
-                <label key={day.value} className="flex min-h-11 items-center gap-1.5 text-sm">
-                  <Checkbox
-                    checked={weekdays.includes(day.value)}
-                    onCheckedChange={() => toggleDay(day.value)}
-                  />
-                  {day.label}
-                </label>
-              ))}
-            </div>
+            <legend className="mb-2 text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+              Days of the week
+            </legend>
+            <WeekdayPicker value={weekdays} onToggle={toggleDay} />
           </fieldset>
 
           {error && <p className="text-sm text-destructive">{error}</p>}

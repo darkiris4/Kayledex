@@ -4,8 +4,8 @@ import { api, type DashboardSummary, type Enrollment } from "@/lib/api"
 import { useCompletionReview } from "@/lib/useCompletionReview"
 import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import { Plus } from "lucide-react"
+import { Group, PageHeader, ROW, RowText, Screen, Section, Stat, SubjectTile } from "@/components/ui/page"
 import { Button } from "@/components/ui/button"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
 import { EveryoneCard } from "@/components/EveryoneCard"
@@ -76,14 +76,10 @@ export function Today() {
 
   if (students.length === 0) {
     return (
-      <Card>
-        <CardHeader className="items-center text-center">
-          <img src="/logo.png" alt="" className="mb-2 h-16 w-16" />
-          <CardTitle>No students yet</CardTitle>
-        </CardHeader>
-        <CardContent className="text-center text-muted-foreground">
-          Add a family and a student to get started.
-        </CardContent>
+      <Card className="items-center text-center">
+        <img src="/logo.png" alt="" className="h-16 w-16" />
+        <CardTitle>No students yet</CardTitle>
+        <CardContent className="text-muted-foreground">Add a family and a student to get started.</CardContent>
       </Card>
     )
   }
@@ -92,129 +88,148 @@ export function Today() {
     return <p className="text-muted-foreground">Loading…</p>
   }
 
+  const everyone = (
+    <EveryoneCard
+      students={students}
+      activeId={summary.student.id}
+      reloadKey={summary}
+      onSelect={setActiveStudentId}
+    />
+  )
+
   if (!summary.active_school_year) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>No active school year</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col items-start gap-3 text-muted-foreground">
-          {summary.student.name} doesn't have a school year covering today's date yet.
-          {/* Past school years can still be filled in. */}
-          <CatchUpDialog onLogged={reloadAll} />
-        </CardContent>
-      </Card>
+      <Screen>
+        <PageHeader title="Today" sub={formatDay(summary.today.date)} />
+        <Card>
+          <CardHeader>
+            <CardTitle>No active school year</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-3 text-muted-foreground">
+            {summary.student.name} doesn't have a school year covering today's date yet.
+            {/* Past school years can still be filled in. */}
+            <CatchUpDialog onLogged={reloadAll} />
+          </CardContent>
+        </Card>
+        {everyone}
+      </Screen>
     )
   }
 
   const status = summary.today.status
   const dayOff = status === "sick" || status === "holiday" || status === "vacation"
+  const records = summary.today.records.filter((r) => !deleted(`activity:${r.id}`))
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-2xl font-semibold">{formatDay(summary.today.date)}</h2>
-          <p className="text-muted-foreground">
-            {summary.student.name}
-            {summary.student.grade_level ? ` · ${summary.student.grade_level}` : ""}
-            {` · ${summary.active_school_year.name} School Year`}
-          </p>
-          {dayOff && (
-            <p className="text-sm text-muted-foreground">
-              Marked {STATUS_LABELS[status].toLowerCase()} on the calendar.
+    <Screen>
+      <PageHeader
+        title="Today"
+        sub={formatDay(summary.today.date)}
+        actions={
+          <Button onClick={() => setLogDialogOpen(true)}>
+            <Plus />
+            Log time
+          </Button>
+        }
+      />
+
+      {dayOff && (
+        <Card className="gap-1.5">
+          <CardContent>
+            <p className="text-lg font-bold">{STATUS_LABELS[status]}: no school today</p>
+            <p className="text-muted-foreground">
+              The routine is hidden on days marked sick, holiday or vacation. Change the day in the
+              Calendar.
             </p>
+          </CardContent>
+        </Card>
+      )}
+
+      <RoutineCard
+        key={summary.student.id}
+        studentId={summary.student.id}
+        date={summary.today.date}
+        totalMinutes={summary.today.total_minutes}
+        enrollments={enrollments.filter((e) => e.student_id === summary.student.id)}
+        reloadKey={summary}
+        onLogged={reloadAll}
+        actions={<CatchUpDialog onLogged={reloadAll} />}
+      />
+
+      <Section
+        title="Logged today"
+        label="Logged today"
+        foot={
+          <>
+            <SettledNumber value={summary.today.total_minutes} format={formatMinutes} /> logged today
+          </>
+        }
+      >
+        <Group>
+          {records.length === 0 ? (
+            <li className={`${ROW} text-muted-foreground`}>Nothing logged yet today.</li>
+          ) : (
+            records.map((record) => (
+              <li key={record.id} className={ROW}>
+                <SubjectTile name={record.subject_name} />
+                <RowText
+                  title={record.subject_name}
+                  detail={[record.activity_description, !record.completed && "Not completed"]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                {record.duration_minutes != null && (
+                  <span className="shrink-0 text-[15px] text-muted-foreground tabular-nums">
+                    {formatMinutes(record.duration_minutes)}
+                  </span>
+                )}
+              </li>
+            ))
           )}
-        </div>
-        <CatchUpDialog onLogged={reloadAll} />
-      </div>
+        </Group>
+      </Section>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <RoutineCard
-            key={summary.student.id}
-            studentId={summary.student.id}
-            date={summary.today.date}
-            reloadKey={summary}
-            onLogged={reloadAll}
-          />
-
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <CardTitle>Logged today</CardTitle>
-              <Button size="sm" onClick={() => setLogDialogOpen(true)}>
-                + Add Subject
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {summary.today.records.every((r) => deleted(`activity:${r.id}`)) ? (
-                <p className="text-muted-foreground">Nothing logged yet today.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {summary.today.records
-                    .filter((r) => !deleted(`activity:${r.id}`))
-                    .map((record) => (
-                    <li key={record.id} className="flex flex-wrap items-center justify-between gap-2">
-                      <span>
-                        {record.completed ? "✓" : "○"} {record.subject_name}
-                        {record.activity_description ? ` — ${record.activity_description}` : ""}
-                      </span>
-                      {record.duration_minutes != null && (
-                        <Badge variant="secondary">{formatMinutes(record.duration_minutes)}</Badge>
-                      )}
-                    </li>
-                    ))}
-                </ul>
-              )}
-              <Separator className="my-4" />
-              <p className="text-sm text-muted-foreground">
-                <SettledNumber value={summary.today.total_minutes} format={formatMinutes} /> logged
-                today
+      <RecentDaysCard
+        key={`recent-${summary.student.id}`}
+        studentId={summary.student.id}
+        reloadKey={summary}
+        today={{
+          date: summary.today.date,
+          status: summary.today.status ?? "instructional",
+          activity_count: records.length,
+          total_minutes: summary.today.total_minutes,
+          subjects: [...new Set(records.map((r) => r.subject_name))],
+        }}
+      />
+      <WorthALookCard
+        key={`look-${summary.student.id}`}
+        studentId={summary.student.id}
+        familyId={summary.student.family_id}
+        enrollments={enrollments}
+        reloadKey={summary}
+        onReview={review}
+      />
+      {everyone}
+      <Section title="So far">
+        <Card>
+          <CardContent className="grid grid-cols-2 gap-3">
+            <Stat label="This week">
+              <p className="text-[22px] font-bold tracking-[-0.02em]">{days(summary.this_week.school_days)}</p>
+              <p className="text-[13px] text-muted-foreground">
+                <SettledNumber value={summary.this_week.total_minutes} format={formatMinutes} /> logged
               </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <EveryoneCard
-            students={students}
-            activeId={summary.student.id}
-            reloadKey={summary}
-            onSelect={setActiveStudentId}
-          />
-          <WorthALookCard
-            key={`look-${summary.student.id}`}
-            studentId={summary.student.id}
-            enrollments={enrollments}
-            reloadKey={summary}
-            onReview={review}
-          />
-          <RecentDaysCard
-            key={`recent-${summary.student.id}`}
-            studentId={summary.student.id}
-            reloadKey={summary}
-          />
-          <Card>
-            <CardHeader>
-              <CardTitle>So far</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm font-medium">This week</p>
-                <p>{days(summary.this_week.school_days)}</p>
-                <p>
-                  <SettledNumber value={summary.this_week.total_minutes} format={formatMinutes} />{" "}
-                  logged
-                </p>
-              </div>
-              <div>
-                <p className="text-sm font-medium">This year</p>
-                <p>{days(summary.this_year.instructional_days)}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+            </Stat>
+            <Stat label="This year">
+              <p className="text-[22px] font-bold tracking-[-0.02em]">
+                {days(summary.this_year.instructional_days)}
+              </p>
+              <p className="text-[13px] break-words text-muted-foreground">
+                {summary.active_school_year.name} school year
+              </p>
+            </Stat>
+          </CardContent>
+        </Card>
+      </Section>
 
       <LogActivityDialog
         date={summary.today.date}
@@ -232,6 +247,6 @@ export function Today() {
           onClose={() => close(loadEnrollments)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

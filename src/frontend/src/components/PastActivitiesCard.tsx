@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { api, type PastLink } from "@/lib/api"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 
 // Links activities logged without a curriculum, showing what would change first.
 export function PastActivitiesCard({ studentId, name }: { studentId: string; name: string }) {
@@ -39,11 +39,7 @@ export function PastActivitiesCard({ studentId, name }: { studentId: string; nam
     })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Past Activities</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Past Activities">
         <p className="text-sm text-muted-foreground">
           Link {name}'s activities that have no curriculum, where the subject had exactly one
           curriculum in use on the day. Lessons are left as they are.
@@ -74,7 +70,7 @@ export function PastActivitiesCard({ studentId, name }: { studentId: string; nam
             </Button>
           )}
         </div>
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }

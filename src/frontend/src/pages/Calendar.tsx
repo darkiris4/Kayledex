@@ -22,8 +22,9 @@ import {
   getStatusColor,
 } from "@/lib/schoolDayStatus"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Card } from "@/components/ui/card"
+import { PageHeader, Screen, SEGMENT, SEGMENT_ON, SEGMENTED } from "@/components/ui/page"
+import { Check, ChevronLeft, ChevronRight, FileCheck } from "lucide-react"
 import { DayCell } from "@/components/DayCell"
 import { DayDetail } from "@/components/DayDetail"
 import { CatchUpDialog } from "@/components/CatchUpDialog"
@@ -37,7 +38,7 @@ import { useOnDeleted } from "@/lib/undo"
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 export function Calendar() {
-  const { students, activeStudent, setActiveStudentId } = useStudents()
+  const { activeStudent } = useStudents()
   // A link to a day opens the calendar on it.
   const [linked] = useState(useSearchParams()[0].get("date"))
   const [month, setMonth] = useState(() =>
@@ -51,7 +52,7 @@ export function Calendar() {
   const [marking, setMarking] = useState(false)
   // What the last change to several days, or to an activity's day, did.
   const [notice, setNotice] = useState("")
-  // Wide screens show the chosen day beside the month; narrow ones open it over it.
+  // Activities are dragged to other days only where there is room to see both.
   const wide = useMediaQuery("(min-width: 64rem)")
   const selection = useRangeSelect(marking, setSelectedDate)
 
@@ -156,113 +157,126 @@ export function Calendar() {
 
   const schoolDayByDate = new Map(schoolDays.map((d) => [d.date, d]))
   const isCurrentMonth = toDateString(monthStart) === toDateString(startOfMonth(new Date()))
-  // The panel starts on today.
-  const shownDate = selectedDate ?? (wide && isCurrentMonth ? toDateString(new Date()) : null)
+  // The day under the month starts on today.
+  const shownDate = selectedDate ?? (isCurrentMonth ? toDateString(new Date()) : null)
   const shownSchoolDay = shownDate ? schoolDayByDate.get(shownDate) : undefined
 
   if (!activeStudent) return null
 
   const colorOverrides = settings?.calendar_status_colors
+  const monthName = month.toLocaleDateString(undefined, { month: "long", year: "numeric" })
+
+  function setMode(next: boolean) {
+    selection.clear()
+    setNotice("")
+    setMarking(next)
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-semibold">
-            {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-          </h2>
-          {students.length > 1 && (
-            <Select value={activeStudent.id} onValueChange={setActiveStudentId}>
-              <SelectTrigger aria-label="Filter by student" className="w-[110px] sm:w-[180px]">
-                <SelectValue placeholder="Select student" />
-              </SelectTrigger>
-              <SelectContent>
-                {students.map((student) => (
-                  <SelectItem key={student.id} value={student.id}>
-                    {student.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <CatchUpDialog onLogged={reloadSchoolDays} />
-          <Button
-            variant={marking ? "default" : "outline"}
-            size="sm"
-            aria-pressed={marking}
-            onClick={() => {
-              selection.clear()
-              setNotice("")
-              setMarking(!marking)
-            }}
-          >
-            Mark days
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => changeMonth(addMonths(month, -1))}>
-            ← Prev
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => changeMonth(startOfMonth(new Date()))}>
-            Today
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => changeMonth(addMonths(month, 1))}>
-            Next →
-          </Button>
-        </div>
-      </div>
-
-      {marking && !selection.range && (
-        <p className="text-sm text-muted-foreground">
-          Tap the first day and then the last, or drag across them.
-        </p>
-      )}
-      <p role="status" className="text-sm empty:hidden">
-        {notice}
-      </p>
+    <Screen>
+      <PageHeader
+        title="Calendar"
+        sub={activeSchoolYear ? `School year ${activeSchoolYear.name}` : undefined}
+      />
 
       <DragArea onDrop={moveActivity}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <Screen>
+          <Card className="px-2.5 sm:px-4.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Previous month"
+                  onClick={() => changeMonth(addMonths(month, -1))}
+                >
+                  <ChevronLeft className="size-5.5" />
+                </Button>
+                <h2 className="text-xl font-bold tracking-[-0.01em]">{monthName}</h2>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Next month"
+                  onClick={() => changeMonth(addMonths(month, 1))}
+                >
+                  <ChevronRight className="size-5.5" />
+                </Button>
+                {!isCurrentMonth && (
+                  <Button variant="outline" size="sm" onClick={() => changeMonth(startOfMonth(new Date()))}>
+                    Today
+                  </Button>
+                )}
+              </div>
+              <div role="group" aria-label="Calendar mode" className={SEGMENTED}>
+                <button
+                  type="button"
+                  aria-pressed={!marking}
+                  onClick={() => setMode(false)}
+                  className={`${SEGMENT} ${marking ? "" : SEGMENT_ON}`}
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={marking}
+                  onClick={() => setMode(true)}
+                  className={`${SEGMENT} ${marking ? SEGMENT_ON : ""}`}
+                >
+                  Mark days
+                </button>
+              </div>
+            </div>
+
+            <p role="status" className="text-sm empty:hidden">
+              {notice}
+            </p>
+
             {!activeSchoolYear ? (
               <p className="text-muted-foreground">No school year covers this month.</p>
             ) : (
-              <Card>
-                <CardContent className="pt-4">
-                  <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
-                    {WEEKDAY_LABELS.map((label) => (
-                      <div key={label}>{label}</div>
-                    ))}
-                  </div>
-                  <div className={`mt-1 grid grid-cols-7 gap-1 ${marking ? "touch-none" : ""}`}>
-                    {cells.map((date, i) => {
-                      if (!date) return <div key={`blank-${i}`} />
-                      const dateStr = toDateString(date)
-                      const schoolDay = schoolDayByDate.get(dateStr)
-                      const color = schoolDay ? getStatusColor(schoolDay.status, colorOverrides) : null
-                      return (
-                        <DayCell
-                          key={dateStr}
-                          date={dateStr}
-                          schoolDay={schoolDay}
-                          statusColor={color}
-                          selected={selection.isSelected(dateStr)}
-                          shown={wide && dateStr === shownDate}
-                          onPointerDown={(e) => selection.onPointerDown(dateStr, e)}
-                          onClick={(e) => {
-                            setNotice("")
-                            selection.onClick(dateStr, e.shiftKey)
-                          }}
-                          onKeyDown={(e) => selection.onKeyDown(dateStr, e)}
-                          onContextMenu={(e) => e.preventDefault()}
-                        />
-                      )
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
+              <div>
+                <div className="grid grid-cols-7 gap-0.5 pb-1.5 sm:gap-1 text-center text-xs font-semibold text-muted-foreground">
+                  {WEEKDAY_LABELS.map((label) => (
+                    <div key={label}>
+                      <abbr title={label} className="no-underline">
+                        {label.charAt(0)}
+                      </abbr>
+                    </div>
+                  ))}
+                </div>
+                <div className={`grid grid-cols-7 gap-0.5 sm:gap-1 ${marking ? "cursor-crosshair touch-none" : ""}`}>
+                  {cells.map((date, i) => {
+                    if (!date) return <div key={`blank-${i}`} />
+                    const dateStr = toDateString(date)
+                    const schoolDay = schoolDayByDate.get(dateStr)
+                    const color = schoolDay ? getStatusColor(schoolDay.status, colorOverrides) : null
+                    return (
+                      <DayCell
+                        key={dateStr}
+                        date={dateStr}
+                        schoolDay={schoolDay}
+                        statusColor={color}
+                        selected={selection.isSelected(dateStr)}
+                        shown={!marking && dateStr === shownDate}
+                        onPointerDown={(e) => selection.onPointerDown(dateStr, e)}
+                        onClick={(e) => {
+                          setNotice("")
+                          selection.onClick(dateStr, e.shiftKey)
+                        }}
+                        onKeyDown={(e) => selection.onKeyDown(dateStr, e)}
+                        onContextMenu={(e) => e.preventDefault()}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
             )}
 
+            {marking && !selection.range && (
+              <p className="rounded-[14px] bg-muted p-3 text-muted-foreground">
+                Drag across days to mark a break. Tapping the first day and then the last works too.
+              </p>
+            )}
             {selection.range && activeSchoolYear && (
               <MarkDaysBar
                 range={selection.range}
@@ -273,53 +287,49 @@ export function Calendar() {
               />
             )}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12.5px] text-muted-foreground">
               {SCHOOL_DAY_STATUSES.map((status) => (
                 <span key={status} className="flex items-center gap-1.5">
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="size-2.25 rounded-full"
                     style={{ backgroundColor: getStatusColor(status, colorOverrides) }}
                   />
                   {STATUS_LABELS[status]}
                 </span>
               ))}
               <span className="flex items-center gap-1.5">
-                <span className="text-xs leading-none">📝</span>
+                <FileCheck aria-hidden className="size-3" />
                 Assignment done
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="text-xs leading-none">✅</span>
+                <Check aria-hidden className="size-3 text-good" />
                 Lesson completed
               </span>
             </div>
+          </Card>
 
-            <AxolotlBanner schoolDays={schoolDays} isCurrentMonth={isCurrentMonth} />
-          </div>
-
-          {wide && !shownDate && activeSchoolYear && (
-            <p className="w-80 shrink-0 text-sm text-muted-foreground">Choose a day to see it.</p>
+          {!marking && shownDate && activeSchoolYear && (
+            <DayDetail
+              key={`${activeStudent.id}:${shownDate}`}
+              date={shownDate}
+              studentId={activeStudent.id}
+              familyId={activeStudent.family_id}
+              schoolYearId={activeSchoolYear.id}
+              schoolDay={shownSchoolDay}
+              draggable={wide}
+              onChanged={reloadSchoolDays}
+              actions={<CatchUpDialog onLogged={reloadSchoolDays} />}
+            />
           )}
-          {shownDate && activeSchoolYear && (
-            <div
-              className={
-                wide ? "sticky top-4 max-h-[calc(100dvh-2rem)] w-80 shrink-0 overflow-y-auto p-px" : ""
-              }
-            >
-              <DayDetail
-                key={`${activeStudent.id}:${shownDate}`}
-                date={shownDate}
-                studentId={activeStudent.id}
-                familyId={activeStudent.family_id}
-                schoolYearId={activeSchoolYear.id}
-                schoolDay={shownSchoolDay}
-                panel={wide}
-                onClose={() => setSelectedDate(null)}
-                onChanged={reloadSchoolDays}
-              />
+          {(marking || !shownDate || !activeSchoolYear) && (
+            <div>
+              <CatchUpDialog onLogged={reloadSchoolDays} />
             </div>
           )}
-        </div>
+        </Screen>
       </DragArea>
-    </div>
+
+      <AxolotlBanner schoolDays={schoolDays} isCurrentMonth={isCurrentMonth} />
+    </Screen>
   )
 }

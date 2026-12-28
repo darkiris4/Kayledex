@@ -1,3 +1,6 @@
+import { Chips, Segmented } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
+import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import { api, type Curriculum, type Enrollment, type Subject, type TrackingMethod } from "@/lib/api"
 import { GRADE_LEVELS } from "@/lib/gradeLevels"
@@ -127,12 +130,15 @@ export function AddCurriculumDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!follows && (
         <DialogTrigger asChild>
-          <Button size="sm">+ Add Curriculum</Button>
+          <Button>
+            <Plus />
+            Curriculum
+          </Button>
         </DialogTrigger>
       )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add Curriculum</DialogTitle>
+          <DialogTitle>Add curriculum</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           {available.length > 0 && (
@@ -159,20 +165,13 @@ export function AddCurriculumDialog({
             <>
               <div className="flex flex-col gap-2">
                 <Label>Subject</Label>
-                <Select value={subjectId} onValueChange={setSubjectId}>
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={subjects.length ? "Select a subject" : "No subjects yet"}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {subjects.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {subjects.length === 0 && <p className="text-muted-foreground">No subjects yet</p>}
+                <Chips
+                  label="Subject"
+                  value={subjectId}
+                  onChange={setSubjectId}
+                  options={subjects.map((s) => ({ value: s.id, label: s.name, color: subjectColor(s) }))}
+                />
               </div>
               <div className="flex flex-col gap-2">
                 <Label>Name</Label>
@@ -205,18 +204,15 @@ export function AddCurriculumDialog({
               </div>
               <div className="flex flex-col gap-2">
                 <Label>Tracking</Label>
-                <Select value={tracking} onValueChange={(v) => setTracking(v as TrackingMethod)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(TRACKING_LABELS).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Chips
+                  label="Tracking"
+                  value={tracking}
+                  onChange={setTracking}
+                  options={Object.entries(TRACKING_LABELS).map(([value, label]) => ({
+                    value: value as TrackingMethod,
+                    label,
+                  }))}
+                />
               </div>
               {tracking === "goal" && (
                 <div className="flex flex-col gap-2">
@@ -226,26 +222,15 @@ export function AddCurriculumDialog({
               )}
               {tracking === "lessons" && (
                 <div className="flex flex-col gap-2">
-                  <div className="flex gap-2 pointer-coarse:gap-3">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={detailed ? "outline" : "secondary"}
-                      aria-pressed={!detailed}
-                      onClick={() => setDetailed(false)}
-                    >
-                      Lesson count
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={detailed ? "secondary" : "outline"}
-                      aria-pressed={detailed}
-                      onClick={() => setDetailed(true)}
-                    >
-                      Lesson list
-                    </Button>
-                  </div>
+                  <Segmented
+                    label="Lessons"
+                    value={detailed ? "list" : "count"}
+                    onChange={(v) => setDetailed(v === "list")}
+                    options={[
+                      { value: "count", label: "Lesson count" },
+                      { value: "list", label: "Lesson list" },
+                    ]}
+                  />
                   {detailed ? (
                     <LessonListInput value={lessonList} onChange={setLessonList} />
                   ) : (

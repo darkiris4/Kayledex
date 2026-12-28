@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import { api, type DashboardSummary, type Student } from "@/lib/api"
 import { formatMinutes } from "@/lib/format"
 import { STATUS_LABELS } from "@/lib/schoolDayStatus"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Check } from "lucide-react"
+import { Group, ROW, RowText, Section } from "@/components/ui/page"
 
 function todayText({ today }: DashboardSummary): string {
   const logged = today.records.length
@@ -44,37 +45,35 @@ export function EveryoneCard({ students, activeId, reloadKey, onSelect }: Everyo
   if (shown.length < 2) return null
 
   return (
-    <Card role="region" aria-label="All students">
-      <CardHeader>
-        <CardTitle>All students</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col divide-y">
-          {shown.map((student) => {
-            const summary = summaries.find((s) => s.student.id === student.id)
-            const current = student.id === activeId
-            return (
-              <li key={student.id}>
-                <button
-                  type="button"
-                  aria-current={current || undefined}
-                  onClick={() => onSelect(student.id)}
-                  className={`flex min-h-12 w-full flex-col justify-center rounded-md px-2 py-1 text-left hover:bg-muted ${
-                    current ? "bg-muted" : ""
-                  }`}
+    <Section title="All students" label="All students">
+      <Group>
+        {shown.map((student) => {
+          const summary = summaries.find((s) => s.student.id === student.id)
+          const current = student.id === activeId
+          return (
+            <li key={student.id}>
+              <button
+                type="button"
+                aria-current={current || undefined}
+                onClick={() => onSelect(student.id)}
+                className={`${ROW} hover:bg-muted`}
+              >
+                <span
+                  aria-hidden
+                  className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-soft font-round font-bold text-primary"
                 >
-                  <span className="text-sm font-medium break-words">{student.name}</span>
-                  {summary && (
-                    <span className="text-xs text-muted-foreground">
-                      {todayText(summary)} · {weekText(summary)}
-                    </span>
-                  )}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </CardContent>
-    </Card>
+                  {student.name.charAt(0).toUpperCase()}
+                </span>
+                <RowText
+                  title={student.name}
+                  detail={summary && `${todayText(summary)} · ${weekText(summary)}`}
+                />
+                {current && <Check aria-hidden className="size-5 shrink-0 text-primary" />}
+              </button>
+            </li>
+          )
+        })}
+      </Group>
+    </Section>
   )
 }

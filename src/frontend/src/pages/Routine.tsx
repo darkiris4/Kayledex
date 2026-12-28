@@ -3,11 +3,11 @@ import { useStudents } from "@/context/StudentContext"
 import { api, type RoutineItem, type Subject } from "@/lib/api"
 import { formatMinutes, formatTime } from "@/lib/format"
 import { describeDays } from "@/lib/weekdays"
-import { BackToSettings } from "@/pages/SettingsHome"
+import { Plus } from "lucide-react"
+import { BackLink, Group, PageHeader, ROW, RowText, Screen, Section, SubjectTile } from "@/components/ui/page"
 import { ActionMenu } from "@/components/ActionMenu"
 import { RoutineItemDialog } from "@/components/RoutineItemDialog"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 
 export function Routine() {
@@ -68,60 +68,63 @@ function StudentRoutine({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <BackToSettings />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Daily routine</h2>
-        <Button size="sm" onClick={() => setEditing(true)}>
-          + Add to Routine
-        </Button>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        The subjects {name} usually does. Today offers each day's items to log with one tap; only
-        what is logged counts. Items with a start time show in time order, ahead of the rest.
-      </p>
+    <Screen>
+      <BackLink to="/settings">Settings</BackLink>
+      <PageHeader
+        title="Daily routine"
+        sub={`The subjects ${name} usually does`}
+        actions={
+          <Button onClick={() => setEditing(true)}>
+            <Plus />
+            Add to Routine
+          </Button>
+        }
+      />
 
-      {shown?.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nothing in the routine yet.</p>
-      )}
-      {shown && shown.length > 0 && (
-        <Card className="gap-0 divide-y py-0">
-          {shown.map((item, index) => {
-            const subject = subjects.find((s) => s.id === item.subject_id)?.name ?? ""
-            const details = [
-              describeDays(item.weekdays),
-              item.start_time && formatTime(item.start_time),
-              item.duration_minutes && formatMinutes(item.duration_minutes),
-              item.activity_description,
-            ].filter(Boolean)
-            return (
-              <div key={item.id} className="flex items-center gap-2 px-2 py-1">
-                <button
-                  type="button"
-                  onClick={() => setEditing(item)}
-                  className="flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-md px-2 text-left hover:bg-muted"
-                >
-                  <span className="text-sm font-medium">{subject}</span>
-                  <span className="text-xs break-words text-muted-foreground">
-                    {details.join(" · ")}
-                  </span>
-                </button>
-                <ActionMenu
-                  label={`Actions for ${subject}`}
-                  actions={[
-                    { label: "Edit", onSelect: () => setEditing(item) },
-                    ...(index > 0 ? [{ label: "Move up", onSelect: () => move(index, -1) }] : []),
-                    ...(index < shown.length - 1
-                      ? [{ label: "Move down", onSelect: () => move(index, 1) }]
-                      : []),
-                    { label: "Delete", onSelect: () => remove(item, subject), destructive: true },
-                  ]}
-                />
-              </div>
-            )
-          })}
-        </Card>
-      )}
+      <Section
+        foot="Today offers each day's items to log with one tap; only what is logged counts. Items with a start time show in time order, ahead of the rest."
+      >
+        {shown?.length === 0 && (
+          <p className="px-4 text-muted-foreground">Nothing in the routine yet.</p>
+        )}
+        {shown && shown.length > 0 && (
+          <Group>
+            {shown.map((item, index) => {
+              const found = subjects.find((s) => s.id === item.subject_id)
+              const subject = found?.name ?? ""
+              const details = [
+                describeDays(item.weekdays),
+                item.start_time && formatTime(item.start_time),
+                item.duration_minutes && formatMinutes(item.duration_minutes),
+                item.activity_description,
+              ].filter(Boolean)
+              return (
+                <li key={item.id} className="flex items-center gap-2 pr-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(item)}
+                    className={`${ROW} min-w-0 flex-1 pr-0 hover:bg-muted`}
+                  >
+                    <SubjectTile name={subject || "?"} color={found?.color} />
+                    <RowText title={subject} detail={details.join(" · ")} />
+                  </button>
+                  <ActionMenu
+                    label={`Actions for ${subject}`}
+                    actions={[
+                      { label: "Edit", onSelect: () => setEditing(item) },
+                      ...(index > 0 ? [{ label: "Move up", onSelect: () => move(index, -1) }] : []),
+                      ...(index < shown.length - 1
+                        ? [{ label: "Move down", onSelect: () => move(index, 1) }]
+                        : []),
+                      { label: "Delete", onSelect: () => remove(item, subject), destructive: true },
+                    ]}
+                  />
+                </li>
+              )
+            })}
+          </Group>
+        )}
+      </Section>
 
       {editing && (
         <RoutineItemDialog
@@ -132,6 +135,6 @@ function StudentRoutine({
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

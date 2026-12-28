@@ -2,7 +2,7 @@ import { useState } from "react"
 import { api } from "@/lib/api"
 import { useAuth } from "@/context/AuthContext"
 import { useStudents } from "@/context/StudentContext"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -89,13 +89,7 @@ function PasswordCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          {status.enabled ? "Change password" : "Shared password"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title={<>{status.enabled ? "Change password" : "Shared password"}</>}>
         <p className="text-sm text-muted-foreground">
           {status.enabled
             ? "Changing it signs every other browser out."
@@ -128,8 +122,8 @@ function PasswordCard() {
             {status.enabled ? "Change password" : "Turn on sign-in"}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }
 
@@ -140,11 +134,7 @@ function DashboardTokenCard() {
   const { saving, run, note } = useChange()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Dashboard token</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Dashboard token">
         <p className="text-sm text-muted-foreground">
           Lets a dashboard tile read a student's learning summary, and nothing else, without the
           password.
@@ -193,8 +183,8 @@ function DashboardTokenCard() {
             </Button>
           )}
         </div>
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }
 
@@ -212,11 +202,7 @@ function TurnOffCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Sign out or turn off</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Sign out or turn off">
         <Button size="sm" variant="outline" className="self-start" onClick={signOut}>
           Sign out of this browser
         </Button>
@@ -239,8 +225,8 @@ function TurnOffCard() {
             Turn off sign-in
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }
 

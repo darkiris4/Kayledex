@@ -1,3 +1,6 @@
+import { Chips } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
+import { formatDate } from "@/lib/dates"
 import { useEffect, useState } from "react"
 import { useStudents } from "@/context/StudentContext"
 import { api, type InstructionRecord, type Subject } from "@/lib/api"
@@ -12,11 +15,11 @@ import { DurationInput } from "@/components/DurationInput"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface LogActivityDialogProps {
   date: string
@@ -152,32 +155,25 @@ export function LogActivityDialog({
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {record ? "Edit Activity" : "Log School"} — {date}
+            {record ? "Edit activity" : "Log time"}
           </DialogTitle>
+          <DialogDescription>{formatDate(date)}</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="subject">Subject</Label>
-            <Select
+            <Label>Subject</Label>
+            <Chips
+              label="Subject"
               value={subjectId}
-              onValueChange={(value) => {
+              onChange={(value) => {
+                if (value === subjectId) return
                 setSubjectId(value)
                 setSubjectChanged(true)
                 chooseCurriculum("")
               }}
-            >
-              <SelectTrigger id="subject">
-                <SelectValue placeholder="Select a subject" />
-              </SelectTrigger>
-              <SelectContent>
-                {subjects.map((subject) => (
-                  <SelectItem key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              options={subjects.map((s) => ({ value: s.id, label: s.name, color: subjectColor(s) }))}
+            />
           </div>
 
           <CurriculumSelect choices={choices} value={enrollmentId} onChange={chooseCurriculum} />

@@ -43,3 +43,8 @@ export function deriveSchoolYearName(startDate: string, endDate: string): string
   const endYear = endDate.split("-")[0]
   return startYear === endYear ? startYear : `${startYear}-${endYear}`
 }
+
+// e.g. "Sep 7"
+export function formatDate(value: string): string {
+  return fromDateString(value).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+}

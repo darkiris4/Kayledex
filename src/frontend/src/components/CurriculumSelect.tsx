@@ -1,7 +1,7 @@
 import type { Enrollment } from "@/lib/api"
 import { ENROLLMENT_STATUS_LABELS } from "@/lib/enrollments"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Chips } from "@/components/ui/page"
 
 const NONE = "none"
 
@@ -22,24 +22,23 @@ export function CurriculumSelect({
 }: CurriculumSelectProps) {
   if (choices.length === 0) return null
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <Label>Curriculum</Label>
-      <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
-        <SelectTrigger aria-label="Curriculum" className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE}>{noneLabel}</SelectItem>
-          {choices.map((e) => (
-            <SelectItem key={e.id} value={e.id}>
-              {e.name}
-              {e.status !== "active"
-                ? ` (${ENROLLMENT_STATUS_LABELS[e.status].toLowerCase()})`
-                : ""}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <Chips
+        label="Curriculum"
+        value={value || NONE}
+        onChange={(v) => onChange(v === NONE ? "" : v)}
+        options={[
+          ...choices.map((e) => ({
+            value: e.id,
+            label:
+              e.status === "active"
+                ? e.name
+                : `${e.name} (${ENROLLMENT_STATUS_LABELS[e.status].toLowerCase()})`,
+          })),
+          { value: NONE, label: noneLabel },
+        ]}
+      />
     </div>
   )
 }

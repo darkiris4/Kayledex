@@ -18,7 +18,7 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="shrink-0 pointer-coarse:size-11" aria-label={label}>
+        <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label={label}>
           <EllipsisVertical />
         </Button>
       </DropdownMenuTrigger>

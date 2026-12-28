@@ -9,12 +9,15 @@ import {
   type Subject,
   type SubjectNote,
 } from "@/lib/api"
-import { ENROLLMENT_STATUS_LABELS } from "@/lib/enrollments"
+import { ENROLLMENT_STATUS_LABELS, reviewAction } from "@/lib/enrollments"
+import { gradeName } from "@/lib/gradeLevels"
+import { formatMinutes } from "@/lib/format"
 import { useCompletionReview } from "@/lib/useCompletionReview"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Group, PageHeader, Screen, Section } from "@/components/ui/page"
 import { AddCurriculumDialog } from "@/components/AddCurriculumDialog"
 import { CompletionReviewDialog } from "@/components/CompletionReviewDialog"
-import { CurriculumLibrary } from "@/components/CurriculumLibrary"
 import { CurriculumRow } from "@/components/CurriculumRow"
 import { SubjectNotes } from "@/components/SubjectNotes"
 import { useOnDeleted } from "@/lib/undo"
@@ -74,84 +77,101 @@ export function Academics() {
     .filter((e) => e.status !== "active")
     .sort((a, b) => OTHER_STATUSES.indexOf(a.status) - OTHER_STATUSES.indexOf(b.status))
 
-  async function remove(enrollment: Enrollment) {
-    if (!window.confirm(`Remove "${enrollment.name}" from this student?`)) return
-    try {
-      await api.enrollments.delete(enrollment.id)
-      reload()
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Failed to save")
-    }
-  }
+  const gradeLevel = (e: Enrollment) => library.find((c) => c.id === e.curriculum_id)?.grade_level
+  const logged = (subjectId: string) =>
+    own.filter((e) => e.subject_id === subjectId).reduce((sum, e) => sum + e.minutes_logged, 0)
+  const ready = active.find((e) => e.review_due || reviewAction(e, () => {})[0]?.label === "Completion review…")
 
   function row(enrollment: Enrollment, details?: (string | undefined)[]) {
+    const subject = subjects.find((s) => s.id === enrollment.subject_id)
     return (
       <CurriculumRow
         key={enrollment.id}
         enrollment={enrollment}
+        subject={subject ?? { name: enrollment.name }}
+        gradeLevel={gradeLevel(enrollment)}
         details={details}
         toDo={
           assignments.filter((a) => a.enrollment_id === enrollment.id && a.status === "todo").length
         }
-        onReview={() => review(enrollment)}
-        onRemove={() => remove(enrollment)}
       />
     )
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Curricula</h2>
-        <AddCurriculumDialog
-          familyId={activeStudent.family_id}
-          studentId={activeStudent.id}
-          subjects={subjects}
-          library={library}
-          onAdded={reload}
-        />
-      </div>
+    <Screen>
+      <PageHeader
+        title="Learning"
+        sub={[activeStudent.name, activeStudent.grade_level && `expected ${gradeName(activeStudent.grade_level)}`]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          <AddCurriculumDialog
+            familyId={activeStudent.family_id}
+            studentId={activeStudent.id}
+            subjects={subjects}
+            library={library}
+            onAdded={reload}
+          />
+        }
+      />
 
-      {own.length === 0 && <p className="text-muted-foreground">No curricula yet.</p>}
-
-      {groups.map(({ subject, enrollments }) => (
-        <Card key={subject.id} role="region" aria-label={subject.name}>
-          <CardHeader>
-            <CardTitle className="text-base">{subject.name}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            <ul className="flex flex-col divide-y">{enrollments.map((e) => row(e))}</ul>
-            <SubjectNotes
-              key={activeStudent.id}
-              studentId={activeStudent.id}
-              subjectId={subject.id}
-              notes={notes.filter(
-                (n) => n.subject_id === subject.id && n.student_id === activeStudent.id,
-              )}
-              subjects={subjects}
-              enrollments={own}
-              onChanged={reloadNotes}
-            />
-          </CardContent>
-        </Card>
-      ))}
-
-      {others.length > 0 && (
-        <Card role="region" aria-label="Not active">
-          <CardHeader>
-            <CardTitle className="text-base">Not active</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y">
-              {others.map((e) =>
-                row(e, [ENROLLMENT_STATUS_LABELS[e.status], subjectName(e.subject_id)]),
-              )}
-            </ul>
-          </CardContent>
+      {own.length === 0 && (
+        <Card>
+          <CardContent className="text-muted-foreground">No curricula yet.</CardContent>
         </Card>
       )}
 
-      <CurriculumLibrary library={library} subjects={subjects} onChanged={reload} />
+      {ready && (
+        <div className="flex flex-wrap items-center gap-x-2 rounded-[14px] bg-soft px-4 py-1.5 text-primary">
+          <p>
+            <b className="break-words">{ready.name}</b> has nothing outstanding.
+          </p>
+          <Button variant="link" className="px-1 underline" onClick={() => review(ready)}>
+            Review completion
+          </Button>
+        </div>
+      )}
+
+      {groups.map(({ subject, enrollments }) => (
+        <Section
+          key={subject.id}
+          label={subject.name}
+          title={subject.name}
+          aside={`${formatMinutes(logged(subject.id))} logged`}
+        >
+          <Group>{enrollments.map((e) => row(e))}</Group>
+          <SubjectNotes
+            key={activeStudent.id}
+            studentId={activeStudent.id}
+            subjectId={subject.id}
+            notes={notes.filter(
+              (n) => n.subject_id === subject.id && n.student_id === activeStudent.id,
+            )}
+            subjects={subjects}
+            enrollments={own}
+            onChanged={reloadNotes}
+          />
+        </Section>
+      ))}
+
+      {others.length > 0 && (
+        <Section label="Not active" title={others.every((e) => e.status === "completed") ? "Finished" : "Not active"}>
+          <Group>
+            {others.map((e) =>
+              row(e, [
+                e.status === "completed" ? undefined : ENROLLMENT_STATUS_LABELS[e.status],
+                subjectName(e.subject_id),
+              ]),
+            )}
+          </Group>
+        </Section>
+      )}
+
+      <p className="px-4 text-[13px] text-muted-foreground">
+        Each curriculum keeps its own progress and grade. A subject's time adds up; its grades never
+        do.
+      </p>
 
       {reviewing && reviewing.student_id === activeStudent.id && (
         <CompletionReviewDialog
@@ -165,6 +185,6 @@ export function Academics() {
           onClose={() => close(reload)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

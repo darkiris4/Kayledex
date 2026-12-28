@@ -62,7 +62,7 @@ export function BookDialog({
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>{book ? "Edit Book" : "Add Book"}</DialogTitle>
+          <DialogTitle>{book ? "Edit book" : "Add book"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={save} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

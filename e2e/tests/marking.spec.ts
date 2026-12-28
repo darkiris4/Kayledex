@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { mouseDrag, touchDrag, touchDragTo } from "./drag"
-import { closeDay, dayDetail, daysFromToday, expect, openSection, test } from "./helpers"
+import { dayDetail, daysFromToday, expect, openSection, pick, test } from "./helpers"
 
 test.describe.configure({ mode: "serial" })
 
@@ -15,7 +15,7 @@ const dialog = (page: Page) => page.getByRole("dialog")
 async function open(page: Page) {
   await page.goto("/")
   await openSection(page, "Calendar")
-  await page.getByRole("button", { name: "← Prev" }).click()
+  await page.getByRole("button", { name: "Previous month" }).click()
   await expect(cell(page, 1)).toBeVisible()
 }
 
@@ -31,7 +31,6 @@ async function expectStatus(page: Page, day: number, status: string) {
   await cell(page, day).click()
   const detail = dayDetail(page, date(day))
   await expect(detail.getByRole("combobox", { name: "Day status" })).toHaveText(status)
-  await closeDay(page, date(day))
 }
 
 test("dragging across days marks them at once", async ({ page, isMobile }) => {
@@ -81,7 +80,7 @@ test("days are marked by tapping the first and the last", async ({ page }) => {
 test("releasing outside the grid cancels", async ({ page, isMobile }) => {
   await open(page)
 
-  const outside = page.getByRole("heading", { level: 2 })
+  const outside = page.getByRole("heading", { level: 2, name: /\d{4}$/ })
   if (isMobile) {
     await touchDrag(page, cell(page, 6), outside, 450)
   } else {
@@ -112,10 +111,9 @@ test("an activity moves to another date with its notes", async ({ page }) => {
   await open(page)
 
   await cell(page, 23).click()
-  await dayDetail(page, date(23)).getByRole("button", { name: "+ Log Activity" }).click()
-  const log = page.getByRole("dialog", { name: /^Log School/ })
-  await log.getByRole("combobox", { name: "Subject" }).click()
-  await page.getByRole("option", { name: "Fine Arts", exact: true }).click()
+  await dayDetail(page, date(23)).getByRole("button", { name: "Log time" }).click()
+  const log = page.getByRole("dialog", { name: /^Log time/ })
+  await pick(log, "Subject", "Fine Arts")
   await log.getByLabel("Activity").fill("Watercolours")
   await log.getByLabel("Notes").fill("Painted the garden")
   await log.getByRole("button", { name: "Save" }).click()
@@ -128,7 +126,6 @@ test("an activity moves to another date with its notes", async ({ page }) => {
   await move.getByRole("button", { name: "Move", exact: true }).click()
   await expect(move).toBeHidden()
   await expect(page.getByText("Watercolours")).toHaveCount(0)
-  await closeDay(page, date(23))
 
   await cell(page, 24).click()
   await page.getByRole("button", { name: "Actions for Watercolours" }).click()

@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ChevronRight } from "lucide-react"
 import { useStudents } from "@/context/StudentContext"
 import { api, type SearchGroup, type SearchHit, type SearchKind } from "@/lib/api"
 import { fromDateString } from "@/lib/dates"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Chevron, Group, PageHeader, ROW, Screen, Section } from "@/components/ui/page"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -34,7 +33,8 @@ function dated(value: string): string {
 function destination(kind: SearchKind, hit: SearchHit): string {
   if (kind === "activities" || kind === "days") return `/calendar?date=${hit.date}`
   if (kind === "books") return "/reading"
-  return hit.enrollment_id ? `/academics/${hit.enrollment_id}` : "/academics"
+  if (!hit.enrollment_id) return "/academics"
+  return `/academics/${hit.enrollment_id}${kind === "lessons" ? "?show=lessons" : ""}`
 }
 
 export function Search() {
@@ -87,8 +87,8 @@ export function Search() {
   }, [familyId, q, student, start, end])
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Search</h2>
+    <Screen>
+      <PageHeader title="Search" sub="Everything on record, by its words" />
       <Input
         type="search"
         aria-label="Search records"
@@ -135,51 +135,48 @@ export function Search() {
       )}
 
       {groups?.map((group) => (
-        <Card key={group.kind} role="region" aria-label={TITLES[group.kind]}>
-          <CardHeader>
-            <CardTitle className="text-base">{TITLES[group.kind]}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {group.results.map((hit) => (
-                <li key={hit.id}>
-                  <Link
-                    to={destination(group.kind, hit)}
-                    // The calendar and curriculum pages show the student in view.
-                    onClick={() => hit.student_id && setActiveStudentId(hit.student_id)}
-                    className="flex min-h-11 items-center gap-2 py-2 hover:bg-muted"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-sm font-medium">{hit.title}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {[
-                          hit.date && dated(hit.date),
-                          family.length > 1 && hit.student_name,
-                          hit.subject !== hit.title && hit.subject,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                      {hit.text && (
-                        <span className="line-clamp-2 break-words text-xs text-muted-foreground">
-                          {hit.text}
-                        </span>
-                      )}
+        <Section
+          key={group.kind}
+          title={TITLES[group.kind]}
+          label={TITLES[group.kind]}
+          foot={
+            group.more &&
+            `Only the first ${group.results.length} are listed. Add a word or a date to narrow them.`
+          }
+        >
+          <Group>
+            {group.results.map((hit) => (
+              <li key={hit.id}>
+                <Link
+                  to={destination(group.kind, hit)}
+                  // The calendar and curriculum pages show the student in view.
+                  onClick={() => hit.student_id && setActiveStudentId(hit.student_id)}
+                  className={`${ROW} hover:bg-muted`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold break-words">{hit.title}</span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {[
+                        hit.date && dated(hit.date),
+                        family.length > 1 && hit.student_name,
+                        hit.subject !== hit.title && hit.subject,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {group.more && (
-              <p className="pt-2 text-xs text-muted-foreground">
-                Only the first {group.results.length} are listed. Add a word or a date to narrow
-                them.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+                    {hit.text && (
+                      <span className="line-clamp-2 text-[13px] break-words text-muted-foreground">
+                        {hit.text}
+                      </span>
+                    )}
+                  </span>
+                  <Chevron />
+                </Link>
+              </li>
+            ))}
+          </Group>
+        </Section>
       ))}
-    </div>
+    </Screen>
   )
 }

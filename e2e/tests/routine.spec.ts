@@ -1,4 +1,4 @@
-import { choose, expect, openSection, openSettings, rowAction, test } from "./helpers"
+import { expect, openSection, openSettings, pick, rowAction, test } from "./helpers"
 
 const SUBJECT = "Mathematics"
 
@@ -12,8 +12,8 @@ test("a routine is arranged, logged with one tap, skipped and removed", async ({
   const dialog = page.getByRole("dialog")
 
   async function add(subject: string, activity: string, start: string) {
-    await page.getByRole("button", { name: "+ Add to Routine" }).click()
-    await choose(page, dialog.getByRole("combobox", { name: "Subject" }), subject)
+    await page.getByRole("button", { name: "Add to Routine" }).click()
+    await pick(dialog, "Subject", subject)
     await dialog.getByLabel("Activity (optional)").fill(activity)
     await dialog.getByLabel("Minutes").fill("20")
     await dialog.getByLabel("Start time (optional)").fill(start)
@@ -40,11 +40,12 @@ test("a routine is arranged, logged with one tap, skipped and removed", async ({
 
   await routine.getByRole("button", { name: /^Language Arts/ }).click()
   await expect(routine.getByRole("button", { name: /^Language.*Logged/ })).toBeDisabled()
-  await expect(page.getByText("✓ Language Arts — Reading aloud")).toBeVisible()
+  const logged = page.getByRole("region", { name: "Logged today" })
+  await expect(logged.getByText("Reading aloud")).toBeVisible()
 
-  await rowAction(page, "Fine Arts", "Skip today")
+  await routine.getByRole("button", { name: "Skip Fine Arts today" }).click()
   await expect(routine.getByRole("button", { name: /^Fine Arts.*Skipped today/ })).toBeDisabled()
-  await rowAction(page, "Fine Arts", "Undo skip")
+  await routine.getByRole("button", { name: "Undo skip of Fine Arts" }).click()
   await expect(routine.getByRole("button", { name: /^Fine Arts/ })).toBeEnabled()
 
   await rowAction(page, "Social Sciences", "Edit before logging")
@@ -52,6 +53,6 @@ test("a routine is arranged, logged with one tap, skipped and removed", async ({
   await dialog.getByLabel("Activity").fill("Timeline of Rome")
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByText("✓ Social Sciences — Timeline of Rome")).toBeVisible()
+  await expect(logged.getByText("Timeline of Rome")).toBeVisible()
   await expect(routine.getByRole("button", { name: /^Social Sciences.*Logged/ })).toBeVisible()
 })

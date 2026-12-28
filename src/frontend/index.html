@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- With credentials, so that a proxy login lets the manifest through. -->
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -13,7 +13,8 @@
     <script>
       (function () {
         var storedTheme = localStorage.getItem("homeschool.theme");
-        var dark = storedTheme
+        // Anything but "light" or "dark", as "auto" or nothing, follows the device.
+        var dark = storedTheme === "light" || storedTheme === "dark"
           ? storedTheme === "dark"
           : window.matchMedia("(prefers-color-scheme: dark)").matches;
         if (dark) document.documentElement.classList.add("dark");

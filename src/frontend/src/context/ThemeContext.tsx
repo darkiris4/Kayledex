@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
 type Theme = "light" | "dark"
+export type ThemeChoice = Theme | "auto"
 export type Accent = "default" | "blue" | "green" | "purple" | "rose"
 export type Background = "none" | "warm" | "cool" | "pink" | "sky" | "purple" | "orange"
 
@@ -8,10 +9,11 @@ const THEME_KEY = "homeschool.theme"
 const ACCENT_KEY = "homeschool.accent"
 const BACKGROUND_KEY = "homeschool.background"
 
-function getInitialTheme(): Theme {
+const DARK_QUERY = "(prefers-color-scheme: dark)"
+
+function getInitialChoice(): ThemeChoice {
   const stored = localStorage.getItem(THEME_KEY)
-  if (stored === "light" || stored === "dark") return stored
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  return stored === "light" || stored === "dark" ? stored : "auto"
 }
 
 function getInitialAccent(): Accent {
@@ -29,7 +31,10 @@ function getInitialBackground(): Background {
 }
 
 interface ThemeContextValue {
+  // The colours in use, and what was chosen: "auto" follows the device.
   theme: Theme
+  themeChoice: ThemeChoice
+  setThemeChoice: (choice: ThemeChoice) => void
   toggleTheme: () => void
   accent: Accent
   setAccent: (accent: Accent) => void
@@ -40,14 +45,26 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(getInitialChoice)
+  const [deviceDark, setDeviceDark] = useState(() => window.matchMedia(DARK_QUERY).matches)
+  const theme: Theme = themeChoice === "auto" ? (deviceDark ? "dark" : "light") : themeChoice
   const [accent, setAccent] = useState<Accent>(getInitialAccent)
   const [background, setBackground] = useState<Background>(getInitialBackground)
 
   useEffect(() => {
+    const query = window.matchMedia(DARK_QUERY)
+    const follow = () => setDeviceDark(query.matches)
+    query.addEventListener("change", follow)
+    return () => query.removeEventListener("change", follow)
+  }, [])
+
+  useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
-    localStorage.setItem(THEME_KEY, theme)
   }, [theme])
+
+  useEffect(() => {
+    localStorage.setItem(THEME_KEY, themeChoice)
+  }, [themeChoice])
 
   useEffect(() => {
     if (accent === "default") {
@@ -71,7 +88,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <ThemeContext.Provider
       value={{
         theme,
-        toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+        themeChoice,
+        setThemeChoice,
+        toggleTheme: () => setThemeChoice(theme === "dark" ? "light" : "dark"),
         accent,
         setAccent,
         background,

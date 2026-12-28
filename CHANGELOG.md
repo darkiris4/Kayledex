@@ -22,6 +22,7 @@ A daily routine for one-tap logging and a Today screen in place of the dashboard
 - Feature: a reading log for each student, under Records.
 - Feature: the app can be installed on a home screen when served over HTTPS. Records are not kept on the device, and nothing is logged offline.
 - Feature: guided setup has a Back step.
+- Change: every screen is redrawn with grouped lists, a sidebar on wide screens and four tabs on phones, with Learning and Records holding what was under separate pages. The theme can follow the device.
 - Change: the Today screen replaces the dashboard, with progress through the day's routine, what is waiting in each curriculum, recent days and the catch-up tool.
 - Feature: a family setting for whether a partial day counts as a full day, half a day or not at all. It starts as a full day, as before.
 - Change: removing an activity, assignment, attachment, note, lesson or routine item takes effect at once with a few seconds to undo, in place of a confirmation.

@@ -144,7 +144,7 @@ export function AddGradeScaleDialog({ familyId, onAdded, scale, trigger, open: c
       )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{scale ? "Edit Grade Scale" : "New Grade Scale"}</DialogTitle>
+          <DialogTitle>{scale ? "Edit grade scale" : "New grade scale"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">

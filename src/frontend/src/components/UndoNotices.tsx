@@ -13,7 +13,7 @@ export function UndoNotices({ className }: { className?: string }) {
         <div
           key={notice.key}
           role="status"
-          className="pointer-events-auto flex w-full max-w-sm items-center justify-between gap-3 rounded-xl bg-foreground py-1 pr-1 pl-4 text-sm text-background shadow-lg"
+          className="pointer-events-auto flex w-full max-w-sm items-center justify-between gap-3 rounded-full bg-foreground py-1 pr-1 pl-4.5 text-[14.5px] font-semibold text-background shadow-lg"
           onPointerEnter={() => holdDelete(notice.key)}
           onPointerLeave={() => resumeDelete(notice.key)}
           onFocus={() => holdDelete(notice.key)}

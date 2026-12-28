@@ -101,10 +101,10 @@ test("a course record is finalised, warns of changes and is finalised again", as
 test("a report card is archived and downloaded", async ({ page }, testInfo) => {
   await page.goto("/")
   await openSection(page, "Records")
-  await page.getByRole("link", { name: "Reports" }).click()
   await page
-    .locator('[data-slot="card"]')
-    .filter({ hasText: "Report Card" })
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "Report card" })
     .getByRole("button", { name: "Archive PDF" })
     .click()
 
@@ -132,12 +132,12 @@ test("hours stand against the credit, and a period gets a progress report", asyn
 
   // Without a period, Reports offers none.
   await page.goto("/reports")
-  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible()
   await expect(page.getByRole("region", { name: "Progress report for a period" })).toHaveCount(0)
 
   await page.goto("/settings/reporting-periods")
   await page.getByRole("button", { name: "+ Add Period" }).click()
-  const dialog = page.getByRole("dialog", { name: "New Reporting Period" })
+  const dialog = page.getByRole("dialog", { name: "New reporting period" })
   await dialog.getByLabel("Name").fill("Last two months")
   await dialog.getByLabel("Starts").fill(daysFromToday(-60))
   await dialog.getByLabel("Ends").fill(daysFromToday(0))
@@ -191,9 +191,9 @@ test("the transcript lists the official records and can be archived", async ({
 test("a graduation plan fills from the official records", async ({ page }, testInfo) => {
   await page.goto("/")
   await openSection(page, "Records")
-  await page.getByRole("link", { name: "Graduation" }).click()
-  await page.getByRole("button", { name: "+ Add Category" }).click()
-  const dialog = page.getByRole("dialog", { name: "New Category" })
+  await page.getByRole("link", { name: "Graduation plan" }).click()
+  await page.getByRole("button", { name: "Add category" }).click()
+  const dialog = page.getByRole("dialog", { name: "New category" })
   await dialog.getByLabel("Name").fill("Mathematics")
   await dialog.getByLabel("Credits required").fill("3")
   await dialog.getByRole("checkbox", { name: "Mathematics" }).click()
@@ -223,7 +223,7 @@ test("recent work gives a pace, read against a target date", async ({ page }, te
     started_date: daysFromToday(-40),
   })
   await page.goto(`/academics/${enrollment.id}`)
-  await expect(page.getByText("0/40 · 0%")).toBeVisible()
+  await expect(page.getByText("0 of 40", { exact: true })).toBeVisible()
   await expect(page.getByText(/At this pace/)).toHaveCount(0)
 
   for (let lesson = 1; lesson <= 10; lesson++) {
@@ -256,6 +256,6 @@ test("recent work gives a pace, read against a target date", async ({ page }, te
     .getByRole("button", { name: "Save" })
     .click()
   await page.goto(`/academics/${enrollment.id}`)
-  await expect(page.getByText("10/40 · 25%")).toBeVisible()
+  await expect(page.getByText("10 of 40", { exact: true })).toBeVisible()
   await expect(page.getByText(/At this pace|^Aim:/)).toHaveCount(0)
 })

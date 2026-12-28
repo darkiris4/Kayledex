@@ -3,7 +3,7 @@ import { api, type ReportingPeriod, type Student } from "@/lib/api"
 import { ActionMenu } from "@/components/ActionMenu"
 import { ReportingPeriodDialog } from "@/components/ReportingPeriodDialog"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 
 // The family's named date ranges for progress reports.
 export function ReportingPeriodsCard({
@@ -39,14 +39,9 @@ export function ReportingPeriodsCard({
     students.find((s) => s.id === period.student_id)?.name ?? "All students"
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Reporting periods</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+    <Panel title="Reporting periods" action={<Button size="sm" variant="outline" onClick={() => setEditing("new")}>
           + Add Period
-        </Button>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+        </Button>}>
         <p className="text-sm text-muted-foreground">
           Optional. A period is a range of dates to report on, under Records. It changes nothing
           else and need not match a school year.
@@ -72,7 +67,7 @@ export function ReportingPeriodsCard({
             ))}
           </ul>
         )}
-      </CardContent>
+      
       {editing && (
         <ReportingPeriodDialog
           familyId={familyId}
@@ -82,6 +77,6 @@ export function ReportingPeriodsCard({
           onClose={() => setEditing(null)}
         />
       )}
-    </Card>
+    </Panel>
   )
 }

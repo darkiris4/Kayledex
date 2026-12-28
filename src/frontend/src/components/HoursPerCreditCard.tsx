@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { api, type Settings } from "@/lib/api"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
@@ -32,11 +32,7 @@ export function HoursPerCreditCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Credit</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Credit">
         <div className="flex flex-col gap-2">
           <Label htmlFor="hours-per-credit">Hours per credit</Label>
           <Input
@@ -57,7 +53,7 @@ export function HoursPerCreditCard({
         <Button size="sm" className="self-start" onClick={save} disabled={saving || !valid}>
           {saving ? "Saving…" : "Save"}
         </Button>
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }

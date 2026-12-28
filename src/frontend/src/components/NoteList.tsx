@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Group } from "@/components/ui/page"
 import { api, type Enrollment, type Subject, type SubjectNote } from "@/lib/api"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AttachmentManager } from "@/components/AttachmentManager"
@@ -36,17 +37,17 @@ export function NoteList({
 
   return (
     <>
-      <ul className="flex flex-col divide-y">
+      <Group>
         {notes.filter((note) => !deleted(`note:${note.id}`)).map((note) => (
-          <li key={note.id} className="flex flex-col gap-1 py-2 pointer-coarse:gap-3">
+          <li key={note.id} className="flex flex-col py-2 pr-2 pl-4">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setEditing(note)}
-                className="min-h-11 min-w-0 flex-1 rounded-md px-1 text-left break-words hover:bg-muted"
+                className="min-h-11 min-w-0 flex-1 text-left break-words"
               >
-                <span className="block whitespace-pre-line">{note.text}</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block font-semibold whitespace-pre-line">{note.text}</span>
+                <span className="block text-[13px] text-muted-foreground">
                   {[
                     withinSubject ? null : subjects.find((s) => s.id === note.subject_id)?.name,
                     note.date,
@@ -67,7 +68,7 @@ export function NoteList({
             <AttachmentManager associatedType="subject_note" associatedId={note.id} />
           </li>
         ))}
-      </ul>
+      </Group>
       {editing && (
         <NoteDialog
           studentId={editing.student_id}

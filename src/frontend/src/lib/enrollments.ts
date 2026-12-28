@@ -60,3 +60,21 @@ export function gradeText(enrollment: Enrollment): string | null {
   const letter = enrollment.grade_letter ? ` · ${enrollment.grade_letter}` : ""
   return `Grade ${enrollment.grade_percentage}%${letter}`
 }
+
+// How far a curriculum has come: the share to show as a bar, where it has an end, and
+// the words beside it.
+export function rowProgress(enrollment: Enrollment): { percent: number | null; text: string | null } {
+  if (enrollment.tracking === "lessons" && enrollment.lessons_total > 0) {
+    const count = `${enrollment.lessons_completed} of ${enrollment.lessons_total} done`
+    const next = nextLessonText(enrollment) ? `Lesson ${enrollment.next_lesson} · ` : ""
+    return { percent: enrollment.completion_percentage, text: next + count }
+  }
+  if (enrollment.tracking === "goal" && enrollment.goal_hours) {
+    const percent = Math.round((enrollment.minutes_logged / (enrollment.goal_hours * 60)) * 100)
+    return {
+      percent: Math.min(100, percent),
+      text: `${Math.floor(enrollment.minutes_logged / 60)} of ${enrollment.goal_hours} hours`,
+    }
+  }
+  return { percent: null, text: null }
+}

@@ -1,3 +1,5 @@
+import { Chips } from "@/components/ui/page"
+import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import { api, type Lesson, type LessonStatus } from "@/lib/api"
 import { LESSON_STATUS_LABELS } from "@/lib/enrollments"
@@ -14,7 +16,6 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface LessonDialogProps {
   enrollmentId: string
@@ -85,14 +86,15 @@ export function LessonDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!controlled && (
         <DialogTrigger asChild>
-          <Button size="sm" variant="ghost">
-            + Add Lesson
+          <Button variant="outline">
+            <Plus />
+            Add lesson
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{lesson ? `Lesson ${lesson.number}` : "Add Lesson"}</DialogTitle>
+          <DialogTitle>{lesson ? `Lesson ${lesson.number}` : "Add lesson"}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
@@ -106,18 +108,15 @@ export function LessonDialog({
           {lesson && (
             <div className="flex flex-col gap-2">
               <Label>Status</Label>
-              <Select value={status} onValueChange={(v) => setStatus(v as LessonStatus)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(LESSON_STATUS_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Chips
+                label="Status"
+                value={status}
+                onChange={setStatus}
+                options={Object.entries(LESSON_STATUS_LABELS).map(([value, label]) => ({
+                  value: value as LessonStatus,
+                  label,
+                }))}
+              />
             </div>
           )}
           {status === "excused" && (

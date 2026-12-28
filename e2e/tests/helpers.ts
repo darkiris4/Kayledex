@@ -34,20 +34,31 @@ export async function openCurriculum(page: Page, name: string) {
     .getByRole("main")
     .getByRole("link", { name: new RegExp(`^${name} (?!Two)`) })
     .click()
-  await expect(page.getByRole("heading", { name, exact: true, level: 2 })).toBeVisible()
+  await expect(page.getByRole("heading", { name, exact: true, level: 1 })).toBeVisible()
 }
 
-// Settings is at the foot of the sidebar, and behind the avatar on narrow screens.
-export async function openSettings(page: Page) {
+// Search and Settings are at the foot of the sidebar, and behind the avatar on narrow
+// screens.
+async function openFromMenu(page: Page, name: string) {
   const account = page.getByRole("button", { name: /^Account and student/ })
   await expect(account).toBeVisible()
-  const link = page.getByRole("link", { name: "Settings", exact: true })
+  const link = page
+    .getByRole("complementary")
+    .getByRole("link", { name: new RegExp(`^${name}`) })
   if (await link.isVisible()) {
     await link.click()
   } else {
     await account.click()
-    await page.getByRole("menuitem", { name: "Settings" }).click()
+    await page.getByRole("menuitem", { name }).click()
   }
+}
+
+export async function openSettings(page: Page) {
+  await openFromMenu(page, "Settings")
+}
+
+export async function openSearch(page: Page) {
+  await openFromMenu(page, "Search")
 }
 
 // Picks an entry from the overflow menu of a row.
@@ -56,19 +67,22 @@ export async function rowAction(page: Page, row: string, action: string) {
   await page.getByRole("menuitem", { name: action, exact: true }).click()
 }
 
-// A day of the calendar is shown in a panel beside the month on wide screens, and in a
-// dialog on narrow ones.
-export function dayDetail(page: Page, date: string): Locator {
-  return page
-    .getByRole("dialog", { name: date, exact: true })
-    .or(page.getByRole("region", { name: date, exact: true }))
+// A set of choices in a dialog, each a button that is pressed once chosen.
+export function chips(scope: Page | Locator, label: string): Locator {
+  return scope.getByRole("group", { name: label, exact: true })
 }
 
-export async function closeDay(page: Page, date: string) {
-  const dialog = page.getByRole("dialog", { name: date, exact: true })
-  if (!(await dialog.count())) return
-  await dialog.getByRole("button", { name: "Close" }).click()
-  await expect(dialog).toBeHidden()
+export async function pick(scope: Page | Locator, label: string, option: string) {
+  await chips(scope, label).getByRole("button", { name: option, exact: true }).click()
+}
+
+export function picked(scope: Page | Locator, label: string): Locator {
+  return chips(scope, label).getByRole("button", { pressed: true })
+}
+
+// The details of the chosen day, under the calendar.
+export function dayDetail(page: Page, date: string): Locator {
+  return page.getByRole("region", { name: date, exact: true })
 }
 
 // The wrapper holding a field's label and its control. Many labels are not tied to
