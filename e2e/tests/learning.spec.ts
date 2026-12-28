@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { keyboardCarry, mouseDrag, touchDragTo } from "./drag"
-import { expect, openCurriculum, openSection, rowAction, test } from "./helpers"
+import { expect, openCurriculum, openSection, pick, rowAction, test } from "./helpers"
 
 test.describe.configure({ mode: "serial" })
 
@@ -25,6 +25,11 @@ const lessons = (page: Page) =>
   page.getByRole("region", { name: "Lessons" }).getByRole("listitem")
 
 const assignments = (page: Page) => page.getByRole("region", { name: "Assignments" })
+
+async function openLessons(page: Page, name: string) {
+  await open(page, name)
+  await pick(page, "Sections", "Lessons")
+}
 
 async function inOrder(page: Page, names: string[]) {
   await expect(lessons(page)).toHaveText(names.map((name, i) => new RegExp(`${i + 1}\\. ${name}`)))
@@ -58,11 +63,13 @@ test("two curricula are set up", async ({ page }) => {
 })
 
 test("lessons are reordered by dragging and from the menu", async ({ page, isMobile }) => {
-  await open(page, FIRST)
+  await openLessons(page, FIRST)
   const drag = isMobile ? touchDragTo : mouseDrag
   const grip = (name: string) => page.getByRole("button", { name: `Drag ${name}` })
   await inOrder(page, NAMES)
 
+  // The list ends the page; at its foot no lesson is under the tab bar of a phone.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await drag(page, grip("Charlie"), lessons(page).nth(0))
   await inOrder(page, ["Charlie", "Alpha", "Bravo"])
 
@@ -72,11 +79,12 @@ test("lessons are reordered by dragging and from the menu", async ({ page, isMob
   await inOrder(page, NAMES)
 
   await page.reload()
+  await pick(page, "Sections", "Lessons")
   await inOrder(page, NAMES)
 })
 
 test("a lesson is moved with the keyboard", async ({ page }) => {
-  await open(page, FIRST)
+  await openLessons(page, FIRST)
 
   await keyboardCarry(page, page.getByRole("button", { name: "Drag Alpha" }), ["ArrowDown"], "lesson 3")
   await page.keyboard.press("Space")

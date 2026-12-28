@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react"
-import { Link } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
 import { api, type ArchivedReport, type ReportingPeriod, type SchoolYear } from "@/lib/api"
 import { toDateString } from "@/lib/dates"
@@ -61,15 +60,11 @@ export function Reports() {
 
   if (schoolYears.length === 0) {
     return (
-      <Card>
-        <CardContent className="text-muted-foreground">
-          No school year set up yet.{" "}
-          <Link to="/settings/students" className="font-semibold text-primary underline">
-            Add one for {activeStudent.name}
-          </Link>
-          .
-        </CardContent>
-      </Card>
+      <Section title="Reports">
+        <Card>
+          <CardContent className="text-muted-foreground">Reports need a school year.</CardContent>
+        </Card>
+      </Section>
     )
   }
 
