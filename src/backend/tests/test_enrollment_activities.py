@@ -42,6 +42,31 @@ def test_the_activities_of_a_curriculum_are_listed_latest_first(client):
     assert all(a["counted"] for a in listed)
 
 
+def test_only_the_activities_of_that_curriculum_are_listed(client):
+    family, student, subject, enrollment = _setup(client)
+    other = enroll(client, student, curriculum(client, family, subject, name="Another"))
+    _log(client, student, "2026-09-01", enrollment_id=enrollment["id"], duration_minutes=30)
+    _log(client, student, "2026-09-01", enrollment_id=other["id"], duration_minutes=45)
+
+    assert [a["duration_minutes"] for a in _listed(client, enrollment)] == [30]
+    assert [a["duration_minutes"] for a in _listed(client, other)] == [45]
+
+
+def test_the_counted_time_listed_adds_up_to_the_total(client):
+    _, student, _, enrollment = _setup(client)
+    linked = {"enrollment_id": enrollment["id"]}
+    _log(client, student, "2026-09-01", duration_minutes=30, **linked)
+    sick = _log(client, student, "2026-09-02", duration_minutes=45, **linked)
+    _log(client, student, "2026-09-03", duration_minutes=15, **linked)
+    client.patch(f"/api/school-days/{sick['school_day_id']}", json={"status": "sick"})
+
+    counted = sum(a["duration_minutes"] for a in _listed(client, enrollment) if a["counted"])
+    total = client.get(f"/api/enrollments?student_id={student['id']}").json()
+
+    assert counted == 45
+    assert [e["minutes_logged"] for e in total] == [counted]
+
+
 def test_time_on_a_day_without_instruction_is_listed_as_not_counted(client):
     _, student, _, enrollment = _setup(client)
     record = _log(
