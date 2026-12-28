@@ -7,12 +7,13 @@ interface SubjectChipProps {
   // subjects and again under each requirement it is mapped to.
   dragId: string
   name: string
+  color: string
   onRemove?: () => void
   removeLabel?: string
 }
 
 // A subject that can be dragged onto a requirement.
-export function SubjectChip({ dragId, name, onRemove, removeLabel }: SubjectChipProps) {
+export function SubjectChip({ dragId, name, color, onRemove, removeLabel }: SubjectChipProps) {
   const { ref, isDragging } = useDragSource(dragId, name)
   return (
     <span className="inline-flex items-center gap-1">
@@ -20,17 +21,18 @@ export function SubjectChip({ dragId, name, onRemove, removeLabel }: SubjectChip
         ref={ref}
         type="button"
         className={cn(
-          "flex min-h-9 cursor-grab select-none items-center rounded-full border bg-secondary px-3 text-sm font-medium text-secondary-foreground [-webkit-touch-callout:none] pointer-coarse:min-h-11",
+          "flex min-h-11 cursor-grab select-none items-center gap-2 rounded-full bg-muted px-3.5 text-[14.5px] font-semibold [-webkit-touch-callout:none]",
           isDragging && "cursor-grabbing shadow-lg",
         )}
       >
+        <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
         {name}
       </button>
       {onRemove && (
         <button
           type="button"
           aria-label={removeLabel}
-          className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted pointer-coarse:size-11"
+          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
           onClick={onRemove}
         >
           <X className="size-4" />

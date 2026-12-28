@@ -4,15 +4,12 @@ import { StudentProvider, useStudents } from "@/context/StudentContext"
 import { ThemeProvider } from "@/context/ThemeContext"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppShell } from "@/components/AppShell"
-import { RecordsLayout } from "@/components/RecordsLayout"
 import { Onboarding } from "@/pages/Onboarding"
 import { Today } from "@/pages/Today"
 import { Calendar } from "@/pages/Calendar"
 import { Academics } from "@/pages/Academics"
 import { Curriculum } from "@/pages/Curriculum"
-import { Compliance } from "@/pages/Compliance"
-import { Reports } from "@/pages/Reports"
-import { Courses } from "@/pages/Courses"
+import { Records } from "@/pages/Records"
 import { Graduation } from "@/pages/Graduation"
 import { Reading } from "@/pages/Reading"
 import { Search } from "@/pages/Search"
@@ -61,13 +58,11 @@ function AppContent() {
         <Route path="/search" element={<Search />} />
         <Route path="/academics" element={<Academics />} />
         <Route path="/academics/:enrollmentId" element={<Curriculum />} />
-        <Route element={<RecordsLayout />}>
-          <Route path="/compliance" element={<Compliance />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route path="/courses" element={<Courses />} />
-          <Route path="/graduation" element={<Graduation />} />
-          <Route path="/reading" element={<Reading />} />
-        </Route>
+        <Route path="/compliance" element={<Records />} />
+        <Route path="/reports" element={<Navigate to="/compliance" replace />} />
+        <Route path="/courses" element={<Navigate to="/compliance" replace />} />
+        <Route path="/graduation" element={<Graduation />} />
+        <Route path="/reading" element={<Reading />} />
         <Route path="/students" element={<Navigate to="/settings/students" replace />} />
         <Route path="/settings" element={<SettingsHome />} />
         <Route path="/settings/students" element={<Students />} />

@@ -4,13 +4,15 @@ import { api, type GraduationPlan, type PlanCategory, type PlanCourse, type Subj
 import { creditText } from "@/lib/records"
 import { ActionMenu } from "@/components/ActionMenu"
 import { CategoryDialog } from "@/components/CategoryDialog"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { BackLink, PageHeader, Screen } from "@/components/ui/page"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 
 function CourseList({ courses }: { courses: PlanCourse[] }) {
   return (
-    <ul className="text-sm text-muted-foreground">
+    <ul className="text-[13px] text-muted-foreground">
       {courses.map((course, index) => (
         <li key={index} className="break-words">
           {course.title} · {creditText(course.credit_earned)} · {course.year}
@@ -52,23 +54,30 @@ export function Graduation() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Graduation plan</h2>
-        <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
-          + Add Category
-        </Button>
-      </div>
+    <Screen>
+      <BackLink to="/compliance">Records</BackLink>
+      <PageHeader
+        account={false}
+        title="Graduation plan"
+        sub={
+          plan.categories.length > 0
+            ? `${plan.earned} of ${creditText(plan.required)} earned · ${creditText(
+                Math.round((plan.required - plan.earned) * 100) / 100,
+              )} remaining`
+            : undefined
+        }
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus />
+            Add category
+          </Button>
+        }
+      />
 
-      {plan.categories.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+      {plan.categories.length === 0 && (
+        <p className="px-4 text-muted-foreground">
           Optional. Set how many credits {activeStudent.name} is to earn in each area, such as
           English or mathematics. Finalised course records with a credit count toward it.
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {plan.earned} of {creditText(plan.required)} earned ·{" "}
-          {creditText(Math.round((plan.required - plan.earned) * 100) / 100)} remaining
         </p>
       )}
 
@@ -147,6 +156,6 @@ export function Graduation() {
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

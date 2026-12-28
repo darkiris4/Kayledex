@@ -6,7 +6,8 @@ import { deleteWithUndo, useDeleted, useOnDeleted } from "@/lib/undo"
 import { ActionMenu } from "@/components/ActionMenu"
 import { BookDialog } from "@/components/BookDialog"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Plus } from "lucide-react"
+import { BackLink, Group, PageHeader, Screen, Section, Tile } from "@/components/ui/page"
 
 function dated(value: string): string {
   return fromDateString(value).toLocaleDateString(undefined, {
@@ -53,61 +54,61 @@ export function Reading() {
   ].filter((group) => group.books.length > 0)
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Reading log</h2>
-        <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
-          + Add Book
-        </Button>
-      </div>
+    <Screen>
+      <BackLink to="/compliance">Records</BackLink>
+      <PageHeader
+        account={false}
+        title="Reading log"
+        sub={activeStudent.name}
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus />
+            Add book
+          </Button>
+        }
+      />
 
       {groups.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="px-4 text-muted-foreground">
           No books yet. List what {activeStudent.name} reads, with dates and notes if wanted.
         </p>
       )}
 
       {groups.map((group) => (
-        <Card key={group.title} role="region" aria-label={group.title}>
-          <CardHeader>
-            <CardTitle className="text-base">
-              {group.title} ({group.books.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y">
-              {group.books.map((book) => (
-                <li key={book.id} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0 break-words">
-                    <p className="font-medium">{book.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {[book.author, dates(book)].filter(Boolean).join(" · ")}
-                    </p>
-                    {book.notes && (
-                      <p className="whitespace-pre-line text-sm text-muted-foreground">{book.notes}</p>
-                    )}
-                  </div>
-                  <ActionMenu
-                    label={`Actions for ${book.title}`}
-                    actions={[
-                      { label: "Edit", onSelect: () => setEditing(book) },
-                      {
-                        label: "Remove",
-                        destructive: true,
-                        onSelect: () =>
-                          deleteWithUndo({
-                            key: `book:${book.id}`,
-                            message: `Removed "${book.title}"`,
-                            remove: () => api.readingLog.delete(book.id),
-                          }),
-                      },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <Section key={group.title} label={group.title} title={group.title} aside={group.books.length}>
+          <Group>
+            {group.books.map((book) => (
+              <li key={book.id} className="flex min-h-14 items-center gap-3 py-2 pr-2 pl-4">
+                <Tile color="#f0704e">{book.title.charAt(0).toUpperCase()}</Tile>
+                <div className="min-w-0 flex-1 break-words">
+                  <p className="font-semibold">{book.title}</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {[book.author, dates(book)].filter(Boolean).join(" · ")}
+                  </p>
+                  {book.notes && (
+                    <p className="text-[13px] whitespace-pre-line text-muted-foreground">{book.notes}</p>
+                  )}
+                </div>
+                <ActionMenu
+                  label={`Actions for ${book.title}`}
+                  actions={[
+                    { label: "Edit", onSelect: () => setEditing(book) },
+                    {
+                      label: "Remove",
+                      destructive: true,
+                      onSelect: () =>
+                        deleteWithUndo({
+                          key: `book:${book.id}`,
+                          message: `Removed "${book.title}"`,
+                          remove: () => api.readingLog.delete(book.id),
+                        }),
+                    },
+                  ]}
+                />
+              </li>
+            ))}
+          </Group>
+        </Section>
       ))}
 
       {editing && (
@@ -118,6 +119,6 @@ export function Reading() {
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </Screen>
   )
 }

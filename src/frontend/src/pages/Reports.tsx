@@ -6,16 +6,16 @@ import { toDateString } from "@/lib/dates"
 import { ArchivedReportsCard } from "@/components/ArchivedReportsCard"
 import { PeriodReportCard } from "@/components/PeriodReportCard"
 import { TranscriptCard } from "@/components/TranscriptCard"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { ACTION_ACCENT, ACTION_PLAIN, Group, ROW, RowText, Section } from "@/components/ui/page"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const REPORTS = [
-  { slug: "attendance", label: "Attendance Report" },
-  { slug: "subject-activity", label: "Subject Activity Report" },
-  { slug: "report-card", label: "Academic Report Card" },
-  { slug: "curriculum-progress", label: "Curriculum Progress Report" },
-  { slug: "daily-activity-log", label: "Daily Activity Log" },
+  { slug: "attendance", label: "Attendance", detail: "Days and hours by status" },
+  { slug: "subject-activity", label: "Subject activity", detail: "Time per subject and each curriculum's own grade" },
+  { slug: "report-card", label: "Report card", detail: "Every curriculum's progress and its own grade, if scored" },
+  { slug: "curriculum-progress", label: "Curriculum progress", detail: "Lessons completed per curriculum" },
+  { slug: "daily-activity-log", label: "Daily activity log", detail: "Every entry, day by day" },
 ] as const
 
 function isCurrent(year: SchoolYear) {
@@ -61,13 +61,15 @@ export function Reports() {
 
   if (schoolYears.length === 0) {
     return (
-      <p className="text-muted-foreground">
-        No school year set up yet.{" "}
-        <Link to="/settings/students" className="underline">
-          Add one for {activeStudent.name}
-        </Link>
-        .
-      </p>
+      <Card>
+        <CardContent className="text-muted-foreground">
+          No school year set up yet.{" "}
+          <Link to="/settings/students" className="font-semibold text-primary underline">
+            Add one for {activeStudent.name}
+          </Link>
+          .
+        </CardContent>
+      </Card>
     )
   }
 
@@ -90,83 +92,82 @@ export function Reports() {
     }
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-semibold">Reports</h2>
-          <Select value={schoolYearId} onValueChange={setSchoolYearId}>
-            <SelectTrigger aria-label="School year" className="min-w-[160px]">
-              <SelectValue placeholder="Select year" />
-            </SelectTrigger>
-            <SelectContent>
-              {schoolYears.map((y) => (
-                <SelectItem key={y.id} value={y.id}>
-                  {y.name}
-                  {isCurrent(y) ? " (current)" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {schoolYear && (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm">
-              <a href={`/api/reports/all?school_year_id=${schoolYear.id}&format=pdf`}>
-                Download All (PDF)
-              </a>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <a href={`/api/reports/all?school_year_id=${schoolYear.id}&format=csv`}>
-                Download All (CSV)
-              </a>
-            </Button>
-          </div>
-        )}
-      </div>
+  const url = (slug: string, yearId: string, format: "pdf" | "csv") =>
+    `/api/reports/${slug}?school_year_id=${yearId}&format=${format}`
 
-      {schoolYear && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            Covers {schoolYear.start_date} to {schoolYear.end_date}.
-          </p>
-          {REPORTS.map((report) => (
-            <Card key={report.slug}>
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base">{report.label}</CardTitle>
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild size="sm" variant="outline">
-                    <a href={`/api/reports/${report.slug}?school_year_id=${schoolYear.id}&format=pdf`}>
-                      Download PDF
-                    </a>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <a href={`/api/reports/${report.slug}?school_year_id=${schoolYear.id}&format=csv`}>
-                      Download CSV
-                    </a>
-                  </Button>
+  return (
+    <>
+      <Section
+        title="Reports"
+        foot={schoolYear && `Covers ${schoolYear.start_date} to ${schoolYear.end_date}.`}
+      >
+        <Group>
+          <li className={`${ROW} justify-between`}>
+            <span className="font-semibold">School year</span>
+            <Select value={schoolYearId} onValueChange={setSchoolYearId}>
+              <SelectTrigger aria-label="School year">
+                <SelectValue placeholder="Select year" />
+              </SelectTrigger>
+              <SelectContent>
+                {schoolYears.map((y) => (
+                  <SelectItem key={y.id} value={y.id}>
+                    {y.name}
+                    {isCurrent(y) ? " (current)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </li>
+          {schoolYear &&
+            REPORTS.map((report) => (
+              <li key={report.slug} className={`${ROW} flex-wrap justify-end`}>
+                <span className="flex min-w-0 flex-1 basis-40">
+                  <RowText title={report.label} detail={report.detail} />
+                </span>
+                <span className="flex gap-1.5">
+                  <a className={ACTION_ACCENT} aria-label="Download PDF" href={url(report.slug, schoolYear.id, "pdf")}>
+                    PDF
+                  </a>
+                  <a className={ACTION_PLAIN} aria-label="Download CSV" href={url(report.slug, schoolYear.id, "csv")}>
+                    CSV
+                  </a>
                   {report.slug === "report-card" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <button
+                      type="button"
+                      className={ACTION_PLAIN}
+                      aria-label="Archive PDF"
                       disabled={archiving}
                       onClick={() => archiveReportCard(schoolYear.id)}
                     >
-                      Archive PDF
-                    </Button>
+                      Archive
+                    </button>
                   )}
-                </div>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      )}
+                </span>
+              </li>
+            ))}
+          {schoolYear && (
+            <li className={`${ROW} flex-wrap justify-end`}>
+              <span className="flex min-w-0 flex-1 basis-40">
+                <RowText title="All five as one ZIP" detail="Branded with the family's logo" />
+              </span>
+              <span className="flex gap-1.5">
+                <a className={ACTION_ACCENT} aria-label="Download All (PDF)" href={url("all", schoolYear.id, "pdf")}>
+                  PDF
+                </a>
+                <a className={ACTION_PLAIN} aria-label="Download All (CSV)" href={url("all", schoolYear.id, "csv")}>
+                  CSV
+                </a>
+              </span>
+            </li>
+          )}
+        </Group>
+      </Section>
 
       <PeriodReportCard studentId={studentId} periods={periods} onArchived={loadArchived} />
 
       <TranscriptCard key={studentId} studentId={studentId} onArchived={loadArchived} />
 
       <ArchivedReportsCard reports={archived} onChanged={loadArchived} />
-    </div>
+    </>
   )
 }

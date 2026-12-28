@@ -6,9 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 interface MapSubjectPickerProps {
   subjects: Subject[]
   onMap: (subjectId: string) => Promise<void>
+  placeholder?: string
 }
 
-export function MapSubjectPicker({ subjects, onMap }: MapSubjectPickerProps) {
+export function MapSubjectPicker({
+  subjects,
+  onMap,
+  placeholder = "Map a subject…",
+}: MapSubjectPickerProps) {
   const [subjectId, setSubjectId] = useState("")
   const [saving, setSaving] = useState(false)
 
@@ -26,8 +31,8 @@ export function MapSubjectPicker({ subjects, onMap }: MapSubjectPickerProps) {
   return (
     <div className="flex items-center gap-2">
       <Select value={subjectId} onValueChange={setSubjectId}>
-        <SelectTrigger size="sm" className="h-8 w-[160px] pointer-coarse:h-11">
-          <SelectValue placeholder="Map a subject…" />
+        <SelectTrigger size="sm" className="w-44 border-dashed border-muted-foreground bg-transparent text-sm text-muted-foreground">
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
           {subjects.map((s) => (
@@ -37,7 +42,7 @@ export function MapSubjectPicker({ subjects, onMap }: MapSubjectPickerProps) {
           ))}
         </SelectContent>
       </Select>
-      <Button size="sm" variant="outline" disabled={!subjectId || saving} onClick={handleMap}>
+      <Button size="sm" variant="outline" className={subjectId ? "" : "hidden"} disabled={saving} onClick={handleMap}>
         Map
       </Button>
     </div>

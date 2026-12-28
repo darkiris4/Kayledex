@@ -248,3 +248,9 @@ export function Chips<T extends string>({
     </div>
   )
 }
+
+// The rounded links and buttons at the end of a row, such as a report's formats.
+export const ACTION =
+  "inline-flex min-h-11 min-w-12 shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-50"
+export const ACTION_ACCENT = `${ACTION} bg-soft text-primary`
+export const ACTION_PLAIN = `${ACTION} bg-muted`

@@ -17,6 +17,8 @@ import { MapSubjectPicker } from "@/components/MapSubjectPicker"
 import { RequirementRow } from "@/components/RequirementRow"
 import { SubjectChip } from "@/components/SubjectChip"
 import { DragArea } from "@/lib/drag"
+import { subjectColor } from "@/lib/subjects"
+import { GROUP, Section } from "@/components/ui/page"
 
 export function Compliance() {
   const { activeStudent } = useStudents()
@@ -116,13 +118,15 @@ export function Compliance() {
 
   if (!schoolYear) {
     return (
-      <p className="text-muted-foreground">
-        No school year covers today's date yet.{" "}
-        <Link to="/settings/students" className="underline">
-          Add one for {activeStudent.name}
-        </Link>
-        .
-      </p>
+      <Card>
+        <CardContent className="text-muted-foreground">
+          No school year covers today's date yet.{" "}
+          <Link to="/settings/students" className="font-semibold text-primary underline">
+            Add one for {activeStudent.name}
+          </Link>
+          .
+        </CardContent>
+      </Card>
     )
   }
 
@@ -155,81 +159,78 @@ export function Compliance() {
 
   if (!report) return <p className="text-muted-foreground">Loading…</p>
 
+  const evaluated = report.results.filter((r) => r.satisfied !== null)
+  const documented = evaluated.filter((r) => r.satisfied).length
+  const takesSubjects = subjects.length > 0 && report.results.some((r) => r.type === "required_subject")
+  const colorOf = (subject: Subject) => subjectColor(subject)
+
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl font-semibold">{report.profile?.name}</h2>
-        <p className="text-xs text-muted-foreground">
-          Requirements version {report.profile?.version} · last verified {report.profile?.last_verified}
-        </p>
-      </div>
-
-      {profileDetail?.notes && (
-        <Card className="border-primary/30 bg-primary/5">
-          <CardContent className="pt-4 text-sm">{profileDetail.notes}</CardContent>
-        </Card>
-      )}
-
-      <DragArea onDrop={handleDrop}>
-        <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
-          {subjects.length > 0 && report.results.some((r) => r.type === "required_subject") && (
-            <Card className="lg:sticky lg:top-4 lg:w-60 lg:shrink-0">
-              <CardHeader>
-                <CardTitle>Subjects</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <p className="text-xs text-muted-foreground">
-                  Drag a subject onto a requirement, or choose it from the list in the
-                  requirement.
-                </p>
-                <div role="group" aria-label="Subjects to map" className="flex flex-wrap gap-2">
-                  {subjects.map((s) => (
-                    <SubjectChip key={s.id} dragId={`subject:${s.id}`} name={s.name} />
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+    <Section
+      title={`${report.profile?.name} · ${documented} of ${evaluated.length} documented`}
+      foot={
+        <div className="flex flex-col gap-1.5">
+          {takesSubjects && (
+            <p>Drag a subject onto a requirement it satisfies, or choose it from the list in the requirement.</p>
           )}
-
-          <Card className="min-w-0 flex-1">
-            <CardContent className="pt-6">
-              <ul aria-label="Requirements" className="flex flex-col gap-1">
-                {report.results.map((result) => {
-                  const mapped = mappedSubjects(result.requirement_id)
-                  const unmapped = subjects.filter((s) => !mapped.includes(s))
-                  return (
-                    <RequirementRow key={result.requirement_id} result={result}>
-                      {result.type === "required_subject" && (
-                        <>
-                          {mapped.map((s) => (
-                            <SubjectChip
-                              key={s.id}
-                              dragId={`mapped:${result.requirement_id}:${s.id}`}
-                              name={s.name}
-                              removeLabel={`Unmap ${s.name} from ${result.label}`}
-                              onRemove={() => unmap(result.requirement_id, s.id)}
-                            />
-                          ))}
-                          {unmapped.length > 0 && (
-                            <MapSubjectPicker
-                              subjects={unmapped}
-                              onMap={(subjectId) => map(result.requirement_id, subjectId)}
-                            />
-                          )}
-                        </>
-                      )}
-                    </RequirementRow>
-                  )
-                })}
-              </ul>
-            </CardContent>
-          </Card>
+          {profileDetail?.notes && <p>{profileDetail.notes}</p>}
+          <p>
+            Requirements version {report.profile?.version} · last verified {report.profile?.last_verified}
+          </p>
+          {report.disclaimer && <p>{report.disclaimer}</p>}
+        </div>
+      }
+    >
+      <DragArea onDrop={handleDrop}>
+        <div className={GROUP}>
+          <ul aria-label="Requirements" className="rows">
+            {report.results.map((result) => {
+              const mapped = mappedSubjects(result.requirement_id)
+              const unmapped = subjects.filter((s) => !mapped.includes(s))
+              return (
+                <RequirementRow
+                  key={result.requirement_id}
+                  result={result}
+                  mapped={mapped.map((s) => s.name)}
+                  picker={
+                    result.type === "required_subject" &&
+                    unmapped.length > 0 && (
+                      <MapSubjectPicker
+                        subjects={unmapped}
+                        placeholder="Drop a subject here"
+                        onMap={(subjectId) => map(result.requirement_id, subjectId)}
+                      />
+                    )
+                  }
+                >
+                  {mapped.map((s) => (
+                    <SubjectChip
+                      key={s.id}
+                      dragId={`mapped:${result.requirement_id}:${s.id}`}
+                      name={s.name}
+                      color={colorOf(s)}
+                      removeLabel={`Unmap ${s.name} from ${result.label}`}
+                      onRemove={() => unmap(result.requirement_id, s.id)}
+                    />
+                  ))}
+                  {unmapped.length > 0 && (
+                    <MapSubjectPicker
+                      subjects={unmapped}
+                      onMap={(subjectId) => map(result.requirement_id, subjectId)}
+                    />
+                  )}
+                </RequirementRow>
+              )
+            })}
+          </ul>
+          {takesSubjects && (
+            <div role="group" aria-label="Subjects to map" className="flex flex-wrap gap-2 border-t px-4 py-3">
+              {subjects.map((s) => (
+                <SubjectChip key={s.id} dragId={`subject:${s.id}`} name={s.name} color={colorOf(s)} />
+              ))}
+            </div>
+          )}
         </div>
       </DragArea>
-
-      {report.disclaimer && (
-        <p className="text-xs text-muted-foreground">{report.disclaimer}</p>
-      )}
-    </div>
+    </Section>
   )
 }

@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ACTION_ACCENT, ACTION_PLAIN, Group, ROW, Section } from "@/components/ui/page"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
 
 // The transcript of all of a student's official course records. It belongs to no school
 // year, so it stands apart from the yearly reports.
@@ -48,49 +46,54 @@ export function TranscriptCard({
   if (official === null) return null
 
   return (
-    <Card role="region" aria-label="Transcript">
-      <CardHeader>
-        <CardTitle className="text-base">Transcript</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Section title="Transcript" label="Transcript" foot="Built from official course records.">
+      <Group>
         {!official ? (
-          <p className="text-sm text-muted-foreground">
-            A transcript lists official course records. Finalise one under Courses to start it.
-          </p>
+          <li className={`${ROW} text-muted-foreground`}>
+            A transcript lists official course records. Finalise a course record to start it.
+          </li>
         ) : (
           <>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-                <Checkbox
-                  id="transcript-signature"
-                  checked={signature}
-                  onCheckedChange={(checked) => setSignature(checked === true)}
-                />
-                <Label htmlFor="transcript-signature">Signature line</Label>
-              </div>
-              <div className="flex items-center gap-2 pointer-coarse:min-h-11">
-                <Checkbox
-                  id="transcript-descriptions"
-                  checked={descriptions}
-                  onCheckedChange={(checked) => setDescriptions(checked === true)}
-                />
-                <Label htmlFor="transcript-descriptions">Course descriptions</Label>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm" variant="outline">
-                <a href={url("pdf")}>Download PDF</a>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <a href={url("csv")}>Download CSV</a>
-              </Button>
-              <Button size="sm" variant="outline" disabled={archiving} onClick={archive}>
-                Archive PDF
-              </Button>
-            </div>
+            <li className={ROW}>
+              <Checkbox
+                id="transcript-signature"
+                checked={signature}
+                onCheckedChange={(checked) => setSignature(checked === true)}
+              />
+              <label htmlFor="transcript-signature" className="flex min-h-11 flex-1 items-center">
+                Signature line
+              </label>
+            </li>
+            <li className={ROW}>
+              <Checkbox
+                id="transcript-descriptions"
+                checked={descriptions}
+                onCheckedChange={(checked) => setDescriptions(checked === true)}
+              />
+              <label htmlFor="transcript-descriptions" className="flex min-h-11 flex-1 items-center">
+                Course descriptions
+              </label>
+            </li>
+            <li className={`${ROW} justify-end gap-1.5`}>
+              <a className={ACTION_ACCENT} aria-label="Download PDF" href={url("pdf")}>
+                PDF
+              </a>
+              <a className={ACTION_PLAIN} aria-label="Download CSV" href={url("csv")}>
+                CSV
+              </a>
+              <button
+                type="button"
+                className={ACTION_PLAIN}
+                aria-label="Archive PDF"
+                disabled={archiving}
+                onClick={archive}
+              >
+                Archive
+              </button>
+            </li>
           </>
         )}
-      </CardContent>
-    </Card>
+      </Group>
+    </Section>
   )
 }

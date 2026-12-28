@@ -11,11 +11,10 @@ import {
 import { formatMinutes } from "@/lib/format"
 import { toDateString } from "@/lib/dates"
 import { LEVEL_LABELS, versionCredit, versionGrade } from "@/lib/records"
-import { Badge } from "@/components/ui/badge"
 import { FinaliseDialog } from "@/components/FinaliseDialog"
 import { RecordVersionsDialog } from "@/components/RecordVersionsDialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { ACTION_ACCENT, Group, Pill, ROW, RowText, Section } from "@/components/ui/page"
 import { ActionMenu } from "@/components/ActionMenu"
 import { NoteDialog } from "@/components/NoteDialog"
 import { NoteList } from "@/components/NoteList"
@@ -106,124 +105,108 @@ export function Courses() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Course records</h2>
-      <Card>
-        <CardContent>
-          {records.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+    <>
+      <Section title="Course records" label="Course records">
+        <Group>
+          {records.length === 0 && (
+            <li className={`${ROW} text-muted-foreground`}>
               No courses recorded yet. A finished curriculum can be recorded as a course.
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y">
-              {records.map((record) => (
-                <li key={record.id} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0 break-words">
-                    <p className="font-medium">{record.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {recordFacts(record, subjectName(record.subject_id))}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{record.curriculum_name}</p>
-                    {record.official && (
-                      <p className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
-                        <Badge variant="secondary">Official</Badge>
-                        Finalised {toDateString(new Date(record.official.finalised_at))}
-                        {record.changed_since_finalised && (
-                          <Badge variant="outline">Changed since finalised</Badge>
-                        )}
-                      </p>
-                    )}
-                  </div>
-                  <ActionMenu
-                    label={`Actions for ${record.title}`}
-                    actions={[
-                      ...(record.can_finalise
-                        ? [
-                            {
-                              label: record.official ? "Finalise again…" : "Finalise…",
-                              onSelect: () => setFinalising(record),
-                            },
-                          ]
-                        : []),
-                      ...(record.official
-                        ? [
-                            { label: "Transcript year…", onSelect: () => setYear(record) },
-                            { label: "Finalised versions", onSelect: () => setHistory(record) },
-                          ]
-                        : []),
-                      { label: "Rename", onSelect: () => rename(record) },
-                      { label: "Remove", onSelect: () => remove(record), destructive: true },
-                    ]}
+            </li>
+          )}
+          {records.map((record) => (
+            <li key={record.id} className="flex items-center gap-2 py-2 pr-2 pl-4">
+              <div className="min-w-0 flex-1 break-words">
+                <p className="font-semibold">{record.title}</p>
+                <p className="text-[13px] text-muted-foreground">
+                  {recordFacts(record, subjectName(record.subject_id))}
+                </p>
+                <p className="text-[13px] text-muted-foreground">{record.curriculum_name}</p>
+                {record.official && (
+                  <p className="flex flex-wrap items-center gap-2 pt-1 text-[13px] text-muted-foreground">
+                    <Pill tone="accent">Official</Pill>
+                    Finalised {toDateString(new Date(record.official.finalised_at))}
+                    {record.changed_since_finalised && <Pill tone="warn">Changed since finalised</Pill>}
+                  </p>
+                )}
+              </div>
+              <ActionMenu
+                label={`Actions for ${record.title}`}
+                actions={[
+                  ...(record.can_finalise
+                    ? [
+                        {
+                          label: record.official ? "Finalise again…" : "Finalise…",
+                          onSelect: () => setFinalising(record),
+                        },
+                      ]
+                    : []),
+                  ...(record.official
+                    ? [
+                        { label: "Transcript year…", onSelect: () => setYear(record) },
+                        { label: "Finalised versions", onSelect: () => setHistory(record) },
+                      ]
+                    : []),
+                  { label: "Rename", onSelect: () => rename(record) },
+                  { label: "Remove", onSelect: () => remove(record), destructive: true },
+                ]}
+              />
+            </li>
+          ))}
+        </Group>
+        {unrecorded.length > 0 && (
+          <>
+            <Group aria-label="Finished curricula without a record">
+              {unrecorded.map((row) => (
+                <li key={row.enrollment_id} className={`${ROW} flex-wrap`}>
+                  <RowText
+                    title={row.curriculum_name}
+                    detail={`${row.completion_date ? `Completed ${row.completion_date} · ` : ""}records as ${row.suggested_title}`}
                   />
+                  <button
+                    type="button"
+                    className={ACTION_ACCENT}
+                    aria-label={`Create record for ${row.curriculum_name}`}
+                    onClick={() => run(() => api.courseRecords.create(row.enrollment_id))}
+                  >
+                    Create record
+                  </button>
                 </li>
               ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+            </Group>
+            <p className="px-4 text-[13px] text-muted-foreground">
+              Finished curricula can become records any time, one tap each.
+            </p>
+          </>
+        )}
+      </Section>
 
       {finalising && (
         <FinaliseDialog record={finalising} onSaved={reload} onClose={() => setFinalising(null)} />
       )}
       {history && <RecordVersionsDialog record={history} onClose={() => setHistory(null)} />}
 
-      {unrecorded.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Finished curricula without a record</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y">
-              {unrecorded.map((row) => (
-                <li
-                  key={row.enrollment_id}
-                  className="flex items-center justify-between gap-2 py-2"
-                >
-                  <div className="min-w-0 break-words">
-                    <p>{row.curriculum_name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {row.completion_date ? `Completed ${row.completion_date} · ` : ""}
-                      records as {row.suggested_title}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label={`Create record for ${row.curriculum_name}`}
-                    onClick={() => run(() => api.courseRecords.create(row.enrollment_id))}
-                  >
-                    Create record
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card role="region" aria-label="Subject notes">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">Subject notes</CardTitle>
+      <Section title="Subject notes" label="Subject notes">
+        {notes.every((n) => deleted(`note:${n.id}`)) ? (
+          <Card>
+            <CardContent className="text-muted-foreground">No notes yet.</CardContent>
+          </Card>
+        ) : (
+          <NoteList
+            notes={notes}
+            subjects={subjects}
+            enrollments={enrollments}
+            onChanged={reload}
+          />
+        )}
+        <div>
           <NoteDialog
             studentId={activeStudent.id}
             subjects={subjects}
             enrollments={enrollments}
             onSaved={reload}
           />
-        </CardHeader>
-        <CardContent>
-          {notes.every((n) => deleted(`note:${n.id}`)) ? (
-            <p className="text-sm text-muted-foreground">No notes yet.</p>
-          ) : (
-            <NoteList
-              notes={notes}
-              subjects={subjects}
-              enrollments={enrollments}
-              onChanged={reload}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </Section>
+    </>
   )
 }
