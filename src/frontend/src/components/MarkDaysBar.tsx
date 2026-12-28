@@ -4,7 +4,6 @@ import { formatDay } from "@/lib/dates"
 import { getStatusColor, SCHOOL_DAY_STATUSES, STATUS_LABELS } from "@/lib/schoolDayStatus"
 import type { DayRange } from "@/lib/useRangeSelect"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 
 interface MarkDaysBarProps {
   range: DayRange
@@ -32,46 +31,45 @@ export function MarkDaysBar({ range, schoolDays, colors, onMark, onCancel }: Mar
   }
 
   return (
-    <Card
+    <div
       role="region"
       aria-label="Mark selected days"
-      className="sticky bottom-20 z-30 md:bottom-4"
+      className="flex flex-col gap-2 rounded-[14px] bg-muted p-3"
     >
-      <CardContent className="flex flex-col gap-3 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-medium">
-            {range.start === range.end
-              ? formatDay(range.start, "short")
-              : `${formatDay(range.start, "short")} to ${formatDay(range.end, "short")}`}
-          </p>
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            Cancel
-          </Button>
-        </div>
-        {logged > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {logged === 1 ? "One of these days has" : `${logged} of these days have`} time
-            logged, which stays.
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2 pointer-coarse:gap-3">
-          {SCHOOL_DAY_STATUSES.map((status) => (
-            <Button
-              key={status}
-              variant="outline"
-              size="sm"
-              disabled={saving}
-              onClick={() => mark(status)}
-            >
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: getStatusColor(status, colors) }}
-              />
-              {STATUS_LABELS[status]}
-            </Button>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">
+          {range.start === range.end
+            ? formatDay(range.start, "short")
+            : `${formatDay(range.start, "short")} to ${formatDay(range.end, "short")}`}
+        </p>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+      {logged > 0 && (
+        <p className="text-[13px] text-muted-foreground">
+          {logged === 1 ? "One of these days has" : `${logged} of these days have`} time logged,
+          which stays.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {SCHOOL_DAY_STATUSES.map((status) => (
+          <button
+            key={status}
+            type="button"
+            disabled={saving}
+            onClick={() => mark(status)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-3.5 text-[14.5px] font-semibold disabled:opacity-50"
+          >
+            <span
+              aria-hidden
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: getStatusColor(status, colors) }}
+            />
+            {STATUS_LABELS[status]}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

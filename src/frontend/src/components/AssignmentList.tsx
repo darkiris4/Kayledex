@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { api, type Assessment, type Enrollment, type Subject } from "@/lib/api"
-import { Badge } from "@/components/ui/badge"
+import { Group, Pill } from "@/components/ui/page"
+import { formatDay } from "@/lib/dates"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ActionMenu } from "@/components/ActionMenu"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
@@ -53,74 +54,94 @@ export function AssignmentList({
     })
   }
 
+  const shown = assignments.filter((a) => !deleted(`assignment:${a.id}`))
+
   return (
     <>
-      <ul className="flex flex-col gap-3">
-        {assignments.filter((a) => !deleted(`assignment:${a.id}`)).map((a) => {
-          const subjectName = withinCurriculum
-            ? undefined
-            : subjects.find((s) => s.id === a.subject_id)?.name
-          const curriculumName = withinCurriculum
-            ? undefined
-            : enrollments.find((e) => e.id === a.enrollment_id)?.name
-          const done = a.status === "done"
-          const open = (
-            <button
-              type="button"
-              onClick={() => setEditing(a)}
-              className="min-h-11 w-full min-w-0 flex-1 rounded-md px-1 text-left hover:bg-muted"
-            >
-              {showDate ? `${a.date ?? "To do"} — ` : ""}
-              {subjectName ? `${subjectName}: ` : ""}
-              {a.name}
-              {a.points_earned != null && a.points_possible != null
-                ? ` (${a.points_earned}/${a.points_possible})`
-                : ""}
-              {curriculumName && (
-                <span className="ml-2 text-xs text-muted-foreground">{curriculumName}</span>
-              )}
-            </button>
-          )
-          return (
-            <li key={a.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-              <div className="flex items-center gap-2 pointer-coarse:gap-4">
-                <Checkbox
-                  aria-label={`${a.name} done`}
-                  checked={done}
-                  // A scored assignment is done; its score is cleared by editing it.
-                  disabled={a.points_earned != null}
-                  onCheckedChange={() =>
-                    run(() => api.assessments.update(a.id, { status: done ? "todo" : "done" }))
-                  }
-                />
-                {onMove ? (
-                  <Draggable dragId={`assignment:${a.id}`} label={a.name} className="flex-1">
-                    {open}
-                  </Draggable>
-                ) : (
-                  open
-                )}
-                {a.percentage != null && (
-                  <Badge variant="secondary">
-                    {a.percentage}%{a.letter_grade ? ` · ${a.letter_grade}` : ""}
-                  </Badge>
-                )}
-                <ActionMenu
-                  label={`Actions for ${a.name}`}
-                  actions={[
-                    { label: "Edit", onSelect: () => setEditing(a) },
-                    ...(onMove
-                      ? [{ label: "Move to curriculum…", onSelect: () => onMove(a) }]
-                      : []),
-                    { label: "Remove", onSelect: () => remove(a), destructive: true },
-                  ]}
-                />
-              </div>
-              <AttachmentManager associatedType="assessment" associatedId={a.id} />
-            </li>
-          )
-        })}
-      </ul>
+      {shown.length > 0 && (
+        <Group>
+          {shown.map((a) => {
+            const subjectName = withinCurriculum
+              ? undefined
+              : subjects.find((s) => s.id === a.subject_id)?.name
+            const curriculumName = withinCurriculum
+              ? undefined
+              : enrollments.find((e) => e.id === a.enrollment_id)?.name
+            const done = a.status === "done"
+            const scored = a.points_earned != null && a.points_possible != null
+            const details = [
+              a.type.charAt(0).toUpperCase() + a.type.slice(1),
+              showDate && (a.date ? formatDay(a.date, "short") : "To do"),
+              scored
+                ? `${a.points_earned}/${a.points_possible} points`
+                : a.points_possible != null
+                  ? `${a.points_possible} points`
+                  : "not graded",
+              subjectName,
+              curriculumName,
+            ].filter(Boolean)
+            const open = (
+              <button
+                type="button"
+                onClick={() => setEditing(a)}
+                className="min-h-11 w-full min-w-0 flex-1 text-left"
+              >
+                <span className={`block font-semibold break-words ${done ? "text-muted-foreground" : ""}`}>
+                  {a.name}
+                </span>
+                <span className="block text-[13px] break-words text-muted-foreground">
+                  {details.join(" · ")}
+                </span>
+              </button>
+            )
+            return (
+              <li key={a.id} className="flex flex-col py-1 pr-2 pl-4">
+                <div className="flex min-h-12 items-center gap-3">
+                  <Checkbox
+                    aria-label={`${a.name} done`}
+                    checked={done}
+                    className="size-7 rounded-full data-checked:border-good data-checked:bg-good data-checked:text-white dark:data-checked:bg-good [&_svg]:size-4"
+                    // A scored assignment is done; its score is cleared by editing it.
+                    disabled={a.points_earned != null}
+                    onCheckedChange={() =>
+                      run(() => api.assessments.update(a.id, { status: done ? "todo" : "done" }))
+                    }
+                  />
+                  {onMove ? (
+                    <Draggable dragId={`assignment:${a.id}`} label={a.name} className="flex-1">
+                      {open}
+                    </Draggable>
+                  ) : (
+                    open
+                  )}
+                  {a.percentage != null ? (
+                    <Pill tone={a.percentage >= 90 ? "good" : "accent"}>
+                      {a.percentage}%{a.letter_grade ? ` · ${a.letter_grade}` : ""}
+                    </Pill>
+                  ) : done && a.points_possible != null ? (
+                    <Pill tone="warn">Add score</Pill>
+                  ) : done ? null : (
+                    <Pill>To do</Pill>
+                  )}
+                  <ActionMenu
+                    label={`Actions for ${a.name}`}
+                    actions={[
+                      { label: "Edit", onSelect: () => setEditing(a) },
+                      ...(onMove
+                        ? [{ label: "Move to curriculum…", onSelect: () => onMove(a) }]
+                        : []),
+                      { label: "Remove", onSelect: () => remove(a), destructive: true },
+                    ]}
+                  />
+                </div>
+                <div className="pl-10">
+                  <AttachmentManager associatedType="assessment" associatedId={a.id} />
+                </div>
+              </li>
+            )
+          })}
+        </Group>
+      )}
       {editing && (
         <AssignmentDialog
           studentId={editing.student_id}

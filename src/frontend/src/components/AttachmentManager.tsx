@@ -58,16 +58,16 @@ export function AttachmentManager({ associatedType, associatedId }: AttachmentMa
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1 pointer-coarse:gap-x-5 pointer-coarse:gap-y-6 pointer-coarse:py-2.5">
+    <div className="flex flex-wrap items-center gap-2">
       {attachments.filter((a) => !deleted(`attachment:${a.id}`)).map((a) => (
-        <span key={a.id} className="flex items-center gap-1 pointer-coarse:gap-5 rounded bg-muted px-1.5 py-0.5 pointer-coarse:px-3 text-xs">
-          <button type="button" onClick={() => setPreviewing(a)} className="hover:underline">
+        <span key={a.id} className="flex min-w-0 items-center rounded-full bg-muted pl-3 text-[13px] font-semibold">
+          <button type="button" onClick={() => setPreviewing(a)} className="min-h-11 min-w-0 truncate">
             📎 {a.filename}
           </button>
           <button
             type="button"
             onClick={() => handleDelete(a)}
-            className="text-muted-foreground hover:text-destructive"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-destructive"
             aria-label={`Remove ${a.filename}`}
           >
             ×
@@ -85,7 +85,7 @@ export function AttachmentManager({ associatedType, associatedId }: AttachmentMa
         type="button"
         size="sm"
         variant="ghost"
-        className="h-6 px-2 text-xs"
+        className="px-2 text-[13px] text-primary"
         disabled={uploading}
         onClick={() => fileInputRef.current?.click()}
       >
@@ -96,7 +96,7 @@ export function AttachmentManager({ associatedType, associatedId }: AttachmentMa
           type="button"
           size="sm"
           variant="ghost"
-          className="h-6 px-2 text-xs"
+          className="px-2 text-[13px] text-primary"
           disabled={uploading}
           onClick={() => setScannerOpen(true)}
         >

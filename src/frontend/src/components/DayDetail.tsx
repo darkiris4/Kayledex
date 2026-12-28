@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import {
   api,
   type Assessment,
@@ -11,15 +11,10 @@ import {
 import { STATUS_LABELS, SCHOOL_DAY_STATUSES } from "@/lib/schoolDayStatus"
 import { formatMinutes } from "@/lib/format"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Draggable } from "@/components/Draggable"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog"
+import { GROUP, Group, ROW, SubjectTile } from "@/components/ui/page"
+import { formatDay } from "@/lib/dates"
+import { Plus } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { LogActivityDialog } from "@/components/LogActivityDialog"
 import { AssignmentDialog } from "@/components/AssignmentDialog"
@@ -35,9 +30,10 @@ interface DayDetailProps {
   familyId: string
   schoolYearId: string
   schoolDay: SchoolDay | undefined
-  // In a panel beside the calendar, or else in a dialog that closes with onClose.
-  panel: boolean
-  onClose: () => void
+  // Whether activities can be dragged onto days of the calendar.
+  draggable: boolean
+  // Further buttons under the day.
+  actions?: ReactNode
   onChanged: () => void
 }
 
@@ -47,8 +43,8 @@ export function DayDetail({
   familyId,
   schoolYearId,
   schoolDay,
-  panel,
-  onClose,
+  draggable,
+  actions,
   onChanged,
 }: DayDetailProps) {
   const [records, setRecords] = useState<InstructionRecord[]>([])
@@ -99,15 +95,30 @@ export function DayDetail({
   const shownRecords = records.filter((r) => !deleted(`activity:${r.id}`))
   const shownAssessments = assessments.filter((a) => !deleted(`assignment:${a.id}`))
 
+  const subjectOf = (id: string) => subjects.find((s) => s.id === id)
+
   function summary(record: InstructionRecord) {
+    const subject = subjectOf(record.subject_id)?.name
+    const link = linkLabel(record)
     return (
-      <>
-        {record.completed ? "✓" : "○"} {record.activity_description ?? "Activity"}
-        {record.duration_minutes != null ? ` (${formatMinutes(record.duration_minutes)})` : ""}
-        {linkLabel(record) && (
-          <span className="block text-xs text-muted-foreground">{linkLabel(record)}</span>
+      <span className="flex min-w-0 items-center gap-3">
+        <SubjectTile name={subject ?? "Activity"} color={subjectOf(record.subject_id)?.color} />
+        <span className="min-w-0 flex-1 break-words">
+          <span className="block font-semibold">{record.activity_description ?? subject}</span>
+          {record.activity_description && subject && (
+            <span className="block text-[13px] text-muted-foreground">{subject}</span>
+          )}
+          {link && <span className="block text-[13px] text-muted-foreground">{link}</span>}
+          {!record.completed && (
+            <span className="block text-[13px] text-muted-foreground">Not completed</span>
+          )}
+        </span>
+        {record.duration_minutes != null && (
+          <span className="shrink-0 text-[15px] text-muted-foreground tabular-nums">
+            {formatMinutes(record.duration_minutes)}
+          </span>
         )}
-      </>
+      </span>
     )
   }
 
@@ -138,119 +149,104 @@ export function DayDetail({
     onChanged()
   })
 
-  const logButton = <Button onClick={() => setLogDialogOpen(true)}>+ Log Activity</Button>
-  const body = (
-        <div className="flex flex-col gap-4">
-          <Select
-            value={schoolDay?.status ?? ""}
-            onValueChange={(value) => handleStatusChange(value as SchoolDayStatus)}
-            disabled={savingStatus}
-          >
-            <SelectTrigger aria-label="Day status">
-              <SelectValue placeholder="Set status" />
-            </SelectTrigger>
-            <SelectContent>
-              {SCHOOL_DAY_STATUSES.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {STATUS_LABELS[status]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {schoolDay ? (
-            shownRecords.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No activities logged.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {shownRecords.map((record) => (
-                  <li key={record.id} className="flex flex-col gap-1 pointer-coarse:gap-3 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      {panel ? (
-                        // Dragged from here onto a day of the calendar.
-                        <Draggable
-                          dragId={`activity:${record.id}`}
-                          label={record.activity_description ?? "activity"}
-                        >
-                          {summary(record)}
-                        </Draggable>
-                      ) : (
-                        <span className="min-w-0">{summary(record)}</span>
-                      )}
-                      <ActionMenu
-                        label={`Actions for ${record.activity_description ?? "activity"}`}
-                        actions={[
-                          { label: "Edit", onSelect: () => setEditing(record) },
-                          { label: "Move to date…", onSelect: () => setMoving(record) },
-                          { label: "Remove", onSelect: () => handleDeleteRecord(record.id), destructive: true },
-                        ]}
-                      />
-                    </div>
-                    <AttachmentManager associatedType="instruction_record" associatedId={record.id} />
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Nothing recorded for this day yet.
-            </p>
-          )}
-
-          <div className="flex flex-col gap-2 pointer-coarse:gap-4 border-t pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-muted-foreground">Assignments</span>
-              <AssignmentDialog
-                studentId={studentId}
-                subjects={subjects}
-                enrollments={enrollments}
-                doneOn={date}
-                onSaved={reloadAssessments}
-                trigger={
-                  <Button size="sm" variant="outline">
-                    + Log Assignment
-                  </Button>
-                }
-              />
-            </div>
-            {shownAssessments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No assignments done.</p>
-            ) : (
-              <AssignmentList
-                assignments={assessments}
-                subjects={subjects}
-                enrollments={enrollments}
-                onChanged={reloadAssessments}
-                showDate={false}
-              />
-            )}
-          </div>
-        </div>
-  )
-
   return (
     <>
-      {panel ? (
-        <Card role="region" aria-label={date}>
-          <CardHeader>
-            <CardTitle className="text-base">{date}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {body}
-            {logButton}
-          </CardContent>
-        </Card>
-      ) : (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{date}</DialogTitle>
-            </DialogHeader>
-            {body}
-            <DialogFooter>{logButton}</DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <section aria-label={date} className="flex flex-col gap-2">
+        <h2 className="px-4 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+          {formatDay(date)}
+        </h2>
+
+        <div className={GROUP}>
+          <div className={`${ROW} justify-between`}>
+            <span className="font-semibold">Day status</span>
+            <Select
+              value={schoolDay?.status ?? ""}
+              onValueChange={(value) => handleStatusChange(value as SchoolDayStatus)}
+              disabled={savingStatus}
+            >
+              <SelectTrigger aria-label="Day status">
+                <SelectValue placeholder="Set status" />
+              </SelectTrigger>
+              <SelectContent>
+                {SCHOOL_DAY_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {STATUS_LABELS[status]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Group>
+          {!schoolDay ? (
+            <li className={`${ROW} text-muted-foreground`}>Nothing recorded for this day yet.</li>
+          ) : shownRecords.length === 0 ? (
+            <li className={`${ROW} text-muted-foreground`}>No activities logged.</li>
+          ) : (
+            shownRecords.map((record) => (
+              <li key={record.id} className="flex flex-col py-2 pr-2 pl-4">
+                <div className="flex items-center gap-2">
+                  {draggable ? (
+                    // Dragged from here onto a day of the calendar.
+                    <Draggable
+                      dragId={`activity:${record.id}`}
+                      label={record.activity_description ?? "activity"}
+                      className="flex-1"
+                    >
+                      {summary(record)}
+                    </Draggable>
+                  ) : (
+                    <span className="min-w-0 flex-1">{summary(record)}</span>
+                  )}
+                  <ActionMenu
+                    label={`Actions for ${record.activity_description ?? "activity"}`}
+                    actions={[
+                      { label: "Edit", onSelect: () => setEditing(record) },
+                      { label: "Move to date…", onSelect: () => setMoving(record) },
+                      { label: "Remove", onSelect: () => handleDeleteRecord(record.id), destructive: true },
+                    ]}
+                  />
+                </div>
+                <div className="pl-11">
+                  <AttachmentManager associatedType="instruction_record" associatedId={record.id} />
+                </div>
+              </li>
+            ))
+          )}
+        </Group>
+
+        {shownAssessments.length > 0 && (
+          <AssignmentList
+            assignments={assessments}
+            subjects={subjects}
+            enrollments={enrollments}
+            onChanged={reloadAssessments}
+            showDate={false}
+          />
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setLogDialogOpen(true)}>
+            <Plus />
+            Log time
+          </Button>
+          <AssignmentDialog
+            studentId={studentId}
+            subjects={subjects}
+            enrollments={enrollments}
+            doneOn={date}
+            onSaved={reloadAssessments}
+            trigger={
+              <Button variant="outline">
+                <Plus />
+                Test or assignment
+              </Button>
+            }
+          />
+          {actions}
+        </div>
+      </section>
 
       {moving && (
         <MoveActivityDialog
