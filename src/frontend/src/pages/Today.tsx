@@ -158,6 +158,7 @@ export function Today() {
 
       <Section
         title="Logged today"
+        label="Logged today"
         foot={
           <>
             <SettledNumber value={summary.today.total_minutes} format={formatMinutes} /> logged today

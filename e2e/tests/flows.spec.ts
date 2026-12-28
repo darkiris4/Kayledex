@@ -18,6 +18,14 @@ import {
 
 test.describe.configure({ mode: "serial" })
 
+// Today as an assignment's row writes it.
+const shortToday = () =>
+  new Date(`${daysFromToday(0)}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  })
+
 // The row of an assignment, by its name.
 function assignment(page: Page, name: string) {
   return page.getByRole("main").getByRole("listitem").filter({ hasText: name })
@@ -90,7 +98,9 @@ test("an activity logged for today shows on the Today page", async ({ page }) =>
   await dialog.getByRole("button", { name: "Save" }).click()
 
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole("region", { name: "Logged today" }).getByText(ACTIVITY)).toBeVisible()
+  const entry = page.getByRole("region", { name: "Logged today" }).getByRole("listitem")
+  await expect(entry).toContainText(SUBJECT)
+  await expect(entry).toContainText(ACTIVITY)
   await expect(page.getByText("1h 30m logged today")).toBeVisible()
 })
 
@@ -150,6 +160,7 @@ test("a curriculum and a scored assignment can be added", async ({ page }) => {
   await expect(assignment(page, "Times tables")).toContainText("To do")
   await page.getByRole("checkbox", { name: "Times tables done" }).click()
   await expect(assignment(page, "Times tables")).not.toContainText("To do")
+  await expect(assignment(page, "Times tables")).toContainText(shortToday())
 })
 
 test("several scores are entered in one sheet", async ({ page }) => {
@@ -168,7 +179,7 @@ test("several scores are entered in one sheet", async ({ page }) => {
   await dialog.getByLabel("Points possible for Mental math").fill("10")
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
-  await expect(assignment(page, "Mental math")).toContainText("9/10 points")
+  await expect(assignment(page, "Mental math")).toContainText(`${shortToday()} · 9/10 points`)
   await expect(page.getByText("A · 90%", { exact: true })).toBeVisible()
 
   // Time logged from the page starts with its subject and curriculum.
