@@ -15,6 +15,12 @@ interface CurriculumRowProps {
   toDo: number
 }
 
+// Said in place of progress where there is nothing to count toward.
+function withoutEnd({ tracking }: Enrollment) {
+  if (tracking === "lessons") return "No lessons yet"
+  return tracking === "goal" ? "No goal set" : "No fixed end"
+}
+
 // A curriculum of the student: where it stands, its grade where it has one, and a bar
 // where there is an end to work toward.
 export function CurriculumRow({ enrollment, subject, gradeLevel, details = [], toDo }: CurriculumRowProps) {
@@ -43,7 +49,7 @@ export function CurriculumRow({ enrollment, subject, gradeLevel, details = [], t
             {[
               ...details,
               finished,
-              text ?? `No fixed end · ${formatMinutes(enrollment.minutes_logged)}`,
+              text ?? `${withoutEnd(enrollment)} · ${formatMinutes(enrollment.minutes_logged)}`,
               toDo > 0 ? `${toDo} to do` : null,
             ]
               .filter(Boolean)

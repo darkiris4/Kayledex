@@ -7,7 +7,7 @@ import {
   type Subject,
 } from "@/lib/api"
 import { Card, CardContent } from "@/components/ui/card"
-import { Group, Section } from "@/components/ui/page"
+import { Chevron, Group, ROW, RowText, Section } from "@/components/ui/page"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -84,6 +84,7 @@ export function LessonCard({
   const next = shown.findIndex((l) => l.number === enrollment.next_lesson)
   const from = Math.max(0, (next < 0 ? shown.length : next) - 3)
   const [ordering, setOrdering] = useState(false)
+  const skipped = shown.filter((l) => l.status === "skipped")
 
   // Puts a lesson where another one is, shifting those between.
   async function moveLesson(number: number, to: number) {
@@ -111,7 +112,7 @@ export function LessonCard({
   }
 
   return (
-    <Section title="Lessons" label="Lessons">
+    <Section label="Lessons">
       {lessons.length === 0 && (
         <Card>
           <CardContent className="text-muted-foreground">No lessons yet.</CardContent>
@@ -158,6 +159,19 @@ export function LessonCard({
             ))}
           </Group>
         </DragArea>
+      )}
+      {skipped.length > 0 && (
+        <Group>
+          <li>
+            <button type="button" className={`${ROW} hover:bg-muted`} onClick={() => setEditing(skipped[0])}>
+              <RowText
+                title={`Skipped lessons (${skipped.length})`}
+                detail={`Lesson ${skipped.map((l) => l.number).join(", ")}. They stay outstanding until completed or excused.`}
+              />
+              <Chevron />
+            </button>
+          </li>
+        </Group>
       )}
       {lessons.length > OPEN_LIST_LIMIT && (
         <Button

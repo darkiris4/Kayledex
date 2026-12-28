@@ -56,3 +56,40 @@ test("a recent day can be repeated and opens on the calendar", async ({ page }) 
     .click()
   await expect(dayDetail(page, yesterday).getByText("Yesterday's work")).toBeVisible()
 })
+
+test("the routine marks what is on now and what comes next", async ({ page }) => {
+  const students = await (await page.request.get("/api/students")).json()
+  // A subject of its own has nothing logged today, so neither item counts as done.
+  const added = await page.request.post("/api/subjects", {
+    data: { family_id: students[0].family_id, name: "Music" },
+  })
+  expect(added.status()).toBe(201)
+  const subject = await added.json()
+  const created: string[] = []
+  for (const [activity, start_time] of [
+    ["Morning block", "10:20"],
+    ["Midday block", "12:00"],
+  ]) {
+    const response = await page.request.post("/api/routine/items", {
+      data: {
+        student_id: students[0].id,
+        subject_id: subject.id,
+        activity_description: activity,
+        duration_minutes: 30,
+        start_time,
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+      },
+    })
+    expect(response.status()).toBe(201)
+    created.push((await response.json()).id)
+  }
+
+  await page.clock.setFixedTime(new Date(`${daysFromToday(0)}T10:35:00Z`))
+  await page.goto("/")
+  const rows = page.getByRole("region", { name: "Routine" }).getByRole("listitem")
+  await expect(rows.filter({ hasText: "Morning block" }).getByText("Now", { exact: true })).toBeVisible()
+  await expect(rows.filter({ hasText: "Midday block" }).getByText("Next", { exact: true })).toBeVisible()
+
+  for (const id of created) await page.request.delete(`/api/routine/items/${id}`)
+  await page.request.delete(`/api/subjects/${subject.id}`)
+})

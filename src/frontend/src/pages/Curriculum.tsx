@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Navigate, useParams } from "react-router-dom"
+import { Navigate, useParams, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
 import { BackLink, Bar, GROUP, PageHeader, ROW, Screen, Section, Segmented, Stat } from "@/components/ui/page"
 import { NoteDialog } from "@/components/NoteDialog"
@@ -58,7 +58,11 @@ export function Curriculum() {
   const [targeting, setTargeting] = useState(false)
   const [moving, setMoving] = useState<Assessment | null>(null)
   const [notice, setNotice] = useState<{ on: string; text: string } | null>(null)
-  const [section, setSection] = useState<"assignments" | "lessons" | "time">("assignments")
+  // A link to a lesson opens the page on its lessons.
+  const [shownFirst] = useState(useSearchParams()[0].get("show"))
+  const [section, setSection] = useState<"assignments" | "lessons" | "time">(
+    shownFirst === "lessons" ? "lessons" : "assignments",
+  )
   const [notes, setNotes] = useState<SubjectNote[]>([])
   const [library, setLibrary] = useState<CurriculumEntry[]>([])
 
@@ -217,9 +221,13 @@ export function Curriculum() {
             <Stat label={enrollment.tracking === "goal" ? "Goal" : "Progress"}>
               <p className={STAT}>
                 {enrollment.tracking === "lessons"
-                  ? `${enrollment.lessons_completed} of ${enrollment.lessons_total}`
-                  : enrollment.tracking === "goal" && enrollment.goal_hours
-                    ? `${Math.floor(enrollment.minutes_logged / 60)} of ${enrollment.goal_hours} h`
+                  ? enrollment.lessons_total > 0
+                    ? `${enrollment.lessons_completed} of ${enrollment.lessons_total}`
+                    : "No lessons yet"
+                  : enrollment.tracking === "goal"
+                    ? enrollment.goal_hours
+                      ? `${Math.floor(enrollment.minutes_logged / 60)} of ${enrollment.goal_hours} h`
+                      : "No goal set"
                     : "No fixed end"}
               </p>
               {percent != null && (
@@ -227,6 +235,8 @@ export function Curriculum() {
                   <Bar value={percent} label={`Progress of ${enrollment.name}`} className="mt-2" />
                   <p className="mt-1.5 text-xs text-muted-foreground">
                     <SettledNumber value={percent} />%
+                    {enrollment.lessons_skipped > 0 && ` · ${enrollment.lessons_skipped} skipped`}
+                    {enrollment.lessons_excused > 0 && ` · ${enrollment.lessons_excused} excused`}
                   </p>
                 </>
               )}

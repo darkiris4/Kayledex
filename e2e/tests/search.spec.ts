@@ -12,6 +12,12 @@ test("records are found by their words and opened", async ({ page }) => {
   await expect(activities.getByRole("link", { name: /^Fractions practice/ })).toBeVisible()
   await expect(page.getByRole("region", { name: "Lessons" }).getByRole("link").first()).toBeVisible()
 
+  // A lesson opens its curriculum on the lessons.
+  await page.getByRole("region", { name: "Lessons" }).getByRole("link").first().click()
+  await expect(page).toHaveURL(/\/academics\/[^/]+\?show=lessons$/)
+  await expect(page.getByRole("button", { name: "Lessons", exact: true, pressed: true })).toBeVisible()
+  await page.goBack()
+
   await activities.getByRole("link", { name: /^Fractions practice/ }).click()
   await expect(page).toHaveURL(/\/calendar\?date=\d{4}-\d\d-\d\d$/)
   await page.goBack()

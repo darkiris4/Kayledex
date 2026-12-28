@@ -71,7 +71,6 @@ function StudentRoutine({
     <Screen>
       <BackLink to="/settings">Settings</BackLink>
       <PageHeader
-        account={false}
         title="Daily routine"
         sub={`The subjects ${name} usually does`}
         actions={

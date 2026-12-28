@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { useStudents } from "@/context/StudentContext"
 import { useTheme } from "@/context/ThemeContext"
@@ -47,7 +47,7 @@ function useCurrentValues() {
 
 export function SettingsHome() {
   const [version, setVersion] = useState<string | null>(null)
-  const { theme, toggleTheme } = useTheme()
+  const { themeChoice, setThemeChoice } = useTheme()
   const values: Record<string, string> = useCurrentValues()
 
   useEffect(() => {
@@ -57,62 +57,66 @@ export function SettingsHome() {
       .catch(() => setVersion(null))
   }, [])
 
+  const about = version && (
+    <Section title="About">
+      <div className={GROUP}>
+        <p className={`${ROW} justify-between`}>
+          <span className="font-semibold">Kayledex</span>
+          <span className="text-muted-foreground">
+            {version === "dev" ? "Development build" : `Version ${version}`}
+          </span>
+        </p>
+      </div>
+    </Section>
+  )
+
   return (
     <Screen>
       <PageHeader title="Settings" sub="Everything else lives one level down" />
 
       {SETTINGS_GROUPS.map((group) => (
-        <Section key={group.title ?? group.rows[0].to} title={group.title}>
-          <ul className={GROUP}>
-            {group.title === "App" && (
-              <>
-                <li className={`${ROW} justify-between`}>
-                  <span className="font-semibold">Theme</span>
-                  <Segmented
-                    label="Theme"
-                    value={theme}
-                    options={[
-                      { value: "light", label: "Light" },
-                      { value: "dark", label: "Dark" },
-                    ]}
-                    onChange={(value) => value !== theme && toggleTheme()}
-                  />
+        <Fragment key={group.title ?? group.rows[0].to}>
+          {!group.title && about}
+          <Section title={group.title}>
+            <ul className={GROUP}>
+              {group.title === "App" && (
+                <>
+                  <li className={`${ROW} justify-between`}>
+                    <span className="font-semibold">Theme</span>
+                    <Segmented
+                      label="Theme"
+                      value={themeChoice}
+                      options={[
+                        { value: "auto", label: "Auto" },
+                        { value: "light", label: "Light" },
+                        { value: "dark", label: "Dark" },
+                      ]}
+                      onChange={setThemeChoice}
+                    />
+                  </li>
+                  <li className={`${ROW} flex-wrap justify-between`}>
+                    <span className="font-semibold">Accent</span>
+                    <AccentPicker />
+                  </li>
+                </>
+              )}
+              {group.rows.map(({ to, label }) => (
+                <li key={to}>
+                  <Link to={to} className={`${ROW} hover:bg-muted`}>
+                    <span className={`flex-1 font-semibold ${group.title ? "" : "text-destructive"}`}>
+                      {label}
+                    </span>
+                    {values[to] && (
+                      <span className="min-w-0 truncate text-muted-foreground">{values[to]}</span>
+                    )}
+                    <Chevron />
+                  </Link>
                 </li>
-                <li className={`${ROW} flex-wrap justify-between`}>
-                  <span className="font-semibold">Accent</span>
-                  <AccentPicker />
-                </li>
-              </>
-            )}
-            {group.rows.map(({ to, label }) => (
-              <li key={to}>
-                <Link to={to} className={`${ROW} hover:bg-muted`}>
-                  <span className={`flex-1 font-semibold ${group.title ? "" : "text-destructive"}`}>
-                    {label}
-                  </span>
-                  {values[to] && (
-                    <span className="min-w-0 truncate text-muted-foreground">{values[to]}</span>
-                  )}
-                  <Chevron />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
+              ))}
+            </ul>
+          </Section>
+        </Fragment>
       ))}
-
-      {version && (
-        <Section title="About">
-          <div className={GROUP}>
-            <p className={`${ROW} justify-between`}>
-              <span className="font-semibold">Kayledex</span>
-              <span className="text-muted-foreground">
-                {version === "dev" ? "Development build" : `Version ${version}`}
-              </span>
-            </p>
-          </div>
-        </Section>
-      )}
     </Screen>
   )
 }

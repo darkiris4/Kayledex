@@ -33,7 +33,8 @@ function dated(value: string): string {
 function destination(kind: SearchKind, hit: SearchHit): string {
   if (kind === "activities" || kind === "days") return `/calendar?date=${hit.date}`
   if (kind === "books") return "/reading"
-  return hit.enrollment_id ? `/academics/${hit.enrollment_id}` : "/academics"
+  if (!hit.enrollment_id) return "/academics"
+  return `/academics/${hit.enrollment_id}${kind === "lessons" ? "?show=lessons" : ""}`
 }
 
 export function Search() {

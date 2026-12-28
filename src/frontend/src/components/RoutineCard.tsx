@@ -240,7 +240,7 @@ export function RoutineCard({
                     <Button
                       variant="secondary"
                       size="xs"
-                      className="ml-1"
+                      className="ml-1 min-h-11 min-w-12"
                       disabled={busy}
                       aria-label={
                         skipped ? `Undo skip of ${entry.subject_name}` : `Skip ${entry.subject_name} today`

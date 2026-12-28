@@ -728,7 +728,7 @@ function SettingsSection({ section, title }: { section: SettingsSectionId; title
                     onChange={(e) =>
                       setColorForm((f) => ({ ...f, [status]: e.target.value }))
                     }
-                    className="h-8 w-8 cursor-pointer rounded border"
+                    className="size-11 cursor-pointer rounded border"
                   />
                   <span className="text-sm">{STATUS_LABELS[status]}</span>
                 </label>

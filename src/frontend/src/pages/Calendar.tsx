@@ -181,7 +181,7 @@ export function Calendar() {
 
       <DragArea onDrop={moveActivity}>
         <Screen>
-          <Card className="px-4.5">
+          <Card className="px-2.5 sm:px-4.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1">
                 <Button
@@ -235,17 +235,16 @@ export function Calendar() {
               <p className="text-muted-foreground">No school year covers this month.</p>
             ) : (
               <div>
-                <div className="grid grid-cols-7 gap-1 pb-1.5 text-center text-xs font-semibold text-muted-foreground">
+                <div className="grid grid-cols-7 gap-0.5 pb-1.5 sm:gap-1 text-center text-xs font-semibold text-muted-foreground">
                   {WEEKDAY_LABELS.map((label) => (
                     <div key={label}>
-                      <abbr title={label} className="no-underline sm:hidden">
+                      <abbr title={label} className="no-underline">
                         {label.charAt(0)}
                       </abbr>
-                      <span className="max-sm:hidden">{label}</span>
                     </div>
                   ))}
                 </div>
-                <div className={`grid grid-cols-7 gap-1 ${marking ? "cursor-crosshair touch-none" : ""}`}>
+                <div className={`grid grid-cols-7 gap-0.5 sm:gap-1 ${marking ? "cursor-crosshair touch-none" : ""}`}>
                   {cells.map((date, i) => {
                     if (!date) return <div key={`blank-${i}`} />
                     const dateStr = toDateString(date)

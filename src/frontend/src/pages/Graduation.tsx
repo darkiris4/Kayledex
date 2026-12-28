@@ -57,15 +57,16 @@ export function Graduation() {
     <Screen>
       <BackLink to="/compliance">Records</BackLink>
       <PageHeader
-        account={false}
         title="Graduation plan"
-        sub={
-          plan.categories.length > 0
-            ? `${plan.earned} of ${creditText(plan.required)} earned · ${creditText(
-                Math.round((plan.required - plan.earned) * 100) / 100,
-              )} remaining`
-            : undefined
-        }
+        sub={[
+          activeStudent.name,
+          plan.categories.length > 0 &&
+            `${plan.earned} of ${creditText(plan.required)} earned`,
+          plan.categories.length > 0 &&
+            `${creditText(Math.round((plan.required - plan.earned) * 100) / 100)} remaining`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         actions={
           <Button onClick={() => setEditing("new")}>
             <Plus />

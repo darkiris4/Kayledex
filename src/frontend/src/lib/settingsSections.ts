@@ -59,8 +59,8 @@ function row(id: SettingsSectionId) {
 
 // The Settings list, group by group. The destructive action comes last, on its own.
 export const SETTINGS_GROUPS = [
-  { title: "Family", rows: [STUDENTS_ROW, row("family")] },
-  { title: "Schooling", rows: [ROUTINE_ROW, row("school-year"), row("grading"), row("reporting-periods"), row("report-branding")] },
+  { title: "Family", rows: [row("family"), STUDENTS_ROW] },
+  { title: "School", rows: [ROUTINE_ROW, row("school-year"), row("grading"), row("reporting-periods"), row("report-branding")] },
   { title: "Learning", rows: [LIBRARY_ROW] },
   { title: "App", rows: [row("appearance"), row("calendar-colors"), row("sign-in")] },
   { title: "Data", rows: [row("data")] },

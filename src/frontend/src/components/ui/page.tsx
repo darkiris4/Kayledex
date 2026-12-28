@@ -20,7 +20,9 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3">
-      <div className="min-w-0 flex-1 basis-32">
+      {/* A screen's own title is never split inside a word: the actions wrap below it
+          instead. A title taken from a record may be, however long its words. */}
+      <div className={cn("flex-1 basis-32", account ? "min-w-min" : "min-w-0")}>
         <h1 className="text-[34px] leading-[1.1] font-bold tracking-[-0.02em] text-balance break-words">
           {title}
         </h1>

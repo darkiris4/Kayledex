@@ -13,7 +13,8 @@
     <script>
       (function () {
         var storedTheme = localStorage.getItem("homeschool.theme");
-        var dark = storedTheme
+        // Anything but "light" or "dark", as "auto" or nothing, follows the device.
+        var dark = storedTheme === "light" || storedTheme === "dark"
           ? storedTheme === "dark"
           : window.matchMedia("(prefers-color-scheme: dark)").matches;
         if (dark) document.documentElement.classList.add("dark");

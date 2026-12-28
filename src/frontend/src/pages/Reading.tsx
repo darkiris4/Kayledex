@@ -57,7 +57,6 @@ export function Reading() {
     <Screen>
       <BackLink to="/compliance">Records</BackLink>
       <PageHeader
-        account={false}
         title="Reading log"
         sub={activeStudent.name}
         actions={

@@ -143,7 +143,7 @@ export function Reports() {
           {schoolYear && (
             <li className={`${ROW} flex-wrap justify-end`}>
               <span className="flex min-w-0 flex-1 basis-40">
-                <RowText title="All five as one ZIP" detail="Branded with the family's logo" />
+                <RowText title="All five as one ZIP" detail="Every report above in one download" />
               </span>
               <span className="flex gap-1.5">
                 <a className={ACTION_ACCENT} aria-label="Download All (PDF)" href={url("all", schoolYear.id, "pdf")}>
