@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react"
-import { BackToSettings } from "@/pages/SettingsHome"
+import { BackLink, GROUP, PageHeader, Pill, ROW, RowText, Screen } from "@/components/ui/page"
+import { subjectColor } from "@/lib/subjects"
 import { useStudents } from "@/context/StudentContext"
 import { api, type SchoolYear, type Student, type Subject } from "@/lib/api"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { AddStudentDialog } from "@/components/AddStudentDialog"
 import { AddSchoolYearDialog } from "@/components/AddSchoolYearDialog"
 import { ActionMenu } from "@/components/ActionMenu"
@@ -36,30 +36,26 @@ function StudentSchoolYears({ student }: { student: Student }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 pointer-coarse:gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-muted-foreground">School Years</span>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
+        <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+          School Years
+        </span>
         <AddSchoolYearDialog studentId={student.id} onAdded={reload} />
       </div>
       {years.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No school years yet.</p>
+        <p className="px-4 pb-3 text-muted-foreground">No school years yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y">
+        <ul className="rows border-t">
           {years.map((y) => (
-            <li key={y.id} className="flex items-center gap-2 text-sm">
+            <li key={y.id} className="flex items-center gap-2 pr-2">
               <button
                 type="button"
                 onClick={() => setEditing(y)}
-                className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-md px-1 text-left hover:bg-muted"
+                className={`${ROW} min-w-0 flex-1 flex-wrap pr-0 hover:bg-muted`}
               >
-                <span>
-                  {y.name} ({y.start_date} &ndash; {y.end_date})
-                </span>
-                {y.active && (
-                  <Badge variant="secondary" className="text-xs">
-                    Active
-                  </Badge>
-                )}
+                <RowText title={y.name} detail={`${y.start_date} – ${y.end_date}`} />
+                {y.active && <Pill tone="accent">Active</Pill>}
               </button>
               <ActionMenu
                 label={`Actions for ${y.name}`}
@@ -111,7 +107,7 @@ function StudentPhoto({ student, uploading, onUpload }: StudentPhotoProps) {
     <div className="shrink-0">
       <label
         htmlFor={inputId}
-        className="block h-24 w-24 cursor-pointer overflow-hidden rounded-full border bg-muted"
+        className="block size-14 cursor-pointer overflow-hidden rounded-full bg-soft"
         title="Change photo"
       >
         {student.photo_path ? (
@@ -121,7 +117,7 @@ function StudentPhoto({ student, uploading, onUpload }: StudentPhotoProps) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-3xl font-medium text-muted-foreground">
+          <div className="flex h-full w-full items-center justify-center text-xl font-bold text-primary">
             {student.name.charAt(0).toUpperCase()}
           </div>
         )}
@@ -174,26 +170,22 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <StudentPhoto student={student} uploading={uploading} onUpload={uploadPhoto} />
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="min-h-11 min-w-0 flex-1 rounded-md px-1 text-left hover:bg-muted"
-          >
-            <CardTitle className="flex items-center gap-2">
-              {student.name}
-              {!student.active && (
-                <Badge variant="secondary" className="text-xs">
-                  Inactive
-                </Badge>
-              )}
-            </CardTitle>
-            {student.grade_level && <p className="text-sm text-muted-foreground">{student.grade_level}</p>}
-          </button>
-        </div>
+    <section data-slot="card" className={GROUP}>
+      <div className="flex items-center gap-3 py-2 pr-2 pl-4">
+        <StudentPhoto student={student} uploading={uploading} onUpload={uploadPhoto} />
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="min-h-11 min-w-0 flex-1 rounded-md px-1 text-left break-words hover:bg-muted"
+        >
+          <span className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
+            {student.name}
+            {!student.active && <Pill>Inactive</Pill>}
+          </span>
+          {student.grade_level && (
+            <span className="block text-[13px] text-muted-foreground">{student.grade_level}</span>
+          )}
+        </button>
         <ActionMenu
           label={`Actions for ${student.name}`}
           actions={[
@@ -221,11 +213,9 @@ function StudentCard({ family_id, student, onChanged }: { family_id: string; stu
           open={editing}
           onOpenChange={setEditing}
         />
-      </CardHeader>
-      <CardContent>
-        <StudentSchoolYears student={student} />
-      </CardContent>
-    </Card>
+      </div>
+      <StudentSchoolYears student={student} />
+    </section>
   )
 }
 
@@ -264,25 +254,26 @@ function SubjectsCard({ familyId }: { familyId: string }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Subjects</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Subjects">
         {subjects.length === 0 ? (
           <p className="text-sm text-muted-foreground">No subjects yet.</p>
         ) : (
-          <ul className="flex flex-wrap gap-2 pointer-coarse:gap-y-4">
+          <ul className="flex flex-wrap gap-2">
             {subjects.map((s) => (
               <li
                 key={s.id}
-                className="flex items-center gap-1 rounded bg-muted px-2 py-1 text-sm"
+                className="flex min-h-11 items-center gap-2 rounded-full bg-muted pl-3.5 text-[14.5px] font-semibold break-words"
               >
+                <span
+                  aria-hidden
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: subjectColor(s) }}
+                />
                 {s.name}
                 <button
                   type="button"
                   onClick={() => handleDelete(s.id)}
-                  className="text-muted-foreground hover:text-destructive"
+                  className="flex size-11 items-center justify-center rounded-full text-lg text-muted-foreground hover:text-destructive"
                   aria-label={`Remove ${s.name}`}
                 >
                   ×
@@ -291,7 +282,7 @@ function SubjectsCard({ familyId }: { familyId: string }) {
             ))}
           </ul>
         )}
-        <div className="flex gap-2 pointer-coarse:items-center">
+        <div className="flex items-center gap-2">
           <Input
             placeholder="e.g. Mathematics"
             value={newSubjectName}
@@ -303,8 +294,8 @@ function SubjectsCard({ familyId }: { familyId: string }) {
             Add
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }
 
@@ -336,25 +327,24 @@ export function Students() {
   if (!activeStudent) return null
 
   return (
-    <div className="flex flex-col gap-4">
-      <BackToSettings />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Students</h2>
-        <AddStudentDialog familyId={activeStudent.family_id} onSaved={handleChanged} />
-      </div>
+    <Screen>
+      <BackLink to="/settings">Settings</BackLink>
+      <PageHeader
+        account={false}
+        title="Students"
+        actions={<AddStudentDialog familyId={activeStudent.family_id} onSaved={handleChanged} />}
+      />
 
-      <div className="flex flex-col gap-4">
-        {students.map((student) => (
-          <StudentCard
-            key={student.id}
-            family_id={activeStudent.family_id}
-            student={student}
-            onChanged={handleChanged}
-          />
-        ))}
-      </div>
+      {students.map((student) => (
+        <StudentCard
+          key={student.id}
+          family_id={activeStudent.family_id}
+          student={student}
+          onChanged={handleChanged}
+        />
+      ))}
 
       <SubjectsCard familyId={activeStudent.family_id} />
-    </div>
+    </Screen>
   )
 }

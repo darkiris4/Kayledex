@@ -373,3 +373,12 @@ body[data-bg="orange"] {
     animation: none !important;
   }
 }
+
+/* A label beside a checkbox names a choice and reads as text, not as a field heading. */
+[data-slot="checkbox"] ~ [data-slot="label"],
+[data-slot="checkbox"] ~ * [data-slot="label"] {
+  font-size: 15px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--foreground);
+}

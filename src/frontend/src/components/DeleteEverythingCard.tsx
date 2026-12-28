@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Panel } from "@/components/Panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -58,11 +58,7 @@ export function DeleteEverythingCard() {
   if (enabled === null) return null
 
   return (
-    <Card className="border-destructive/50">
-      <CardHeader>
-        <CardTitle className="text-base text-destructive">Danger Zone</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Panel title="Danger Zone">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1.5">
             <Label>Delete Everything</Label>
@@ -133,7 +129,7 @@ export function DeleteEverythingCard() {
             </DialogContent>
           </Dialog>
         )}
-      </CardContent>
-    </Card>
+      
+    </Panel>
   )
 }
