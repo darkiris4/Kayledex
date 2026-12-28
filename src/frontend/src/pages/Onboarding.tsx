@@ -25,16 +25,6 @@ const STEP_NUMBERS: Partial<Record<Step, number>> = {
 const TOTAL_STEPS = 5
 const NO_PROFILE = "none"
 
-const WEEKDAYS = [
-  { value: 0, label: "Mon" },
-  { value: 1, label: "Tue" },
-  { value: 2, label: "Wed" },
-  { value: 3, label: "Thu" },
-  { value: 4, label: "Fri" },
-  { value: 5, label: "Sat" },
-  { value: 6, label: "Sun" },
-]
-
 interface OnboardingProps {
   onComplete: () => void
 }
