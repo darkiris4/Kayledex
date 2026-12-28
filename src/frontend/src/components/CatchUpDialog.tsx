@@ -108,7 +108,7 @@ export function CatchUpDialog({ onLogged }: CatchUpDialogProps) {
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="outline">
               Catch Up
             </Button>
           </DialogTrigger>

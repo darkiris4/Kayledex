@@ -1,30 +1,28 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { ChevronRight } from "lucide-react"
-import { api, type Assessment, type Enrollment } from "@/lib/api"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { api, type Assessment, type Enrollment, type Subject } from "@/lib/api"
+import { Button } from "@/components/ui/button"
+import { Chevron, Group, ROW, RowText, Section, SubjectTile } from "@/components/ui/page"
 
 const SHOWN = 5
 
-const ROW =
-  "flex min-h-12 w-full items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-muted"
-
 interface WorthALookCardProps {
   studentId: string
+  familyId: string
   enrollments: Enrollment[]
   // Read again whenever this changes.
   reloadKey: unknown
   onReview: (enrollment: Enrollment) => void
 }
 
-function Entry({ title, detail }: { title: string; detail: string }) {
+const ENTRY = `${ROW} hover:bg-muted`
+
+function Entry({ title, detail, subject }: { title: string; detail: string; subject?: Subject }) {
   return (
     <>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-medium break-words">{title}</span>
-        <span className="text-xs break-words text-muted-foreground">{detail}</span>
-      </span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <SubjectTile name={subject?.name ?? title} color={subject?.color} />
+      <RowText title={title} detail={detail} />
+      <Chevron />
     </>
   )
 }
@@ -33,12 +31,18 @@ function Entry({ title, detail }: { title: string; detail: string }) {
 // work to do and work without its score. Nothing is shown when there is none.
 export function WorthALookCard({
   studentId,
+  familyId,
   enrollments,
   reloadKey,
   onReview,
 }: WorthALookCardProps) {
   const [assignments, setAssignments] = useState<Assessment[]>([])
   const [all, setAll] = useState(false)
+  const [subjects, setSubjects] = useState<Subject[]>([])
+
+  useEffect(() => {
+    api.subjects.list(familyId).then(setSubjects)
+  }, [familyId])
 
   useEffect(() => {
     api.assessments.list(studentId).then(setAssignments)
@@ -62,43 +66,37 @@ export function WorthALookCard({
 
   const shown = all ? waiting : waiting.slice(0, SHOWN)
 
+  const subjectOf = (e: Enrollment) => subjects.find((s) => s.id === e.subject_id)
+
   return (
-    <Card role="region" aria-label="Worth a look">
-      <CardHeader>
-        <CardTitle>Worth a look</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col divide-y">
-          {finished.map((e) => (
-            <li key={e.id}>
-              <button type="button" className={ROW} onClick={() => onReview(e)}>
-                <Entry title={e.name} detail="All lessons done: review it" />
-              </button>
-            </li>
-          ))}
-          {shown.map((a) => (
-            <li key={a.id}>
-              <Link to={`/academics/${a.enrollment_id}`} className={ROW}>
-                <Entry
-                  title={a.name}
-                  detail={`${a.status === "todo" ? "To do" : "Needs a score"} · ${
-                    active.get(a.enrollment_id)!.name
-                  }`}
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {waiting.length > shown.length && (
-          <button
-            type="button"
-            className="min-h-11 text-sm text-muted-foreground underline"
-            onClick={() => setAll(true)}
-          >
-            Show {waiting.length - shown.length} more
-          </button>
-        )}
-      </CardContent>
-    </Card>
+    <Section title="Worth a look" label="Worth a look">
+      <Group>
+        {finished.map((e) => (
+          <li key={e.id}>
+            <button type="button" className={ENTRY} onClick={() => onReview(e)}>
+              <Entry title={e.name} detail="All lessons done: review it" subject={subjectOf(e)} />
+            </button>
+          </li>
+        ))}
+        {shown.map((a) => (
+          <li key={a.id}>
+            <Link to={`/academics/${a.enrollment_id}`} className={ENTRY}>
+              <Entry
+                title={a.name}
+                detail={`${a.status === "todo" ? "To do" : "Needs a score"} · ${
+                  active.get(a.enrollment_id)!.name
+                }`}
+                subject={subjectOf(active.get(a.enrollment_id)!)}
+              />
+            </Link>
+          </li>
+        ))}
+      </Group>
+      {waiting.length > shown.length && (
+        <Button variant="outline" className="self-start" onClick={() => setAll(true)}>
+          Show {waiting.length - shown.length} more
+        </Button>
+      )}
+    </Section>
   )
 }
