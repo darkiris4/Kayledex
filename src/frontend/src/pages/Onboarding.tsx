@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { ImportCard } from "@/components/ImportCard"
 import { DurationInput } from "@/components/DurationInput"
+import { WeekdayPicker } from "@/components/WeekdayPicker"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 type Step = "welcome" | "import" | "setup" | "compliance" | "student" | "subjects" | "catchup" | "done"
@@ -293,7 +294,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === "setup" && (
         <Card>
-          <StepHeader step="setup" title="Household & School Year" />
+          <StepHeader step="setup" title="Household & school year" />
           <CardContent className="flex flex-col gap-4">
             {(!familyId || created) && (
               <div className="flex flex-col gap-2">
@@ -346,11 +347,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === "compliance" && (
         <Card>
-          <StepHeader step="compliance" title="State Requirements" />
+          <StepHeader step="compliance" title="State requirements" />
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               If your state has published homeschool requirements we track, choosing it here will
-              suggest the subjects you need and set up the State Requirements checklist for you.
+              suggest the subjects you need and set up the requirements checklist under Records for you.
             </p>
             <div className="flex flex-col gap-2">
               <Label>State</Label>
@@ -393,7 +394,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === "student" && (
         <Card>
-          <StepHeader step="student" title="Add a Student" />
+          <StepHeader step="student" title="Add a student" />
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label>Student Name</Label>
@@ -435,7 +436,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === "subjects" && (
         <Card>
-          <StepHeader step="subjects" title="Add Subjects" />
+          <StepHeader step="subjects" title="Add subjects" />
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               Subjects are what you'll log activities against. You can always add or remove more
@@ -512,7 +513,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       {step === "catchup" && (
         <Card>
-          <StepHeader step="catchup" title="Catch Up on Past Activity" />
+          <StepHeader step="catchup" title="Catch up on past activity" />
           <CardContent className="flex flex-col gap-4">
             {wantsCatchUp === null && (
               <>
@@ -580,18 +581,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <Label>Days of the Week</Label>
-                  <div className="flex flex-wrap gap-3 pointer-coarse:gap-x-5 pointer-coarse:gap-y-7 pointer-coarse:pb-2">
-                    {WEEKDAYS.map((day) => (
-                      <label key={day.value} className="flex items-center gap-1.5 text-sm">
-                        <Checkbox
-                          checked={catchUpWeekdays.includes(day.value)}
-                          onCheckedChange={() => toggleCatchUpWeekday(day.value)}
-                        />
-                        {day.label}
-                      </label>
-                    ))}
-                  </div>
+                  <Label>Days of the week</Label>
+                  <WeekdayPicker value={catchUpWeekdays} onToggle={toggleCatchUpWeekday} />
                 </div>
 
                 {createdSubjects.length === 0 && (
@@ -666,7 +657,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 <span className="text-muted-foreground">State Requirements:</span>{" "}
                 {profileId
                   ? profiles.find((p) => p.id === profileId)?.name
-                  : "not set — configure anytime on the State Requirements page"}
+                  : "not set — configure anytime under Records"}
               </p>
               {catchUpResult && (
                 <p>
